@@ -31,9 +31,9 @@ export function normalizeCatalogVariants(raw:unknown):CatalogVariant[]{
 
 export type CatalogProductMetadata={style_number?:string;post_refs?:CatalogPostReference[];ad_refs?:string[];reel_refs?:string[];cod?:string;delivery_time?:string;availability?:string;customization?:string;variants?:CatalogVariant[];required_customer_fields?:string[];customer_photo_min?:number;customer_photo_max?:number;customer_instructions?:string;sales_notes?:string};
 export type CatalogProduct = CatalogProductMetadata&{id:string;name:string;price:string;description:string;url:string;images:string[];parent_product_id?:string;variant_id?:string;collection_name?:string};
-export function catalogProductMetadata(value:any):CatalogProductMetadata {
- const fields=['style_number','cod','delivery_time','availability','customization'];
- return {variants:normalizeCatalogVariants(value?.variants),required_customer_fields:cleanList(value?.required_customer_fields,20),customer_photo_min:photoCount(value?.customer_photo_min),customer_photo_max:photoCount(value?.customer_photo_max),customer_instructions:String(value?.customer_instructions||'').trim().slice(0,1200),sales_notes:String(value?.sales_notes||'').trim().slice(0,1200),...Object.fromEntries(fields.map(key=>[key,String(value?.[key]||'').trim().slice(0,key==='style_number'?40:500)])),ad_refs:[...new Set<string>((Array.isArray(value?.ad_refs)?value.ad_refs:[]).map((id:any)=>String(id||'').trim()).filter((id:string)=>/^[a-z\d_-]{1,100}$/i.test(id)))].slice(0,30),reel_refs:[...new Set<string>((Array.isArray(value?.reel_refs)?value.reel_refs:[]).map((ref:any)=>String(ref||'').trim()).filter((ref:string)=>/^(?:[a-z\d_-]{1,100}|https:\/\/(?:www\.)?instagram\.com\/(?:reel|p|tv)\/[a-z\d_-]{1,100}\/?(?:[?#][^\s]*)?)$/i.test(ref)))].slice(0,30),post_refs:(Array.isArray(value?.post_refs)?value.post_refs:[]).filter((ref:any)=>typeof ref?.post_id==='string'&&ref.post_id.trim()&&Number.isInteger(ref.position)&&ref.position>0&&ref.position<=100).slice(0,20).map((ref:any)=>({post_id:ref.post_id.trim().slice(0,200),position:ref.position}))};
+export function catalogProductMetadata(_value:any):CatalogProductMetadata {
+ // New catalog editor stores only basic product facts; legacy advanced fields are ignored.
+ return {};
 }
 function catalogDigits(text:string){return text.normalize('NFKC').replace(/[०-९]/g,c=>String(c.charCodeAt(0)-2406));}
 export function catalogStyleKey(text:string){
@@ -153,23 +153,7 @@ export async function loadCatalog(admin:any,workspaceId:string,catalogId:string)
  * Nothing is migrated or deleted in storage.
  */
 export function expandCatalogProduct(product:CatalogProduct):CatalogProduct[]{
- const base={...product,variants:[]};
- if(!product.variants?.length)return [base];
- const list=product.variants.map(v=>({
-  ...base,id:product.id+'--'+v.id,parent_product_id:product.id,variant_id:v.id,
-  name:(product.name+' — '+v.name).slice(0,150),
-  style_number:v.style_number||'',price:v.price||product.price,
-  images:v.images?.length?v.images:product.images,
-  description:[product.description,v.description,v.color?'Color: '+v.color:'',v.size?'Size: '+v.size:''].filter(Boolean).join(' · ').slice(0,4000),
-  availability:v.availability||product.availability,
-  ad_refs:v.ad_refs||[],reel_refs:v.reel_refs||[],post_refs:[],
-  required_customer_fields:[...new Set([...(product.required_customer_fields||[]),...(v.required_customer_fields||[])])],
-  customer_instructions:[product.customer_instructions,v.customer_instructions].filter(Boolean).join('\n').slice(0,2400),
-  sales_notes:[product.sales_notes,v.sales_notes].filter(Boolean).join('\n').slice(0,2400),
-  customer_photo_min:v.customer_photo_min??product.customer_photo_min,
-  customer_photo_max:v.customer_photo_max??product.customer_photo_max
- }));
- return [base,...list];
+ return [{...product,variants:[]}];
 }
 
 function card(product:CatalogProduct,image:string){
