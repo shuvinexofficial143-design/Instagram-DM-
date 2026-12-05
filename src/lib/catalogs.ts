@@ -9,8 +9,7 @@ export const CATALOG_BUCKET = 'catalog-images';
 export function catalogCards(products:CatalogProduct[]) {
  return products.filter(p=>p.active).flatMap(p=>{
   const expanded=expandCatalogProduct({...p,images:p.images||[],url:p.url||''});
-  const variants=expanded.filter(item=>item.variant_id);
-  const show=variants.length?variants:expanded;
+  const show=expanded.filter(item=>!item.variant_id);
   return show.flatMap(item=>(item.images||[]).filter(url=>Boolean(safeImageUrl(url))).map(image=>{
    const title=cleanCatalogDisplayName(item.name,item.style_number);
    const style=item.style_number ? 'Style '+item.style_number.replace(/^(?:style|स्टाइल)\s*/iu,'') : '';
