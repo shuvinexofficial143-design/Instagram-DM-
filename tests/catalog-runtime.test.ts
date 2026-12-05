@@ -41,10 +41,10 @@ test('unreadable images ask for clarification without pretending visual recognit
 });
 test('invalid product tool output cannot send foreign images and is returned for clarification',async()=>{
  let calls=0;const result=await generateCatalogReply({...base,fetcher:async(_url,init)=>{calls++;const p=JSON.parse(String(init?.body));if(calls===1)return answer({tool_calls:[{id:'invalid',type:'function',function:{name:'send_product_photos',arguments:'{"selections":[{"product_id":"foreign","image_indexes":[0]}]}'}}]});assert.match(p.messages.at(-1).content,/No selected product|not in|not supported/i);return answer({content:'Which frame would you like?'});}});
- assert.equal(calls,2);assert.equal(result.catalog,undefined);assert.match(result.text||'',/Which/);
+ assert.equal(calls,3);assert.equal(result.catalog,undefined);assert.match(result.text||'',/Which/);
 });
 test('catalog search can retrieve another shortlist without sending a message',async()=>{
- let calls=0;const result=await generateCatalogReply({...base,fetcher:async(_url,init)=>{calls++;const p=JSON.parse(String(init?.body));if(calls===1)return answer({tool_calls:[{id:'search',type:'function',function:{name:'search_catalog',arguments:'{"query":"blue watch"}'}}]});const data=JSON.parse(p.messages.at(-1).content);assert.equal(data.products[0].id,'blue');return answer({content:'The Blue watch is ₹799.'});}});assert.equal(result.catalog,undefined);assert.equal(calls,2);
+ let calls=0;const result=await generateCatalogReply({...base,fetcher:async(_url,init)=>{calls++;const p=JSON.parse(String(init?.body));if(calls===1)return answer({tool_calls:[{id:'search',type:'function',function:{name:'search_catalog',arguments:'{"query":"blue watch"}'}}]});const data=JSON.parse(p.messages.at(-1).content);assert.equal(data.products[0].id,'blue');return answer({content:'The Blue watch is ₹799.'});}});assert.equal(result.catalog,undefined);assert.equal(calls,3);
 });
 test('a catalog outage leaves ordinary business questions answerable',async()=>{
  const result=await generateCatalogReply({...base,catalog:null,catalogWarning:'Selected catalog is inactive.',text:'Where is your shop?',fetcher:async(_url,init)=>{const p=JSON.parse(String(init?.body));assert.equal(p.tools.length,1);assert.match(p.messages[0].content,/Continue answering unrelated questions/);return answer({content:'Our shop is in Ujjain.'});}});assert.match(result.text||'',/Ujjain/);
