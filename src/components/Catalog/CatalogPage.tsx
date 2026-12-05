@@ -8,7 +8,6 @@ import { CatalogDialog } from './CatalogDialog';
 import { CatalogEditor, ProductEditor } from './CatalogEditors';
 import { CatalogDeleteDialog } from './CatalogDeleteDialog';
 import { deleteCatalogRecords } from '../../lib/catalogManagement';
-import {catalogProductMetadata} from '../../../supabase/functions/instagram-live-webhook/catalogRuntime';
 import './catalog.css';
 
 type Panel = { type: 'new' | 'settings' | 'preview' | 'delete' } | { type: 'product'; product?: CatalogProduct };
@@ -85,7 +84,7 @@ export const CatalogPage: React.FC = () => {
     if (product.url && !safeCatalogUrl(product.url)) throw Error('Use a secure HTTPS product link.');
     const catalogId = product.catalog_id || DEFAULT_ID;
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
-    const saved = { ...product, ...catalogProductMetadata(product), name: product.name.trim(), catalog_id: catalogId, updated_at: new Date().toISOString() };
+    const saved = { id: product.id, catalog_id: catalogId, name: product.name.trim(), price: product.price, description: product.description, url: product.url, active: product.active, images: (product.images || []).slice(0, 5), updated_at: new Date().toISOString() };
     await saveUserDocument(scope, 'catalog_products', saved);
     if (currentScope.current !== scope) return;
     setProducts(previous => previous.some(p => p.id === saved.id) ? previous.map(p => p.id === saved.id ? saved : p) : [...previous, saved]);
@@ -110,7 +109,7 @@ export const CatalogPage: React.FC = () => {
   const useInAi = () => {
     if (!current || problem || !ready) return;
     sessionStorage.setItem('autoreply:prefill-catalog', current.id);
-    sessionStorage.setItem('autoreply:prefill-ai-prompt', 'Use only the selected catalog's saved product names, prices, descriptions and photos. Match a customer request to a product by the message text and any Instagram shared-media or ad context supplied with the DM. Never require a manual Reel-to-product link. Never invent product facts. Send up to five saved photos only when requested or clearly useful. If more than one product could match, ask one short clarification.');
+    sessionStorage.setItem('autoreply:prefill-ai-prompt', 'Use only the currently selected catalog's saved product names, prices, descriptions and photos. Match products by the customer's written message. Do not use variants, style numbers, Reel/Post/Ad mappings or product-specific extra rules. Never invent product facts. Send up to five saved photos only when requested or clearly useful. If the product is unclear, ask one short clarification.');
     setActiveTab('automations'); setIsBuilderOpen(true);
   };
 
