@@ -45,8 +45,60 @@ export function catalogStyleKey(text:string){
  return /^\d+$/.test(raw)?String(Number(raw)):raw;
 }
 function catalogPostKey(text:string){return text.trim().replace(/\/$/,'').split(/[?#]/)[0].replace(/^https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel)\//i,'').replace(/\/$/,'');}
-export function resolveCatalogReference(_catalog:RuntimeCatalog,_text:string,_postId='',_history:any[]=[],_recentPhotoUrls:string[]=[]):{requested:boolean;products:CatalogProduct[];ambiguous:boolean}{
- return {requested:false,products:[],ambiguous:false};
+export function resolveCatalogReference(catalog:RuntimeCatalog,text:string,postId='',history:any[]=[],recentPhotoUrls:string[]=[]):{requested:boolean;products:CatalogProduct[];ambiguous:boolean}{
+ const input=catalogDigits(text);
+ postId=postId||text.match(/https?:\/\/(?:www\.)?instagram\.com\/(?:p|reel)\/[^\s?#]+/i)?.[0]||'';
+ const styles=[...input.matchAll(/(?:(?:\bstyle\b|स्टाइल)\s*(?:no\.?|number|नंबर|#)?\s*[:.-]?\s*([a-z0-9][a-z0-9-]{0,39})|\b(fr[-_:\s]*\d{1,2})\b)/giu)].map(m=>catalogStyleKey(m[1]||m[2]));
+ for(const match of input.matchAll(/\bfr\s*[-:#]?\s*(\d{1,2})\b/giu))styles.push(catalogStyleKey('FR-'+match[1]));
+ if(styles.length){
+  const chosen:CatalogProduct[]=[];
+  for(const style of new Set(styles)){
+   const matches=catalog.products.filter(p=>p.style_number&&catalogStyleKey(p.style_number)===style);
+   if(matches.length!==1)return {requested:true,products:[],ambiguous:true};
+   chosen.push(matches[0]);
+  }
+  return {requested:true,products:chosen,ambiguous:false};
+ }
+ // A standalone "2" is a design choice only in an existing product-selection conversation.
+ const bare=input.trim().match(/^(?:0?[1-9]|[1-9]\d)$/u);
+ const designContext=recentPhotoUrls.length>0||history.slice(-12).some(m=>/(?:\bstyle\b|design|photos?|catalog|frame|फ्रेम|स्टाइल|डिज़ाइन|डिजाइन|फोटो)/iu.test(String(m?.content||'')));
+ if(bare&&designContext){
+  const selectedNumber=Number(bare[0]);
+  const candidates=catalog.products.filter(p=>{
+   const styleKey=catalogStyleKey(p.style_number||'');
+   return styleKey===String(selectedNumber)||new RegExp('(?:^|[-_])0*'+selectedNumber+'$','iu').test(styleKey);
+  });
+  if(candidates.length===1)return {requested:true,products:candidates,ambiguous:false};
+  if(candidates.length>1){
+   const fromRecent=candidates.filter(p=>p.images.some(url=>recentPhotoUrls.includes(url)));
+   if(fromRecent.length===1)return {requested:true,products:fromRecent,ambiguous:false};
+   for(const entry of history.slice(-12).reverse()){
+    const sentence=String(entry?.content||'').toLocaleLowerCase();
+    const mentioned=[...sentence.matchAll(/(?:(?:\bstyle\b|स्टाइल)\s*(?:no\.?|number|नंबर|#)?\s*[:.-]?\s*([a-z0-9][a-z0-9-]{0,39})|\b(fr[-_:\s]*\d{1,2})\b)/giu)].map(m=>catalogStyleKey(m[1]||m[2]));
+    const found=candidates.filter(p=>mentioned.includes(catalogStyleKey(p.style_number||'')));
+    if(found.length===1)return {requested:true,products:found,ambiguous:false};
+   }
+  }
+  return {requested:true,products:[],ambiguous:true};
+ }
+ const words:Record<string,number>={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,'पहला':1,'पहले':1,'दूसरा':2,'दूसरे':2,'तीसरा':3,'चौथा':4,'पाँचवाँ':5,'पांचवां':5,'छठा':6,'सातवाँ':7,'सातवां':7,'आठवाँ':8,'आठवां':8,'नौवाँ':9,'नौवां':9,'दसवाँ':10,'दसवां':10,pehla:1,dusra:2,teesra:3,chautha:4,saatva:7,saatwan:7,satva:7};
+ const match=input.match(/(?:^|\s)(\d{1,3})(?:st|nd|rd|th|वाँ|वां|वा|वीं)\s*(?:frame|photo|design|फ्रेम|फोटो|डिजाइन|डिज़ाइन)/iu)||input.match(/(?:frame|photo|फ्रेम|फोटो)\s*(?:no\.?|number|नंबर|#)?\s*(\d{1,3})(?:\s|$)/iu);
+ const labelled=Object.entries(words).find(([word])=>new RegExp('(?:^|\\s)'+word+'(?:\\s+(?:वाला|वाली|स्टाइल|style))?\\s+(?:frame|photo|design|style|फ्रेम|फोटो|स्टाइल|डिजाइन|डिज़ाइन)(?:\\s|$)','iu').test(input))?.[1];
+ const shortGalleryChoice=recentPhotoUrls.length>=3&&input.trim().length<=65?
+  Object.entries({...words,'चौथी':4,'चौथे':4,'पाँचवीं':5,'पांचवीं':5,'छठी':6,'सातवीं':7,'आठवीं':8}).find(([word])=>new RegExp('(?:^|\\s)'+word+'(?:\\s|$)','iu').test(input))?.[1]:undefined;
+ const ordinal=match?Number(match[1]):labelled||shortGalleryChoice;
+ if(!ordinal)return {requested:false,products:[],ambiguous:false};
+ // When the customer is choosing from a gallery *we already sent*,
+ // "fourth style"/"चौथी" means that saved style, not the fourth DB row.
+ // Never apply this to an unrelated Instagram post, which needs post_refs.
+ if(!postId&&recentPhotoUrls.length>=3){
+  const candidates=catalog.products.filter(p=>(p.images||[]).some(url=>recentPhotoUrls.includes(url))&&
+    catalogStyleKey(p.style_number||'')===String(ordinal));
+  if(candidates.length===1)return {requested:true,products:candidates,ambiguous:false};
+  if(candidates.length>1)return {requested:true,products:[],ambiguous:true};
+ }
+ const matches=catalog.products.filter(p=>(p.post_refs||[]).some(ref=>ref.position===ordinal&&(!postId||catalogPostKey(ref.post_id)===catalogPostKey(postId))));
+ return {requested:true,products:matches.length===1?matches:[],ambiguous:matches.length!==1};
 }
 function catalogHindi(text:string){return /[\u0900-\u097f]|\b(?:dikhao|chahiye|bhejo|hai|wala|haan|mujhe|batao|apki|aapki|aapko)\b|\b(?:ki|ka|ke|koi|ye|iski|uski)\s+(?:photo|phot|foto|pic|pics|image|frame)\b|\b(?:photo|phot|pic|pics)\s+(?:bhejo|bhejna|dikhao|chahiye)\b/iu.test(text);}
 function wantsManyCatalogPhotos(text:string){return /\b(?:all|both|every|different|multiple|front.*back|back.*front)\b|सभी|सारी|दोनों|अलग.अलग|आगे.*पीछे/iu.test(text);}
@@ -91,7 +143,7 @@ export async function loadCatalog(admin:any,workspaceId:string,catalogId:string)
  if(!saved||saved.active===false)throw Error('Selected catalog is missing or inactive.');
  const products=all.filter(row=>(row.data?.catalog_id||'default')===catalogId&&row.data?.active===true&&String(row.data?.name||'').trim()).map(row=>({
   ...catalogProductMetadata(row.data),id:String(row.id),name:String(row.data.name).trim().slice(0,150),price:String(row.data.price||'').slice(0,200),description:String(row.data.description||'').slice(0,4000),
-  url:safeImageUrl(row.data.url),style_number:'',post_refs:[],ad_refs:[],reel_refs:[],variants:[],images:[...new Set<string>((Array.isArray(row.data.images)?row.data.images:[]).map((url:any)=>safeImageUrl(url)).filter(Boolean))].slice(0,5),
+  url:safeImageUrl(row.data.url),style_number:'',post_refs:[],ad_refs:[],reel_refs:[],variants:[],cod:'',delivery_time:'',availability:'',customization:'',required_customer_fields:[],customer_photo_min:undefined,customer_photo_max:undefined,customer_instructions:'',sales_notes:'',images:[...new Set<string>((Array.isArray(row.data.images)?row.data.images:[]).map((url:any)=>safeImageUrl(url)).filter(Boolean))].slice(0,5),
  }));
  if(!products.length)throw Error('Selected catalog has no active products.');
  return {id:catalogId,name:String(saved.name||'Catalog').slice(0,150),products,delivery_style:catalogDeliveryStyle(saved.delivery_style)};
