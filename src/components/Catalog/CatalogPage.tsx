@@ -7,10 +7,8 @@ import { CatalogPreview } from './CatalogPicker';
 import { CatalogDialog } from './CatalogDialog';
 import { CatalogEditor, ProductEditor } from './CatalogEditors';
 import { CatalogDeleteDialog } from './CatalogDeleteDialog';
-import { catalogDeliveryStyles } from '../../lib/catalogState';
 import { deleteCatalogRecords } from '../../lib/catalogManagement';
-import {catalogProductMetadata,catalogStyleKey} from '../../../supabase/functions/instagram-live-webhook/catalogRuntime';
-import {mediaReferenceKey} from '../../../supabase/functions/instagram-live-webhook/adAttribution';
+import {catalogProductMetadata} from '../../../supabase/functions/instagram-live-webhook/catalogRuntime';
 import './catalog.css';
 
 type Panel = { type: 'new' | 'settings' | 'preview' | 'delete' } | { type: 'product'; product?: CatalogProduct };
@@ -65,7 +63,7 @@ export const CatalogPage: React.FC = () => {
   const photoCount = visible.filter(p => p.active).reduce((count, p) => count + (p.images?.length || 0), 0);
   const problem = catalogProblem(current, visible, true);
   const search = query.trim().toLocaleLowerCase();
-  const results = visible.filter(p => (!search || [p.name, p.style_number||'', p.description, p.price].some(v => (v || '').toLocaleLowerCase().includes(search))) && (filter === 'all' || (filter === 'active' ? p.active : !p.active)));
+  const results = visible.filter(p => (!search || [p.name, p.description, p.price].some(v => (v || '').toLocaleLowerCase().includes(search))) && (filter === 'all' || (filter === 'active' ? p.active : !p.active)));
   const ready = loaded && !error;
   useEffect(() => {
     const row = collectionRow.current;
@@ -87,32 +85,6 @@ export const CatalogPage: React.FC = () => {
     if (product.url && !safeCatalogUrl(product.url)) throw Error('Use a secure HTTPS product link.');
     const catalogId = product.catalog_id || DEFAULT_ID;
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
-    if(product.style_number&&products.some(other=>other.id!==product.id&&(other.catalog_id||DEFAULT_ID)===catalogId&&other.style_number&&catalogStyleKey(other.style_number)===catalogStyleKey(product.style_number!)))throw Error('This Style Number is already used in this catalog.');
-    if((product.post_refs||[]).some(ref=>!ref.post_id.trim()||!Number.isInteger(ref.position)||ref.position<1||ref.position>100))throw Error('Each post reference needs a post link or ID and a photo number from 1 to 100.');
-    if((product.ad_refs||[]).some(id=>!/^\d{5,40}$/.test(id.trim())))throw Error('Meta Ad IDs must contain 5–40 digits. Remove any empty or invalid IDs.');
-    if((product.reel_refs||[]).some(ref=>!mediaReferenceKey(ref)))throw Error('Enter an Instagram Reel URL or a valid Media ID for each reference.');
-    // Preserve saved legacy products; validate new variant records instead of silently dropping incomplete designs.
-    const validPhotoRange=(min?:number,max?:number)=>[min,max].every(n=>n===undefined||(Number.isInteger(n)&&n>=0&&n<=30))&&(min===undefined||max===undefined||min<=max);
-    if(!validPhotoRange(product.customer_photo_min,product.customer_photo_max))throw Error('Product customer photo minimum/maximum must be 0–30 and in order.');
-    const variants=product.variants||[];
-    if(variants.length>100)throw Error('Use at most 100 variants per product.');
-    const seenVariantIds=new Set<string>(),seenStyles=new Set<string>();
-    for(const variant of variants){
-      if(!/^[a-zA-Z0-9_-]{1,100}$/.test(variant.id)||!variant.name.trim()||seenVariantIds.has(variant.id))throw Error('Every variant must have a unique ID and non-empty name.');
-      seenVariantIds.add(variant.id);
-      if(variant.style_number){
-        const key=catalogStyleKey(variant.style_number);
-        if(seenStyles.has(key)||product.style_number&&catalogStyleKey(product.style_number)===key||
-          products.some(other=>other.id!==product.id&&(other.catalog_id||DEFAULT_ID)===catalogId&&
-            [other.style_number,...(other.variants||[]).map(v=>v.style_number)].some(style=>style&&catalogStyleKey(style)===key)))
-          throw Error('Variant Style Numbers must be unique within this catalog.');
-        seenStyles.add(key);
-      }
-      if(!validPhotoRange(variant.customer_photo_min,variant.customer_photo_max))throw Error('Variant customer photo range must be 0–30 and ordered.');
-      if((variant.images||[]).length>10)throw Error('A variant can have up to 10 reference photos.');
-      if((variant.ad_refs||[]).some(id=>!/^\d{5,40}$/.test(id)))throw Error('Every variant Meta Ad ID must contain 5–40 digits.');
-      if((variant.reel_refs||[]).some(ref=>!mediaReferenceKey(ref)))throw Error('Every variant Reel reference must be a valid link or media ID.');
-    }
     const saved = { ...product, ...catalogProductMetadata(product), name: product.name.trim(), catalog_id: catalogId, updated_at: new Date().toISOString() };
     await saveUserDocument(scope, 'catalog_products', saved);
     if (currentScope.current !== scope) return;
@@ -138,7 +110,7 @@ export const CatalogPage: React.FC = () => {
   const useInAi = () => {
     if (!current || problem || !ready) return;
     sessionStorage.setItem('autoreply:prefill-catalog', current.id);
-    sessionStorage.setItem('autoreply:prefill-ai-prompt', 'Help customers choose products from the selected catalog. Use its current saved product details for prices, descriptions and links. Never invent price, stock or variants. Send only requested product photos. Ask a short clarifying question if a customer image does not clearly identify one product.');
+    sessionStorage.setItem('autoreply:prefill-ai-prompt', 'Use only the selected catalog's saved product names, prices, descriptions and photos. Match a customer request to a product by the message text and any Instagram shared-media or ad context supplied with the DM. Never require a manual Reel-to-product link. Never invent product facts. Send up to five saved photos only when requested or clearly useful. If more than one product could match, ask one short clarification.');
     setActiveTab('automations'); setIsBuilderOpen(true);
   };
 
@@ -159,7 +131,7 @@ export const CatalogPage: React.FC = () => {
           <div className="catalog-collection-bottom"><span>{items.length} product{items.length === 1 ? '' : 's'}{!c.active && ' · Paused'}</span><span className="catalog-photo-stack" aria-hidden="true">{photos.map((url, i) => <img key={i} src={url} alt="" loading="lazy" />)}</span></div>
         </button>;
       })}</nav>
-      {current && <div className="catalog-delivery-setting"><div><Sparkles size={18}/><span><strong>Sending style</strong><span>{catalogDeliveryStyles.find(style=>style.value===(current.delivery_style||'cards'))?.label||'Product cards'}</span></span></div><button className="catalog-button catalog-secondary" disabled={!ready} onClick={()=>setPanel({type:'settings'})}>Change style</button></div>}
+
       {current ? <section className="catalog-products" aria-label={`Products in ${current.name}`}>
         <div className="catalog-products-heading">
           <div className="catalog-products-title"><h2>Products <span>{visible.length}</span></h2><div className="catalog-management-actions"><button className="catalog-icon-button" aria-label="Catalog settings" title="Catalog settings" disabled={!ready} onClick={() => setPanel({ type: 'settings' })}><Settings2 size={18} /></button><button className="catalog-button catalog-delete-button" disabled={!ready} onClick={() => setPanel({type:'delete'})}><Trash2 size={15}/>Delete catalog</button></div></div>
@@ -177,12 +149,12 @@ export const CatalogPage: React.FC = () => {
         </div> : results.length === 0 ? <div className="catalog-no-results"><Search size={28} /><h3>No matching products</h3><p>Try another search or filter.</p><button className="catalog-button catalog-secondary" onClick={() => { setQuery(''); setFilter('all'); }}>Show all products</button></div> : <div className="catalog-product-grid">{results.map(product => <article key={product.id} className="catalog-product-card">
           <button className="catalog-product-open" disabled={!ready} onClick={() => setPanel({ type: 'product', product })} aria-label={`Edit ${product.name}`}>
             <div className="catalog-product-photo">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <div className="catalog-product-placeholder"><Package size={32} /><span>No photo</span></div>}<span className={`catalog-product-status ${product.active ? 'is-active' : ''}`}><i />{product.active ? 'Active' : 'Hidden'}</span>{(product.images?.length || 0) > 1 && <span className="catalog-image-count"><ImageIcon size={13} />{product.images!.length}</span>}</div>
-            <div className="catalog-product-info"><h3>{product.name}</h3>{product.style_number&&<span className="catalog-style-number">Style {product.style_number}</span>}<p className={product.price ? 'catalog-price' : 'catalog-no-price'}>{product.price || 'Price not set'}</p><p className="catalog-product-description">{product.description || 'Add a description'}</p></div>
+            <div className="catalog-product-info"><h3>{product.name}</h3><p className={product.price ? 'catalog-price' : 'catalog-no-price'}>{product.price || 'Price not set'}</p><p className="catalog-product-description">{product.description || 'Add a description'}</p></div>
           </button><button className="catalog-product-edit" disabled={!ready} onClick={() => setPanel({ type: 'product', product })}>Edit product<ChevronRight size={15} /></button>
         </article>)}</div>}
         {visible.length > 0 && <div className="catalog-ai-bar"><span className="catalog-ai-icon"><Sparkles size={20} /></span><div><strong>{!current.active ? 'This catalog is paused' : problem ? 'Your catalog needs attention' : 'Ready for your AI assistant'}</strong><p>{problem || `${activeCount} active product${activeCount === 1 ? '' : 's'} · Current prices, details and photos`}</p></div><button className="catalog-button catalog-secondary" disabled={!ready || !!problem} title={problem || 'Set up an AI reply with this catalog'} onClick={useInAi}><Sparkles size={16} />Use in AI<ChevronRight size={15} /></button></div>}
       </section> : <section className="catalog-products catalog-empty"><span className="catalog-collection-icon"><Package size={22}/></span><h3>No catalogs yet</h3><p>Create a collection to start adding your products.</p><button className="catalog-button catalog-primary" disabled={!ready} onClick={()=>setPanel({type:'new'})}><Plus size={18}/>Create catalog</button></section>}
-      <details className="catalog-help"><summary>How catalogs work</summary><p>Add products here, then select this catalog in a DM reply or AI automation. AI uses your saved details. Photo replies appear as swipeable cards, with up to 10 photos per message.</p></details>
+      <details className="catalog-help"><summary>How catalogs work</summary><p>Add products here, then select this catalog in a DM reply or AI automation. AI uses your saved details. Photo replies appear as swipeable cards, with up to 5 saved photos per product.</p></details>
     </>}
     {current && panel?.type === 'delete' && <CatalogDeleteDialog name={current.name} productCount={visible.length} onClose={()=>setPanel(null)} onDelete={deleteCatalog}/>}
     {panel?.type === 'new' && <CatalogEditor key={scope + ':new'} onClose={() => setPanel(null)} onSave={saveCatalog} />}
