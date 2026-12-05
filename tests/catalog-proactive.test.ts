@@ -13,9 +13,9 @@ test('proactive sales gallery prioritizes saved product group, orders styles and
  assert.deepEqual(selected.products.map(p=>p.style_number),[1,2,3,4,5,6,7,8].map(n=>'Style '+n));
  assert.equal(selected.elements?.length,8);
  assert.equal(selected.delivery_style,'photos_ai');
- assert.match(catalogMessage(selected),/Style 7 — Birthday Frame \| ₹250/);
+ assert.match(catalogMessage(selected),/Birthday Frame \| ₹250/);assert.doesNotMatch(catalogMessage(selected),/Style \d+/i);
  assert.doesNotMatch(catalogMessage(selected),/Style Style|\.png/i);
- assert.match(catalogMessage(selected),/कस्टमाइज/);
+ assert.doesNotMatch(catalogMessage(selected),/कस्टमाइज/);
 });
 test('an Instagram ad reference limits proactive gallery to the relevant product',()=>{
  const selected=proactiveCatalogSelection(catalog,'price?',[],[],'pearl','Photo Frame');
@@ -69,14 +69,16 @@ test('a stalled photo frame conversation presents the relevant swipeable family 
  assert.equal(proactiveCatalogSelection(catalog,'not interested',browsing,previouslySent),null);
  assert.equal(proactiveCatalogSelection(catalog,'where is my order?',browsing,previouslySent),null);
 });
-test('a number or ordinal after the gallery sends exactly one matching catalog image',()=>{
+test('a number or ordinal after the gallery asks for the product name instead of guessing',()=>{
  const sent=[1,2,3,4,5,6,7,8].map(n=>'https://example.com/frame-'+n+'.jpg');
  const history=[{role:'assistant',content:'These are our eight available styles'}];
  const fourth=resolveCatalogReference(catalog,'चौथी स्टाइल','',history,sent);
- assert.equal(fourth.ambiguous,false);
- assert.deepEqual(fourth.products.map(p=>p.id),['frame-4']);
- const seven=resolveCatalogReference(catalog,'7','',history,sent);
- assert.deepEqual(seven.products.map(p=>p.id),['frame-7']);
+ assert.equal(fourth.ambiguous,false);assert.deepEqual(fourth.products,[]);
+ const seven=resolveCatalogReference(catalog,'7','',history,sent);assert.deepEqual(seven.products,[]);
  const unsupported=resolveCatalogReference(catalog,'चौथी स्टाइल','',history,[]);
  assert.equal(unsupported.products.length,0); // No guess from an unsent gallery
+});
+
+test('retired Style/FR numbers never trigger an arbitrary proactive product gallery',()=>{
+ for(const message of ['Style 07 दिखाओ','FR-04','07','स्टाइल ०७'])assert.equal(proactiveCatalogSelection(catalog,message),null);
 });

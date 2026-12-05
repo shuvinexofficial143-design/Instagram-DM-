@@ -40,9 +40,9 @@ test('premium Instagram product card uses only the real catalog image, price and
  assert.deepEqual(parts.map(part=>part.kind),['cards','text']);
  const card=parts[0].message.attachment.payload.elements[0];
  assert.equal(card.image_url,product.images[0]);
- assert.match(card.title,/Style 02/);
+ assert.match(card.title,/Floral Birthday Frame/);assert.doesNotMatch(card.title,/Style 02/);
  assert.match(card.subtitle,/₹250/);
- assert.match(card.subtitle,/COD/);
+ assert.doesNotMatch(card.subtitle,/COD/);
  assert.ok(card.subtitle.length<=80);
  assert.match(parts[1].text,/डिज़ाइन/);
  assert.doesNotMatch(parts[1].text,/Customer phone|Private staff notes|Customer photos needed|Notes:/);

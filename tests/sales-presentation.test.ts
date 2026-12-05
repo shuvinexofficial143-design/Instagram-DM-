@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {defaultSalesLayout,renderSalesTemplate,formatMobileSalesText,formatConversationalSalesText,selectSalesLayoutAI,customerLanguage,type SalesProduct} from '../supabase/functions/instagram-live-webhook/salesPresentation';
+import {defaultSalesLayout,renderSalesTemplate,formatMobileSalesText,formatConversationalSalesText,selectSalesLayoutAI,polishSalesReplyAI,customerLanguage,type SalesProduct} from '../supabase/functions/instagram-live-webhook/salesPresentation';
 
 const frame:SalesProduct={id:'frame02',name:'Floral Birthday Frame',style_number:'Style 02',price:'₹250',
  cod:'Available',delivery_time:'5–6 days • free delivery',customization:'Use your photos',
@@ -29,12 +29,13 @@ test('photo template does not hallucinate shipping, COD, stock, or discounts',()
  const result=renderSalesTemplate({layout:'photo',product:{name:'Unknown Gift',price:'₹320'},language:'hi'});
  assert.match(result,/₹320/);
  assert.doesNotMatch(result,/COD|free delivery|फ्री डिलीवरी|available|in stock|10%/iu);
+ const noPhoto=renderSalesTemplate({layout:'price',product:{name:'Text only product',price:'₹320'},language:'hi'});assert.doesNotMatch(noPhoto,/फोटो भी दिखा|show this design/iu);
 });
 
-test('gallery template numbers different styles with each saved price',()=>{
+test('gallery template lists independent product names with each saved price and no retired style numbers',()=>{
  const products=Array.from({length:8},(_,i)=>({...frame,id:'style'+(i+1),style_number:'Style '+(i+1),price:'₹250'}));
  const msg=renderSalesTemplate({layout:'gallery',products,language:'hi'});
- for(let n=1;n<=8;n++)assert.ok(msg.includes(n+'. Style '+n));
+ assert.equal((msg.match(/Floral Birthday Frame/g)||[]).length,8);assert.doesNotMatch(msg,/Style\s+\d+/i);
  assert.equal((msg.match(/₹250/g)||[]).length,8);
  assert.doesNotMatch(msg,/staff notes|system prompt|Extra order details/);
 });
@@ -140,4 +141,18 @@ test('Instagram customer sees readable design text rather than raw **bold** deli
  assert.doesNotMatch(formatted,/\*\*/);
  assert.match(formatted,/डिज़ाइन 4 \(FR-04\)/);
  assert.match(formatted,/\n\n/);
+});
+
+test('secondary copy editor improves tone but cannot add or alter factual claims',async()=>{
+ const result=await polishSalesReplyAI({key:'test',customerText:'price kitna hai',draft:'✨ Floral Birthday Frame\n\n💰 कीमत: ₹250\n\n📦 COD उपलब्ध',product:frame,fetcher:async(_url,init)=>{
+  const body=JSON.parse(String(init?.body));assert.equal(body.model,'gpt-4o-mini');assert.equal(body.response_format.type,'json_object');
+  return Response.json({choices:[{message:{content:JSON.stringify({reply:'✨ Floral Birthday Frame\n\n💰 कीमत ₹250\n\n📦 COD उपलब्ध है।'})}}]});
+ }});
+ assert.equal(result.source,'secondary_ai');assert.match(result.text,/₹250/);assert.match(result.text,/COD/);
+});
+test('secondary copy editor falls back if it invents a price, shipping or stock claim',async()=>{
+ for(const reply of ['Price ₹199 and free delivery','Only 2 left in stock for ₹250','Price ₹250 with 20% discount','Price ₹250 with free gift']){
+  const result=await polishSalesReplyAI({key:'test',customerText:'price?',draft:'Price ₹250.',fetcher:async()=>Response.json({choices:[{message:{content:JSON.stringify({reply})}}]})});
+  assert.equal(result.source,'fallback');assert.match(result.text,/₹250/);
+ }
 });

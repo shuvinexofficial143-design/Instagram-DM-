@@ -82,9 +82,11 @@ export const CatalogPage: React.FC = () => {
     if (!scope) throw Error('Sign in to save a product.');
     if (!product.name.trim()) throw Error('Enter a product name.');
     if (product.url && !safeCatalogUrl(product.url)) throw Error('Use a secure HTTPS product link.');
+    const reelRefs = (product.reel_refs || []).map(value => String(value).trim()).filter(Boolean).slice(0, 1);
+    if (reelRefs.some(value => !/^https:\/\/(?:www\.)?instagram\.com\/(?:reel|p|tv)\/[A-Za-z0-9_-]{1,100}\/?(?:[?#][^\s]*)?$/i.test(value))) throw Error('Use a valid Instagram Reel, Post or TV link.');
     const catalogId = product.catalog_id || DEFAULT_ID;
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
-    const saved = { id: product.id, catalog_id: catalogId, name: product.name.trim(), price: product.price, description: product.description, url: product.url, active: product.active, images: (product.images || []).slice(0, 5), updated_at: new Date().toISOString() };
+    const saved = { id: product.id, catalog_id: catalogId, name: product.name.trim(), price: product.price, description: product.description, url: product.url, active: product.active, images: (product.images || []).slice(0, 5), reel_refs: reelRefs, updated_at: new Date().toISOString() };
     await saveUserDocument(scope, 'catalog_products', saved);
     if (currentScope.current !== scope) return;
     setProducts(previous => previous.some(p => p.id === saved.id) ? previous.map(p => p.id === saved.id ? saved : p) : [...previous, saved]);
@@ -109,7 +111,7 @@ export const CatalogPage: React.FC = () => {
   const useInAi = () => {
     if (!current || problem || !ready) return;
     sessionStorage.setItem('autoreply:prefill-catalog', current.id);
-    sessionStorage.setItem('autoreply:prefill-ai-prompt', 'Use only the currently selected catalog's saved product names, prices, descriptions and photos. Match products by the customer's written message. Do not use variants, style numbers, Reel/Post/Ad mappings or product-specific extra rules. Never invent product facts. Send up to five saved photos only when requested or clearly useful. If the product is unclear, ask one short clarification.');
+    sessionStorage.setItem('autoreply:prefill-ai-prompt', "Use only the currently selected catalog's saved product names, prices, descriptions, photos and optional Reel/Post links. Match shared Instagram Reel/Post links only when the exact saved reference uniquely identifies one product. Never infer a product from an unrelated ad referral. Match written requests with Hindi, Hinglish, English synonyms and minor spelling errors; ask one short clarification when ambiguous. Never invent price, stock, availability, delivery, discounts or order confirmation. Send only saved photos, up to five per product, when requested or clearly useful.");
     setActiveTab('automations'); setIsBuilderOpen(true);
   };
 

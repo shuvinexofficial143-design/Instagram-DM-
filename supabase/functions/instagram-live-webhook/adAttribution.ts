@@ -34,20 +34,12 @@ export function normalizeInstagramAdSource(raw:any):InstagramAdSource|null {
 }
 export function matchInstagramAdProduct<T extends AdMappedProduct>(products:T[],source:InstagramAdSource|null|undefined):
   {status:'matched'|'ambiguous'|'none'; product?:T; via?:'ad'|'media'} {
-  if(!source)return {status:'none'};
-  const match=(items:T[],via:'ad'|'media')=>items.length===1
-    ? {status:'matched' as const,product:items[0],via}
-    : {status:'ambiguous' as const,via};
-  if(source.ad_id){
-    const adMatches=products.filter(p=>(p.ad_refs||[]).includes(source.ad_id!));
-    if(adMatches.length)return match(adMatches,'ad');
-  }
-  const key=mediaReferenceKey(source.media_id);
-  if(key){
-    const mediaMatches=products.filter(p=>(p.reel_refs||[]).some(ref=>mediaReferenceKey(ref)===key)
-      ||(p.post_refs||[]).some(ref=>mediaReferenceKey(ref.post_id)===key));
-    if(mediaMatches.length)return match(mediaMatches,'media');
-  }
+  // Only an explicit Ad ID can be treated as ad attribution. A media_id on an
+  // ad referral is not evidence that the customer shared or watched a Reel.
+  if(!source?.ad_id)return {status:'none'};
+  const matches=products.filter(p=>(p.ad_refs||[]).includes(source.ad_id!));
+  if(matches.length===1)return {status:'matched',product:matches[0],via:'ad'};
+  if(matches.length>1)return {status:'ambiguous',via:'ad'};
   return {status:'none'};
 }
 
@@ -83,7 +75,12 @@ export function extractInstagramSharedMedia(message:any):{references:string[];ha
 export function matchSharedInstagramMedia<T extends AdMappedProduct>(products:T[],references:string[]):
  {status:'matched'|'ambiguous'|'none';product?:T}{
  if(!references.length)return {status:'none'};
- const hits=references.map(media_id=>matchInstagramAdProduct(products,{media_id}));
+ const hits=references.map(reference=>{
+  const key=mediaReferenceKey(reference);
+  if(!key)return {status:'none' as const};
+  const matches=products.filter(product=>(product.reel_refs||[]).some(ref=>mediaReferenceKey(ref)===key));
+  return matches.length===1?{status:'matched' as const,product:matches[0]}:matches.length>1?{status:'ambiguous' as const}:{status:'none' as const};
+ });
  if(hits.some(hit=>hit.status==='ambiguous'))return {status:'ambiguous'};
  const selected=hits.filter(hit=>hit.status==='matched');
  if(selected.length===references.length&&new Set(selected.map(hit=>hit.product!.id)).size===1)
