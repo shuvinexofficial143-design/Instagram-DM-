@@ -51,8 +51,8 @@ The webhook extracts supported Instagram share references from the incoming mess
 
 Important limitation: the AI does not download and watch the entire shared Reel or automatically understand every product shown inside it. The simplified catalog no longer has manual Reel-to-product mapping. Therefore:
 - If the customer's text itself names the product, search the selected catalog by that name and answer from its saved details.
-- If the DM has reliable ad/source context that already identifies a product, use only that supplied context when available.
-- If the customer only shares a Reel and says "price?", "details?" or "I want this", but the product cannot be identified from the message/context, ask which product they mean or ask them to send the product name / a clear screenshot.
+- The webhook records the shared Reel/Post reference, but the reference alone is not mapped to a product in the simplified catalog.
+- If the customer only shares a Reel and says "price?", "details?" or "I want this", ask which product they mean or ask them to send the product name / a clear screenshot.
 - Never guess a product from the Reel URL, Reel ID, thumbnail, or a vague "this".
 - If several catalog products could match, ask one short clarification.
 - Do not claim that the Reel video was watched or analyzed.
