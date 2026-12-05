@@ -2,7 +2,7 @@
 
 ## 1. Catalog structure
 
-The Catalogs page is a product library. A catalog is one project or collection (for example, "Summer Collection", "Photo Frames", or "Project A"). A workspace can create multiple catalogs.
+Keep the existing Catalogs page structure unchanged: a workspace can create multiple catalogs, and every catalog contains and manages its own separate products. Do not add a Project layer inside a catalog. A catalog name can represent a project or collection (for example, "Summer Collection", "Photo Frames", or "Project A").
 
 Each catalog contains independent products. A product has:
 - Product name (required)
@@ -30,7 +30,7 @@ Removed from the customer-facing catalog editor and new AI catalog context:
 - COD, delivery-time, availability and customization as separate structured catalog rules
 - Catalog-level delivery-style selection (the existing default message presentation remains in place)
 
-The new catalog editor keeps only simple product information and a maximum of five photos. The old database documents are not mass-deleted: older fields remain stored for backward recovery, but the new catalog runtime ignores legacy style numbers, Reel/Post/Ad mappings and variants. Editing an old product through the simplified editor does not require the customer to maintain those fields.
+Catalog creation and selection remain exactly as they are today. Only the product editor is simplified: it keeps product name, price, short product information, optional product link, active/hidden status and a maximum of five photos. The old database documents are not mass-deleted: older fields remain stored for backward recovery, but the new catalog runtime ignores legacy style numbers, Reel/Post/Ad mappings and variants. Editing an old product through the simplified editor does not require the customer to maintain those fields.
 
 ## 3. How the AI DM uses the catalog
 
@@ -51,7 +51,7 @@ The webhook extracts supported Instagram share references from the incoming mess
 
 Important limitation: the AI does not download and watch the entire shared Reel or automatically understand every product shown inside it. The simplified catalog no longer has manual Reel-to-product mapping. Therefore:
 - If the customer's text itself names the product, search the selected catalog by that name and answer from its saved details.
-- The webhook records the shared Reel/Post reference, but the reference alone is not mapped to a product in the simplified catalog.
+- The shared Reel/Post reference alone does not identify a catalog product.
 - If the customer only shares a Reel and says "price?", "details?" or "I want this", ask which product they mean or ask them to send the product name / a clear screenshot.
 - Never guess a product from the Reel URL, Reel ID, thumbnail, or a vague "this".
 - If several catalog products could match, ask one short clarification.
@@ -103,7 +103,7 @@ BUSINESS INFORMATION AND POLICIES
 
 | Information | Where to enter it |
 |---|---|
-| Project / collection name | Catalog name |
+| Project / collection name | Create a separate catalog (existing structure) |
 | Product name | Product name |
 | Product price | Product price |
 | Product features / short explanation | Product information |
@@ -126,7 +126,7 @@ BUSINESS INFORMATION AND POLICIES
 ## 8. Compatibility and verification notes
 
 - Catalogs remain separate per workspace and catalog ID.
-- The selected catalog continues to be selected in the existing Automation Builder.
+- The existing multiple-catalog structure and selected-catalog connection in Automation Builder remain unchanged.
 - Existing catalog and product records are retained; this change does not issue a bulk database delete.
 - Legacy advanced fields are ignored by the simplified AI catalog runtime.
 - Product photo uploads are capped at five in the UI and when the AI catalog is loaded.
