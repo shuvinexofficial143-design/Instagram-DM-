@@ -91,7 +91,7 @@ export async function loadCatalog(admin:any,workspaceId:string,catalogId:string)
  if(!saved||saved.active===false)throw Error('Selected catalog is missing or inactive.');
  const products=all.filter(row=>(row.data?.catalog_id||'default')===catalogId&&row.data?.active===true&&String(row.data?.name||'').trim()).map(row=>({
   ...catalogProductMetadata(row.data),id:String(row.id),name:String(row.data.name).trim().slice(0,150),price:String(row.data.price||'').slice(0,200),description:String(row.data.description||'').slice(0,4000),
-  url:safeImageUrl(row.data.url),images:[...new Set<string>((Array.isArray(row.data.images)?row.data.images:[]).map((url:any)=>safeImageUrl(url)).filter(Boolean))] .slice(0,5),
+  url:safeImageUrl(row.data.url),style_number:'',post_refs:[],ad_refs:[],reel_refs:[],variants:[],images:[...new Set<string>((Array.isArray(row.data.images)?row.data.images:[]).map((url:any)=>safeImageUrl(url)).filter(Boolean))].slice(0,5),
  }));
  if(!products.length)throw Error('Selected catalog has no active products.');
  return {id:catalogId,name:String(saved.name||'Catalog').slice(0,150),products,delivery_style:catalogDeliveryStyle(saved.delivery_style)};
