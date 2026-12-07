@@ -43,7 +43,9 @@ export function formatMobileSalesText(text:string,maxLineChars=42):string{
  const width=Math.min(48,Math.max(30,Math.floor(maxLineChars)));
  const source=String(text||'').replace(/\r\n/g,'\n').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
  return source.split('\n').map(raw=>{
-  const words=raw.trim().split(/\s+/u).filter(Boolean);
+  const protectedPhrases:string[]=[];
+  const protectedRaw=raw.trim().replace(/(\d+[–-]\d+\s+[\p{L}]+\s+[\p{L}]+)/gu,phrase=>{const marker='\uE000'+protectedPhrases.length+'\uE001';protectedPhrases.push(phrase);return marker;});
+  const words=protectedRaw.split(/\s+/u).filter(Boolean).map(word=>word.replace(/\uE000(\d+)\uE001/gu,(_match,index)=>protectedPhrases[Number(index)]||_match));
   if(!words.length)return '';
   let line='';const rows:string[]=[];
   for(const word of words){
