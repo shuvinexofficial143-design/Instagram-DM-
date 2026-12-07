@@ -87,6 +87,8 @@ export const AdminPage: React.FC = () => {
   const [platformData, setPlatformData] = useState<any>(null);
   const [planDrafts, setPlanDrafts] = useState<Record<string, any>>({});
   const [savingPlan, setSavingPlan] = useState<string>('');
+  const [planSaveStatus,setPlanSaveStatus]=useState<Record<string,'saved'|'error'>>({});
+  const [planSaveMessage,setPlanSaveMessage]=useState<Record<string,string>>({});
   const [serverTotals,setServerTotals]=useState<{documents:number;claims:number;dmHistory:number;runtimeContexts:number;profiles:number}|null>(null);
   const [serverTotalsError,setServerTotalsError]=useState('');
   useEffect(()=>{if(!isAdminAuthenticated)return;let live=true;void adminToolsRequest('admin-health-totals').then(r=>{if(live){setServerTotals(r.totals);setServerTotalsError('');}}).catch((err:any)=>{if(live){setServerTotals(null);setServerTotalsError(err?.message||'Exact counts unavailable.');}});return()=>{live=false;};},[isAdminAuthenticated,firebaseUser?.uid]);
@@ -172,20 +174,43 @@ export const AdminPage: React.FC = () => {
   }, [isAdminAuthenticated, currentEmail]);
 
   const savePlan = async (plan: any) => {
-    setSavingPlan(plan.id);
+    const id=String(plan.id||'');
+    setSavingPlan(id);
+    setPlanSaveStatus(previous=>({...previous,[id]:undefined as any}));
+    setPlanSaveMessage(previous=>({...previous,[id]:''}));
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token || '';
+      if(!token)throw new Error('Administrator session expired. Sign in again.');
       const res = await fetch('/api/workspace-data?action=admin-update-plan', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ plan }),
+        cache:'no-store', body: JSON.stringify({ plan }),
       });
-      const result = await res.json();
-      if (!res.ok || !result?.ok) throw new Error(result?.error || 'Plan update failed');
-      await fetchPlatformData();
+      const result = await res.json().catch(()=>null);
+      if (!res.ok || !result?.ok || !result?.plan) throw new Error(result?.error || 'Plan update was not confirmed by the server.');
+      const saved=result.plan;
+      const fields=['name','price_inr','billing_days','total_messages','ai_replies','instagram_accounts','automations_limit','is_active'];
+      const matches=(row:any)=>fields.every(key=>key==='automations_limit'
+        ? (row[key]===null||row[key]==='')===(saved[key]===null||saved[key]==='')
+          && (row[key]===null||row[key]===''||Number(row[key])===Number(saved[key]))
+        : key==='is_active'?Boolean(row[key])===Boolean(saved[key])
+        : key==='name'?String(row[key])===String(saved[key])
+        : key==='price_inr'&&id==='free'?Number(row[key])===0:Number(row[key])===Number(saved[key]));
+      if(!matches(plan)||!matches(saved))throw new Error('Server returned plan values that do not match the submitted changes.');
+      // Read the plan again through the administrator overview before showing the tick.
+      const verifyResponse=await fetch('/api/workspace-data?action=admin-overview',{headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
+      const verifiedPayload=await verifyResponse.json().catch(()=>null);
+      const verified=(verifiedPayload?.plans||[]).find((row:any)=>row.id===id);
+      if(!verifyResponse.ok||!verified||!matches(verified))throw new Error('Save was sent, but the Database read-back did not match. The plan is not marked as saved.');
+      setPlatformData((previous:any)=>previous?{...previous,plans:(previous.plans||[]).map((row:any)=>row.id===id?verified:row)}:previous);
+      setPlanDrafts((previous:any)=>({...previous,[id]:{...verified}}));
+      setPlanSaveStatus(previous=>({...previous,[id]:'saved'}));
+      setPlanSaveMessage(previous=>({...previous,[id]:'Saved and verified in Database'}));
       window.dispatchEvent(new Event('autoreply:plan-updated'));
-    } catch(err:any) { setError(err?.message || 'Could not save this plan. No changes were confirmed.'); }
-    finally { setSavingPlan(''); }
+    } catch(err:any) {
+      setPlanSaveStatus(previous=>({...previous,[id]:'error'}));
+      setPlanSaveMessage(previous=>({...previous,[id]:err?.message||'Could not save this plan. No changes were confirmed.'}));
+    } finally { setSavingPlan(''); }
   };
 
   // Format Dates nicely
@@ -574,7 +599,7 @@ export const AdminPage: React.FC = () => {
             {adminSection === 'instagram' && <><Metric label="Connected" value={totalConnectedInstagram} /><Metric label="Registered Users" value={totalRegisteredUsers} /><Metric label="Disconnected" value={disconnectedUsers} /><Metric label="Secrets Exposed" value={0} /><div className="sm:col-span-2 lg:col-span-4 space-y-2">{(platformData?.instagramAccounts || []).map((row:any)=><div key={row.user_id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs"><span><strong>@{row.account?.username || 'instagram'}</strong> · {row.user_id}</span><span className="text-slate-400">{formatDateTime(row.updated_at || row.created_at)}</span></div>)}</div></>}
             {adminSection === 'ai' && <><Metric label="Monthly standard replies" value={currentMonthUsage.reduce((sum:number,r:any)=>sum+Math.max(0,Number(r.total_messages||0)-Number(r.ai_replies||0)),0)} /><Metric label="Monthly AI Replies" value={currentMonthUsage.reduce((s:number,r:any)=>s+Number(r.ai_replies||0),0)} /><Metric label="DM History Threads" value={platformData?.dmHistory?.length || 0} /><Metric label="Message Claims" value={platformData?.messageClaims?.length || 0} /><div className="sm:col-span-2 lg:col-span-4 space-y-2">{currentMonthUsage.map((row:any)=><div key={row.user_id+'-'+row.month_key} className="grid grid-cols-4 rounded-xl border border-slate-200 p-3 text-xs"><span className="col-span-2 truncate">{row.user_id}</span><span>{Math.max(0,Number(row.total_messages||0)-Number(row.ai_replies||0))} standard</span><span>{row.ai_replies || 0} AI</span></div>)}</div></>}
             {adminSection === 'health' && <>{serverTotalsError&&<p role="alert" className="sm:col-span-2 lg:col-span-4 text-rose-700">{serverTotalsError}</p>}<Metric label="Message Claims" value={serverTotals?.claims ?? '—'} /><Metric label="Stored Documents" value={serverTotals?.documents ?? '—'} /><Metric label="Runtime Contexts" value={serverTotals?.runtimeContexts ?? '—'} /><Metric label="DM History Threads" value={serverTotals?.dmHistory ?? '—'} /><div className="sm:col-span-2 lg:col-span-4 space-y-2">{(platformData?.runtimeContexts || []).map((row:any)=><div key={row.ig_user_id} className="rounded-xl border border-slate-200 p-3 text-xs"><strong>{row.automation?.name || row.automation_id || 'Runtime'}</strong> · {row.automation?.status || 'unknown'} · IG {row.ig_user_id}<span className="float-right text-slate-400">{formatDateTime(row.updated_at)}</span></div>)}</div></>}
-            {adminSection === 'plans' && <div className="sm:col-span-2 lg:col-span-4 grid gap-4 lg:grid-cols-2">{(platformData?.plans || []).map((plan:any) => { const p=planDrafts[plan.id] || plan; const field=(key:string,label:string)=><label className="text-xs font-bold text-slate-600">{label}<input type="number" value={p[key] ?? ''} onChange={e=>setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,[key]:e.target.value}}))} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"/></label>; return <div key={plan.id} className="rounded-2xl border border-slate-200 p-5"><div className="mb-4 flex items-center justify-between"><div><p className="text-lg font-black text-slate-900">{p.name}</p><p className="text-xs text-slate-400">{plan.id}</p></div><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={Boolean(p.is_active)} onChange={e=>setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,is_active:e.target.checked}}))}/> Active</label></div><label className="mb-3 block text-xs font-bold text-slate-600">Display name<input value={p.name||''} onChange={e=>setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,name:e.target.value}}))} maxLength={64} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"/></label><div className="grid grid-cols-2 gap-3">{field('price_inr','Price ₹')}{field('billing_days','Billing days')}{field('total_messages','Standard replies · DM/comment/story')}{field('ai_replies','AI replies (separate)')}{field('instagram_accounts','Instagram accounts')}{field('automations_limit','Automations (blank = unlimited)')}</div><p className="my-3 text-xs text-slate-500">Standard and AI monthly reply quotas are independent. Price changes apply to new Cashfree orders; existing orders keep their original amount.</p><button onClick={()=>savePlan(p)} disabled={savingPlan===plan.id} className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-black text-white disabled:opacity-50">{savingPlan===plan.id?'Saving...':'Save Plan'}</button></div>})}</div>}
+            {adminSection === 'plans' && <div className="sm:col-span-2 lg:col-span-4 grid gap-4 lg:grid-cols-2">{(platformData?.plans || []).map((plan:any) => { const p=planDrafts[plan.id] || plan; const field=(key:string,label:string)=><label className="text-xs font-bold text-slate-600">{label}<input type="number" value={p[key] ?? ''} onChange={e=>{setPlanSaveStatus(s=>({...s,[plan.id]:undefined as any}));setPlanSaveMessage(s=>({...s,[plan.id]:''}));setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,[key]:e.target.value}}));}} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"/></label>; return <div key={plan.id} className="rounded-2xl border border-slate-200 p-5"><div className="mb-4 flex items-center justify-between"><div><p className="text-lg font-black text-slate-900">{p.name}</p><p className="text-xs text-slate-400">{plan.id}</p></div><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={Boolean(p.is_active)} onChange={e=>setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,is_active:e.target.checked}}))}/> Active</label></div><label className="mb-3 block text-xs font-bold text-slate-600">Display name<input value={p.name||''} onChange={e=>setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,name:e.target.value}}))} maxLength={64} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"/></label><div className="grid grid-cols-2 gap-3">{field('price_inr','Price ₹')}{field('billing_days','Billing days')}{field('total_messages','Standard replies · DM/comment/story')}{field('ai_replies','AI replies (separate)')}{field('instagram_accounts','Instagram accounts')}{field('automations_limit','Automations (blank = unlimited)')}</div><p className="my-3 text-xs text-slate-500">Standard and AI monthly reply quotas are independent. Price changes apply to new Cashfree orders; existing orders keep their original amount.</p><button onClick={()=>savePlan(p)} disabled={savingPlan===plan.id} className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-black text-white disabled:opacity-50">{savingPlan===plan.id?'Saving...':'Save Plan'}</button>{planSaveStatus[plan.id]==='saved'&&<p role="status" className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4"/>Saved and verified in Database</p>}{planSaveStatus[plan.id]==='error'&&<p role="alert" className="mt-3 text-xs font-semibold text-rose-700">{planSaveMessage[plan.id]}</p>}</div>})}</div>}
             {adminSection === 'activity' && <div className="sm:col-span-2 lg:col-span-4 space-y-2">{historyError&&<p role="alert" className="text-rose-700">{historyError}</p>}{historyLoading?<p>Loading audit records…</p>:historyRows.length ? historyRows.map((log:any)=><div key={log.id} className="flex justify-between rounded-xl border border-slate-200 p-3 text-xs"><span><strong>{log.action}</strong> · {log.entity_type} {log.entity_id || ''}</span><span className="text-slate-400">{formatDateTime(log.created_at)}</span></div>) : <div className="rounded-2xl bg-slate-50 p-5 text-sm text-slate-500">No admin changes recorded on this page.</div>}{!historyLoading&&<div className="flex gap-3"><button disabled={historyPage===0} onClick={()=>setHistoryPage(p=>Math.max(0,p-1))}>Previous</button><span>Page {historyPage+1}</span><button disabled={!historyHasMore} onClick={()=>setHistoryPage(p=>p+1)}>Next</button></div>}</div>}
             {adminSection === 'support' && <div className="sm:col-span-2 lg:col-span-4"><AdminSupportDesk /></div>}
             {adminSection === 'payments' && <div className="sm:col-span-2 lg:col-span-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5">
