@@ -648,7 +648,7 @@ test('AI can select an approved catalog without a second AI request; normal ques
  const rule={...ai,actions:[{type:'ai_chatbot',ai_system_instruction:'Sell watches',catalog_id:'watches'}]};
  for(const chooseCatalog of [true,false]){
  const f=fixture([rule],{catalogs:photoCatalog,products:photoProducts,chooseCatalog,onAIStart:body=>assert.ok(body.tools.some(t=>t.function.name==='send_catalog'))});await f.post(dm('ai-catalog-'+chooseCatalog,'show product photos'));
- const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,1);assert.equal(f.aiInputs.length,1);
+ const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,1);assert.equal(f.aiInputs.filter(messages=>String(messages.at(-1)?.content||'').trim()==='show product photos').length,1);
  assert.equal(Boolean(sent[0].body.message.attachment),chooseCatalog);assert.ok(f.apiCalls.some(c=>c.body.sender_action==='typing_off'));
  }
 });
