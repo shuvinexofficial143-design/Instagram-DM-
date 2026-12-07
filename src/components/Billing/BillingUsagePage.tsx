@@ -133,7 +133,7 @@ export const BillingUsagePage:React.FC=()=>{
 
       <section className="rounded-[24px] border border-indigo-100 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="manage-requests-heading">
         <h2 id="manage-requests-heading" className="text-lg font-bold text-slate-950">Manage plan & support requests</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Paid access is a one-time 30-day purchase with no automatic renewal. You can request early cancellation or a refund; submitting a request never automatically terminates your plan or sends a payout.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Paid access is a one-time purchase for the billing period configured on each plan, with no automatic renewal. You can request early cancellation or a refund; submitting a request never automatically terminates your plan or sends a payout.</p>
         <div className="mt-4 flex flex-wrap gap-3"><a href="/contact?type=cancellation" className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-800">Request cancellation</a><a href="/contact?type=refund" className="inline-flex min-h-12 items-center rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white">Request refund</a><a href="/contact?type=payment" className="inline-flex min-h-12 items-center rounded-xl border border-indigo-200 px-5 text-sm font-semibold text-indigo-700">Payment issue</a></div>
         <a href="/refunds" className="mt-4 inline-block text-xs font-semibold text-indigo-600 underline">Read refund & cancellation policy</a>
       </section>
