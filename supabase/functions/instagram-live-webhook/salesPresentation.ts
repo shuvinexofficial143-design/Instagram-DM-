@@ -23,7 +23,11 @@ export function defaultSalesLayout(customerText:string,order?:VerifiedOrder|null
  return 'general';
 }
 function cleanName(value:string):string{
- return String(value||'').replace(/\.(?:png|jpe?g|webp|gif)\s*$/iu,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim().slice(0,86);
+ const raw=String(value||'').replace(/\.(?:png|jpe?g|webp|gif)\s*$/iu,'').trim();
+ const styleName=/^(?:style|स्टाइल)[\s._-]*0*\d{1,3}[\s._-]+/iu.test(raw)
+  ? raw.replace(/[-_]+/g,' ').replace(/^(?:style|स्टाइल)[\s._-]*0*\d{1,3}[\s._-]+/iu,'')
+  : raw.replace(/[_]+/g,' ');
+ return styleName.replace(/\s+/g,' ').trim().slice(0,86);
 }
 function cleanPrice(value:string):string{
  const price=String(value||'').trim();
