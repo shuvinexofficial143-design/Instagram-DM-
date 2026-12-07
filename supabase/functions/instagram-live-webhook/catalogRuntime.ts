@@ -228,7 +228,7 @@ export function catalogTools(catalog?:RuntimeCatalog|null,historySearch=false){
 /** Read only a clearly printed SKU style label from customer-uploaded product pictures.
  * This is a conservative fallback when visual similarity across multiple catalogs is ambiguous.
  */
-export async function recognizePrintedCatalogStyles(catalog:RuntimeCatalog,images:string[],request:(messages:any[])=>Promise<any>){
+export async function recognizePrintedCatalogStyles(catalog:RuntimeCatalog,images:string[],request:(messages:any[])=>Promise<any>):Promise<{certain:boolean;matches:{input_index:number;product_id:string;image_index:number}[];invalidImage?:boolean}>{
  const empty={certain:false,matches:[] as {input_index:number;product_id:string;image_index:number}[]};
  if(!images.length||images.length>5)return empty;
  try {
