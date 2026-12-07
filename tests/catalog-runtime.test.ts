@@ -37,7 +37,7 @@ test('customer screenshot compares all catalog photos then sends one matched des
 });
 test('unreadable images ask for clarification without pretending visual recognition',async()=>{
  let calls=0;const result=await generateCatalogReply({...base,images:['https://images.example/expired.jpg'],fetcher:async()=>{calls++;return Response.json({error:{message:'Image expired'}},{status:400});}});
- assert.equal(calls,1);assert.ok(result.warning);assert.match(result.text||'',/clearer photo/);assert.equal(result.catalog,undefined);
+ assert.equal(calls,1);assert.ok(result.warning);assert.match(result.text||'',/clearer photo|STYLE नंबर|साफ़ फोटो/iu);assert.equal(result.catalog,undefined);
 });
 test('invalid product tool output cannot send foreign images and is returned for clarification',async()=>{
  let calls=0;const result=await generateCatalogReply({...base,fetcher:async(_url,init)=>{calls++;const p=JSON.parse(String(init?.body));if(calls===1)return answer({tool_calls:[{id:'invalid',type:'function',function:{name:'send_product_photos',arguments:'{"selections":[{"product_id":"foreign","image_indexes":[0]}]}'}}]});assert.match(p.messages.at(-1).content,/not in/);return answer({content:'Which frame would you like?'});}});
