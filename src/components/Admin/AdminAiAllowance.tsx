@@ -68,7 +68,10 @@ export function AdminAiAllowance({workspaceId,entitlement,planEntitlement,histor
         ? 'Admin override removed. The customer is using their current free or purchased plan again.'
         : 'AI reply allowance saved and verified on the server. No purchase or plan change was made.');
       if(nextMode==='plan'){setMode('plan');setExpiry('');}
-    }catch(e:any){setError(e?.message||'Could not save the customer’s AI replies.');}
+    }catch(e:any){
+      if(nextMode==='plan')setMode(currentMode);
+      setError(e?.message||'Could not save the customer’s AI replies.');
+    }
     finally{setBusy(false);}
   }
 
