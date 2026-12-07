@@ -176,13 +176,54 @@ export const AdminPage: React.FC = () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token || '';
+      if (!token) throw new Error('Your administrator session has expired. Sign in again.');
       const res = await fetch('/api/workspace-data?action=admin-update-plan', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ plan }),
       });
       const result = await res.json();
-      if (!res.ok || !result?.ok) throw new Error(result?.error || 'Plan update failed');
+      if (!res.ok || !result?.ok || !result?.plan) throw new Error(result?.error || 'Plan update failed');
+
+      const expected: Record<string, any> = {
+        id: plan.id,
+        name: String(plan.name || '').trim(),
+        price_inr: Number(plan.price_inr),
+        total_messages: Number(plan.total_messages),
+        ai_replies: Number(plan.ai_replies),
+        instagram_accounts: Number(plan.instagram_accounts),
+        automations_limit: plan.automations_limit === null || plan.automations_limit === '' ? null : Number(plan.automations_limit),
+        billing_days: Number(plan.billing_days),
+        is_active: plan.id === 'free' ? true : Boolean(plan.is_active),
+      };
+      for (const [key, value] of Object.entries(expected)) {
+        const actual = key === 'automations_limit' && result.plan[key] === null
+          ? null
+          : ['price_inr','total_messages','ai_replies','instagram_accounts','automations_limit','billing_days'].includes(key)
+            ? Number(result.plan[key])
+            : result.plan[key];
+        if (actual !== value) throw new Error(`The database did not confirm the updated ${key} value.`);
+      }
+
       await fetchPlatformData();
+      const catalogResponse = await fetch('/api/billing?action=plans', { cache: 'no-store' });
+      const catalogResult = await catalogResponse.json();
+      if (!catalogResponse.ok || !catalogResult?.ok || !Array.isArray(catalogResult.plans))
+        throw new Error('Plan saved, but the customer Billing catalog could not be verified.');
+      const publicPlan = catalogResult.plans.find((item: any) => item.id === plan.id);
+      if (expected.is_active) {
+        if (!publicPlan) throw new Error('Plan saved, but it is missing from the public Billing catalog.');
+        for (const key of ['name','price_inr','total_messages','ai_replies','instagram_accounts','automations_limit','billing_days']) {
+          const expectedValue = expected[key];
+          const actualValue = key === 'automations_limit' && publicPlan[key] === null
+            ? null
+            : ['price_inr','total_messages','ai_replies','instagram_accounts','automations_limit','billing_days'].includes(key)
+              ? Number(publicPlan[key])
+              : publicPlan[key];
+          if (actualValue !== expectedValue) throw new Error(`Plan saved, but Billing still has a different ${key} value.`);
+        }
+      } else if (publicPlan) {
+        throw new Error('Plan saved as inactive, but it is still listed for customers.');
+      }
       window.dispatchEvent(new Event('autoreply:plan-updated'));
     } catch(err:any) { setError(err?.message || 'Could not save this plan. No changes were confirmed.'); }
     finally { setSavingPlan(''); }

@@ -16,7 +16,7 @@ test.afterEach(()=>{
 function request(mode:string,limit:number|null,expiresAt:null|string=null){
  return {query:{action:'admin-ai-allowance'},body:{workspaceId:workspace,mode,limit,expiresAt}};
 }
-function fixture(opts:{afterLimit:number|null;afterMode?:string;expectedMode:string;expectedLimit:number|null}){
+function fixture(opts:{afterLimit:number|null;afterMode?:string;expectedMode:string;expectedLimit:number|null;plan?:string}){
  const calls:{url:string;payload:any}[]=[];
  let entitlementRead=0;
  globalThis.fetch=async(url:any,init:any)=>{
@@ -25,7 +25,7 @@ function fixture(opts:{afterLimit:number|null;afterMode?:string;expectedMode:str
   if(u.includes('autoreply_instagram_memberships?'))return Response.json([{workspace_id:workspace,owner_user_id:owner,profile:{}}]);
   if(u.includes('rpc/autoreply_billing_entitlement')){
     const after=++entitlementRead===2;
-    return Response.json({plan:'free',planName:'Free',aiUsed:12,aiLimit:after?opts.afterLimit:200,aiAllowanceMode:after?opts.afterMode||opts.expectedMode:'plan'});
+    return Response.json({plan:opts.plan||'free',planName:opts.plan==='pro'?'Pro':'Free',aiUsed:12,aiLimit:after?opts.afterLimit:200,aiAllowanceMode:after?opts.afterMode||opts.expectedMode:'plan'});
   }
   if(u.includes('rpc/autoreply_set_ai_allowance')){
     assert.equal(payload.p_workspace,workspace);
@@ -50,6 +50,16 @@ test('admin can grant 10,000 monthly AI replies on a free plan without changing 
  assert.ok(calls.some(c=>c.url.includes('autoreply_admin_audit_logs')));
  assert.equal(calls.filter(c=>c.url.includes('rpc/autoreply_billing_entitlement')).length,2);
  assert.equal(calls.filter(c=>c.url.includes('rpc/autoreply_set_ai_allowance')).length,1);
+ assert.ok(!calls.some(c=>/billing_orders|billing_subscriptions|checkout|cashfree/i.test(c.url)));
+});
+test('an enabled manual AI limit overrides a purchased plan until the admin restores plan limits',async()=>{
+ const calls=fixture({plan:'pro',expectedMode:'custom',expectedLimit:2000,afterMode:'custom',afterLimit:2000});
+ const result=await runAdminOperation(request('custom',2000),admin);
+ assert.equal(result.ok,true);
+ assert.equal(result.entitlement.plan,'pro');
+ assert.equal(result.entitlement.aiLimit,2000);
+ assert.equal(result.entitlement.aiAllowanceMode,'custom');
+ assert.ok(calls.some(c=>c.url.includes('rpc/autoreply_set_ai_allowance')));
  assert.ok(!calls.some(c=>/billing_orders|billing_subscriptions|checkout|cashfree/i.test(c.url)));
 });
 test('restoring default reverts to free or purchased plan without deleting customer records',async()=>{
