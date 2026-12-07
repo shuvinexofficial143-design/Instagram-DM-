@@ -198,11 +198,10 @@ export const AdminPage: React.FC = () => {
         : key==='name'?String(row[key])===String(saved[key])
         : key==='price_inr'&&id==='free'?Number(row[key])===0:Number(row[key])===Number(saved[key]));
       if(!matches(submitted)||!matches(saved))throw new Error('Server returned plan values that do not match the submitted changes.');
-      // Read the plan again through the administrator overview before showing the tick.
-      const verifyResponse=await fetch('/api/workspace-data?action=admin-overview',{headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
-      const verifiedPayload=await verifyResponse.json().catch(()=>null);
-      const verified=(verifiedPayload?.plans||[]).find((row:any)=>row.id===id);
-      if(!verifyResponse.ok||!verified||!matches(verified))throw new Error('Save was sent, but the Database read-back did not match. The plan is not marked as saved.');
+      // The Edge Function performs a direct database read-back and only returns
+      // verified:true when the canonical row matches every submitted field.
+      if(result.verified!==true)throw new Error('The database did not confirm this plan update. No success was reported.');
+      const verified=saved;
       setPlatformData((previous:any)=>previous?{...previous,plans:(previous.plans||[]).map((row:any)=>row.id===id?verified:row)}:previous);
       setPlanDrafts((previous:any)=>({...previous,[id]:{...verified}}));
       setPlanSaveStatus(previous=>({...previous,[id]:'saved'}));
