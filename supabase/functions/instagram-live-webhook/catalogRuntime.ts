@@ -680,6 +680,7 @@ export function catalogMessage(catalog:RuntimeCatalog):string {
  const details=single?[
   ...(cod?[hi?'📦 Cash on Delivery उपलब्ध':'📦 Cash on Delivery available']:[]),
   ...(delivery?[hi?'🚚 डिलीवरी: '+delivery:'🚚 Delivery: '+delivery]:[]),
+  ...(p.customer_photo_min!==undefined?[(hi?'📸 कस्टमाइजेशन के लिए ':'📸 Customer photos: ')+p.customer_photo_min+(p.customer_photo_max!==undefined?'–'+p.customer_photo_max:'')+(hi?' तस्वीरें चाहिए।':' photos required for customization.')]:[]),
   ...(customizable?[hi?'💖 आपकी तस्वीरों के साथ कस्टमाइजेशन उपलब्ध है।':'💖 Customization with your photos is available.']:[])
  ]:[];
  const preface=hi?(single?'📸 यह रहा आपका चुना हुआ डिज़ाइन!':'📸 ये रहे हमारे खूबसूरत डिज़ाइन!'):
