@@ -462,7 +462,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
   const photoRequirement=selected.caption&&selectedProduct?.customer_photo_min!==undefined
    ?(formatted.reply_language==='hi'?'📸 आवश्यक तस्वीरें: ':'📸 Customer photos needed: ')+selectedProduct.customer_photo_min+(selectedProduct.customer_photo_max!==undefined?'–'+selectedProduct.customer_photo_max:'')
    :'';
-  return {text:[replyText,photoRequirement].filter(Boolean).join('\\n\\n'),catalog:formatted,warning:''};
+  return {text:[replyText,photoRequirement].filter(Boolean).join('\n\n'),catalog:formatted,warning:''};
  };
  // A verified numeric or explicit style selection must actually send its catalog photo.
  // Avoid a stale conversational quantity ("2 frames") leaking into a new photo request.
