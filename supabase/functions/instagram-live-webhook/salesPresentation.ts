@@ -48,6 +48,8 @@ export function formatMobileSalesText(text:string,maxLineChars=42):string{
   let line='';const rows:string[]=[];
   for(const word of words){
    const next=line?line+' '+word:word;
+   const shortReference=/^\\([A-Z0-9][A-Z0-9_-]{1,18}\\)$/u.test(word);
+   if(shortReference&&line&&[...next].length<=width+12){line=next;continue;}
    if([...next].length>width&&line){rows.push(line);line=word;}else line=next;
   }
   if(line)rows.push(line);
