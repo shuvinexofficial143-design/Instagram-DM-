@@ -91,8 +91,6 @@ export const CatalogPage: React.FC = () => {
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
     const images=(product.images||[]).filter(Boolean);
     if(images.length>10)throw Error('A product can have up to 10 photos.');
-    // Existing product metadata is retained for backwards compatibility with
-    // saved AI conversations. New products only need the simple base fields.
     // Persist only the new simple product schema. Legacy variant/style metadata
     // is intentionally not carried forward when a product is edited.
     const saved:CatalogProduct = {
