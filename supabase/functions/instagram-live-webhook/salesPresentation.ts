@@ -115,6 +115,9 @@ export function renderSalesTemplate(input:SalesRenderInput):string{
  if(!p)return safeDraft;
  const priceLine=price?(hi?'💰 कीमत: ':'💰 Price: ')+price:'';
  const custom=p.customization||p.customer_photo_min!==undefined;
+ const photoRequirement=p.customer_photo_min!==undefined
+  ? (hi?'📸 कस्टमाइजेशन के लिए ':'📸 Please share ')+p.customer_photo_min+(p.customer_photo_max!==undefined?'–'+p.customer_photo_max:'')+(hi?' तस्वीरें चाहिए।':' customer photos for customization.')
+  : '';
  const use=String(p.description||'').replace(/\s+/g,' ').slice(0,130);
  if(layout==='price'){
   return formatMobileSalesText([
@@ -128,6 +131,7 @@ export function renderSalesTemplate(input:SalesRenderInput):string{
    '📸 '+(hi?'यह रहा आपका चुना हुआ डिज़ाइन!':'Here is your chosen design!'),
    '✨ '+heading,priceLine,
    use?'🌟 '+use:'',...addShipping(p,hi),
+   photoRequirement,
    custom?(hi?'💖 इसे आपकी तस्वीरों से कस्टमाइज किया जा सकता है।':'💖 It can be personalized with your photos.'):'',
    hi?'🎁 यह स्टाइल पसंद आया?':'🎁 Is this your favourite style?'
   ].filter(Boolean).join('\n\n'));
