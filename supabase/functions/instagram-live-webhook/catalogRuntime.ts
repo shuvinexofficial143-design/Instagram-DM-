@@ -106,6 +106,8 @@ function explicitCatalogResend(text:string){return /again|resend|once more|द�
 /** Format catalog labels without changing the merchant's stored product records. */
 export function cleanCatalogDisplayName(name:string,styleNumber=''):string {
  const original=String(name||'').trim();
+ const hasStylePrefix=/^(?:style|स्टाइल)[\s._-]*0*\d{1,3}[\s._-]+/iu.test(original);
+ if(!styleNumber&&!hasStylePrefix&&!/\.(?:png|jpe?g|webp|gif)\s*$/iu.test(original))return original;
  const trimmed=original.replace(/\.(?:png|jpe?g|webp|gif)\s*$/iu,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();
  const digits=(String(styleNumber||'').match(/\d+/)||[])[0];
  const prefix=digits
