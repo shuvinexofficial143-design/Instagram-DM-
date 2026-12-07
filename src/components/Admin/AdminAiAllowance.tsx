@@ -89,7 +89,7 @@ export function AdminAiAllowance({workspaceId,entitlement,planEntitlement,histor
     <p className="at-info">All linked Instagram accounts for this customer share one AI reply allowance. Monthly usage resets at 00:00 UTC on the first day of each month. One-time grants count usage since the grant; changing a limit never deletes usage.</p>
     {active&&currentExpiry&&<p>Current override ends: <strong>{new Date(currentExpiry).toLocaleString()}</strong></p>}
     <form className="at-ai-form" onSubmit={event=>{event.preventDefault();void apply();}}>
-      <label className="at-check"><input type="checkbox" checked={mode!=='plan'} disabled={busy} onChange={event=>{setMode(event.target.checked?'custom':'plan');setError('');setSuccess('');}}/>Enable a customer-specific Admin AI limit</label>
+      <label className="at-check at-ai-toggle"><input type="checkbox" role="switch" checked={mode!=='plan'} disabled={busy} onChange={event=>{setError('');setSuccess('');if(event.target.checked){setMode('custom');}else{setMode('plan');void apply('plan');}}}/><span><strong>{mode==='plan'?'Admin custom limit OFF':'Admin custom limit ON'}</strong><small>{mode==='plan'?'Billing plan AI reply limit is active. Turn ON to set a custom allowance.':'Custom Admin allowance is active for this customer. Turn OFF to restore their billing plan.'}</small></span></label>
       {mode!=='plan'&&<>
         <label>Allowance type
           <select aria-label="AI allowance type" value={mode} disabled={busy} onChange={event=>{const next=event.target.value as Mode;setMode(next);if(next==='extra'&&mode!=='extra')setLimit('100');setError('');}}>
