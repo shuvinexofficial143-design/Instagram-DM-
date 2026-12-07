@@ -40,6 +40,9 @@ jobs:
       - name: Connection regressions
         run: bun run test:connections
 
+      - name: Meta invalid-token recovery regressions
+        run: bun run test:instagram-token-errors
+
       - name: Automation and customer Sheet regressions
         run: bun run test:automations
 
