@@ -27,6 +27,7 @@ function fixture(opts:{afterLimit:number|null;afterMode?:string;expectedMode:str
     const after=++entitlementRead===2;
     return Response.json({plan:'free',planName:'Free',aiUsed:12,aiLimit:after?opts.afterLimit:200,aiAllowanceMode:after?opts.afterMode||opts.expectedMode:'plan'});
   }
+  if(u.includes('rpc/autoreply_plan_entitlement'))return Response.json({plan:'free',planName:'Free',aiLimit:200});
   if(u.includes('rpc/autoreply_set_ai_allowance')){
     assert.equal(payload.p_workspace,workspace);
     assert.equal(payload.p_actor,admin.id);
