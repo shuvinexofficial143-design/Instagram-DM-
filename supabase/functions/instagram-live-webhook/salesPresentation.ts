@@ -6,7 +6,7 @@
  */
 export type SalesLayout='price'|'photo'|'gallery'|'buying'|'order'|'support'|'general';
 export const SALES_LAYOUTS:SalesLayout[]=['price','photo','gallery','buying','order','support','general'];
-export type SalesProduct={id?:string;name:string;style_number?:string;price?:string;cod?:string;delivery_time?:string;description?:string;customization?:string;images?:string[];customer_photo_min?:number};
+export type SalesProduct={id?:string;name:string;style_number?:string;price?:string;cod?:string;delivery_time?:string;description?:string;customization?:string;images?:string[];customer_photo_min?:number;customer_photo_max?:number};
 export type VerifiedOrder={verified:true;id?:string;product_name?:string;quantity?:number;total?:string;delivery_time?:string};
 export type SalesRenderInput={layout:SalesLayout;product?:SalesProduct|null;products?:SalesProduct[];draft?:string;customerText?:string;language?:'hi'|'en';order?:VerifiedOrder|null};
 export function customerLanguage(text:string):'hi'|'en'{
