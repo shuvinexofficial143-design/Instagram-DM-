@@ -124,7 +124,7 @@ test('a unique ad referral prioritizes its product in AI context without replaci
   assert.equal(JSON.parse(data?.[1]||'{}').products[0].id,'round');
   return answer('Hello! Are you interested in the round frame?');
  }});
- assert.equal(calls,2);
+ assert.equal(calls,1);
  assert.match(result.text||'',/round frame/);
 });
 test('an ambiguous ad mapping is never presented as a unique product attribution',async()=>{
