@@ -420,7 +420,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
   const response=await callFetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(Math.min(remaining,json?8500:(options.timeoutMs||10000)))]):AbortSignal.timeout(Math.min(remaining,json?8500:(options.timeoutMs||10000))),headers:{Authorization:'Bearer '+options.key,'Content-Type':'application/json'},body:JSON.stringify({...modelArgs,messages,...(json?{response_format:{type:'json_object'}}:{tools,tool_choice:'auto',parallel_tool_calls:false})})});
   const payload:any=await response.json().catch(()=>null);
   if(vision)console.log('[DM_VISION_RESPONSE_RECEIVED]',{ok:response.ok,status:response.status,hasContent:typeof payload?.choices?.[0]?.message?.content==='string',elapsedMs:Date.now()-requestStarted});
-  if(!response.ok){if(json)console.warn('[DM_VISION_MODEL_FAILED]',{status:response.status,invalidImage:/image|url|download/i.test(String(payload?.error?.message||''))});throw Object.assign(Error('AI request failed. Please retry.'),{status:response.status,providerMessage:String(payload?.error?.message||'').slice(0,300),invalidImage:response.status===400&&/image|url|download/i.test(String(payload?.error?.message||''))});}
+  if(!response.ok){if(json)console.warn('[DM_VISION_MODEL_FAILED]',{status:response.status,invalidImage:/image|url|download/i.test(String(payload?.error?.message||''))});throw Object.assign(Error('AI request failed. Please retry.'),{status:response.status,providerMessage:String(payload?.error?.message||'').slice(0,300),invalidImage:response.status===400});}
   options.onUsage?.({input_tokens:Number(payload?.usage?.prompt_tokens||0),output_tokens:Number(payload?.usage?.completion_tokens||0),cached_input_tokens:Number(payload?.usage?.prompt_tokens_details?.cached_tokens||0),calls:1,usage_available:Boolean(payload?.usage),provider_ms:Date.now()-requestStarted});
   return payload?.choices?.[0]?.message;
  };
@@ -700,7 +700,7 @@ export function catalogMessage(catalog:RuntimeCatalog):string {
    single?(hi?'🎁 पसंद हो तो यही स्टाइल बताइए।':'🎁 Let me know if this is your style.'):(hi?'🎁 जो स्टाइल पसंद आए उसका नंबर भेजिए।':'🎁 Reply with your favourite style number.')
   ].join('\n\n');
  }
- if(style==='photos_ai'||catalog.proactive)return renderSalesTemplate({layout:single?'photo':'gallery',product:single?p:null,products,language:lang,draft:preface+'\n'+rows.join('\n')+'\n'+details.join('\n')+'\n'+conclusion});
+ if(style==='photos_ai'||catalog.proactive){const presentationProducts=style==='photos_details'?products.map(({customer_photo_min,customer_photo_max,...product})=>product):products;return renderSalesTemplate({layout:single?'photo':'gallery',product:single?p:null,products:presentationProducts,language:lang,draft:preface+'\n'+rows.join('\n')+'\n'+details.join('\n')+'\n'+conclusion});}
  // Photos + details remains concise; do not disclose staff notes or order-field definitions.
  const description=single&&p.description?String(p.description).replace(/\s+/g,' ').slice(0,125):'';
  return [preface,rows.join('\n'),description,...details,conclusion].filter(Boolean).join('\n\n');
