@@ -178,13 +178,14 @@ export const AdminPage: React.FC = () => {
     setSavingPlan(id);
     setPlanSaveStatus(previous=>({...previous,[id]:undefined as any}));
     setPlanSaveMessage(previous=>({...previous,[id]:''}));
+    const submitted={...plan,name:String(plan.name||'').trim(),price_inr:id==='free'?0:Number(plan.price_inr),billing_days:Number(plan.billing_days),total_messages:Number(plan.total_messages),ai_replies:Number(plan.ai_replies),instagram_accounts:Number(plan.instagram_accounts),automations_limit:plan.automations_limit===null||plan.automations_limit===''?null:Number(plan.automations_limit),is_active:id==='free'?true:Boolean(plan.is_active)};
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token || '';
       if(!token)throw new Error('Administrator session expired. Sign in again.');
       const res = await fetch('/api/workspace-data?action=admin-update-plan', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        cache:'no-store', body: JSON.stringify({ plan }),
+        cache:'no-store', body: JSON.stringify({ plan:submitted }),
       });
       const result = await res.json().catch(()=>null);
       if (!res.ok || !result?.ok || !result?.plan) throw new Error(result?.error || 'Plan update was not confirmed by the server.');
@@ -196,7 +197,7 @@ export const AdminPage: React.FC = () => {
         : key==='is_active'?Boolean(row[key])===Boolean(saved[key])
         : key==='name'?String(row[key])===String(saved[key])
         : key==='price_inr'&&id==='free'?Number(row[key])===0:Number(row[key])===Number(saved[key]));
-      if(!matches(plan)||!matches(saved))throw new Error('Server returned plan values that do not match the submitted changes.');
+      if(!matches(submitted)||!matches(saved))throw new Error('Server returned plan values that do not match the submitted changes.');
       // Read the plan again through the administrator overview before showing the tick.
       const verifyResponse=await fetch('/api/workspace-data?action=admin-overview',{headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
       const verifiedPayload=await verifyResponse.json().catch(()=>null);
