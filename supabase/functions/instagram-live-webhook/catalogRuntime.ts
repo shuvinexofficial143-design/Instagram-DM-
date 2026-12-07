@@ -109,7 +109,10 @@ export function cleanCatalogDisplayName(name:string,styleNumber=''):string {
  if(!styleNumber&&!/\.(?:png|jpe?g|webp|gif)\s*$/iu.test(original))return original;
  const trimmed=original.replace(/\.(?:png|jpe?g|webp|gif)\s*$/iu,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();
  const digits=(String(styleNumber||'').match(/\d+/)||[])[0];
- const deDuplicated=digits?trimmed.replace(new RegExp('^(?:style|स्टाइल)\\s*0*'+Number(digits)+'(?:\\s|$)','iu'),'').trim():trimmed;
+ const prefix=digits
+  ? new RegExp('^(?:style|स्टाइल)[\\s._-]*0*'+Number(digits)+'(?:[\\s._-]+|$)','iu')
+  : /^(?:style|स्टाइल)[\\s._-]*0*\\d{1,3}(?:[\\s._-]+|$)/iu;
+ const deDuplicated=trimmed.replace(prefix,'').trim();
  return (deDuplicated||trimmed).replace(/[.\s-]+$/g,'').replace(/^(?:style|स्टाइल)\s+(?:style|स्टाइल)\s+/iu,'Style ').trim();
 }
 function displayStyle(style:string){return String(style||'').replace(/^(?:style|स्टाइल)\s*/iu,'').trim();}
@@ -249,8 +252,9 @@ export async function recognizePrintedCatalogStyles(catalog:RuntimeCatalog,image
    if(catalog.products.some(p=>p.id!==product.id&&p.images.some(url=>product.images.includes(url))))return empty;
    if(!identified.some(m=>m.product_id===product.id))identified.push({input_index:i,product_id:product.id,image_index:0});
   }
-  console.log('[DM_PRINTED_STYLE_RESULT]',{certain:identified.length>0,matchedProducts:identified.length,inputImages:images.length});
-  return {certain:identified.length>0,matches:identified};
+  const complete=identified.length===images.length;
+  console.log('[DM_PRINTED_STYLE_RESULT]',{certain:complete,matchedProducts:identified.length,inputImages:images.length});
+  return {certain:complete,matches:complete?identified:[]};
  }catch(error:any){console.warn('[DM_PRINTED_STYLE_FAILED]',{reason:error?.name==='TimeoutError'?'timeout':'unavailable'});return empty;}
 }
 
@@ -464,7 +468,10 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
  if(catalog&&reference.requested&&!reference.ambiguous&&reference.products.length===1&&!images.length&&!sharedMediaRefs.length&&!options.sharedMediaUnknown&&
     !/(?:hand\s*off|send|route|transfer)\s+(?:all\s+)?(?:photo|catalog|product|design)\s+requests?\s+(?:to\s+)?(?:staff|human|agent)|(?:staff|human|agent)\s+handles?\s+(?:all\s+)?(?:photo|catalog|product|design)\s+requests?/iu.test(options.systemPrompt)){
   const selected=reference.products[0];
-  if(selected.images.length)return photoResult(selectProductPhotos(catalog,[{product_id:selected.id,image_indexes:[0]}]));
+  if(selected.images.length){
+   const indexes=wantsManyCatalogPhotos(options.text)?selected.images.map((_,index)=>index):[0];
+   return photoResult(selectProductPhotos(catalog,[{product_id:selected.id,image_indexes:indexes}]));
+  }
  }
  const unknownScreenshot=():CatalogReply=>{
   // After a real image-vision failure, show an accurately labeled gallery instead of
@@ -474,7 +481,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
    const frames=catalog.products.filter(p=>p.images.length&&p.collection_name==='Photo Frame'&&p.style_number)
     .slice().sort((a,b)=>Number((a.style_number||'').match(/\d+/)?.[0]||999)-Number((b.style_number||'').match(/\d+/)?.[0]||999)).slice(0,10);
    if(frames.length>=2){
-    const selected=buildCatalogPage({...catalog,products:frames,delivery_style:'premium_cards'},1);
+    const selected=buildCatalogPage({...catalog,products:frames.map(p=>({...p,images:p.images.slice(0,1)})),delivery_style:'premium_cards'},1);
     return photoResult({...selected,proactive:true,reply_language:'hi'});
    }
   }
@@ -504,12 +511,8 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
     if(!/(?:text only|only price|no photo|photo mat|मत भेजो|सिर्फ कीमत|केवल कीमत)/iu.test(options.text))return photoResult(specificPhotos(identified,matchedIndexes));
    }catch(error){
     if(options.signal?.aborted)throw error;
-    // A reference-image comparison may time out; printed STYLE 03 / 05 can still be read directly.
-    const printed=await recognizePrintedCatalogStyles(catalog,images,async(messages:any[])=>request(messages,[],true));
-    if(printed.certain){
-     const selected=printed.matches.map(m=>catalog.products.find(p=>p.id===m.product_id)!).filter(Boolean);
-     if(selected.length)return photoResult(specificPhotos(selected,printed.matches.map(m=>m.image_index)));
-    }
+    // Printed-style recognition already runs before visual comparison. Do not
+    // spend a second vision request after an unreadable/failed comparison.
     return unknownScreenshot();
    }
   }
@@ -633,7 +636,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
   if(/^\s*\[(?:Product cards|Product photos|Catalog):[^\]]*\]\s*$/iu.test(text)){
    if(catalog&&!reference.ambiguous&&reference.products.length===1&&reference.products[0].images.length)
     return photoResult(selectProductPhotos(catalog,[{product_id:reference.products[0].id,image_indexes:[0]}]));
-   return {text:catalogHindi(options.text)?'📸 कौन-सा स्टाइल देखना है? उसका नंबर भेज दीजिए, मैं सही फोटो दिखाऊँगा।':'📸 Which style would you like to see? Reply with its number and I will show the exact photo.',warning:'AI attempted to echo internal catalog marker.'};
+   return {text:catalogHindi(options.text)?'📸 कौन-सा स्टाइल देखना है? उसका नंबर भेज दीजिए, मैं सही फोटो दिखाऊँगा।':'📸 Which Style would you like to see? Reply with its number and I will show the exact photo.',warning:'AI attempted to echo internal catalog marker.'};
   }
   return {text:formatConversationalSalesText(text),warning:imageWarning||options.catalogWarning||''};
  }
