@@ -313,6 +313,9 @@ export function proactiveCatalogSelection(catalog:RuntimeCatalog,text:string,his
  if(!message)return null;
  const stalled=shouldOfferGalleryAfterStall(message,history,recentPhotoUrls);
  if(recentPhotoUrls.length&&!stalled)return null;
+ // Explicit catalog/photo/page requests must reach the AI tool so it can honor
+ // the requested page and the selected catalog's saved delivery style.
+ if(/^(?:show|send|see|view)\s+(?:me\s+)?(?:more|next|remaining|all)\b|^(?:show|send|see|view)\s+(?:me\s+)?(?:the\s+)?(?:catalog|gallery|photos?|images?|products?)|^(?:और दिखाओ|अगला पेज|बाकी फोटो|पूरा कैटलॉग|सभी प्रोडक्ट)/iu.test(message))return null;
  if(/(?:unsubscribe|stop\s*(?:dm|messages)|do not contact|spam|शिकायत|रिफंड|बंद करो|मत भेजो|नहीं चाहिए|not interested|no thanks|cancel order|ऑर्डर कैंसल)/iu.test(message))return null;
  if(/(?:my order|order status|order delay|not delivered|tracking|delivery status|refund status|ऑर्डर कहाँ|मेरे ऑर्डर|ट्रैकिंग|रिटर्न|रिफंड|payment issue|invoice|support|complaint)/iu.test(message))return null;
  if(isReturnGreeting(message))return null;
