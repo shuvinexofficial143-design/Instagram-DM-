@@ -114,7 +114,7 @@ test('Instagram sales reply after "Ha" has legible blank paragraphs without chan
  assert.match(result,/💰 इसकी कीमत ₹250/);
  assert.match(result,/🎁 ऑर्डर आगे/);
  assert.ok((result.match(/\n\n/g)||[]).length>=2);
- for(const s of ['₹250','6–8 साफ़ photos','आपका नाम बताइए'])assert.ok(result.includes(s));
+ for(const s of ['₹250','6–8 साफ़ photos','आपका नाम बताइए'])assert.ok(result.includes(s),JSON.stringify({missing:s,result}));
  assert.ok(result.split('\n').filter(Boolean).every(s=>[...s].length<=48));
 });
 test('the formatter keeps normal chat, links, existing sections, and support replies intact',()=>{
