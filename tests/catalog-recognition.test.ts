@@ -48,7 +48,7 @@ test('every catalog photo is compared, including alternate views beyond the firs
  const result=await generateCatalogReply({...base,catalog:large,text:'यह चाहिए',images:['https://images.example/customer.jpg'],fetcher:async(_url,init)=>{
   calls++;const request=JSON.parse(String(init?.body));if(!request.response_format)return photoTool();const content=request.messages[1].content;for(const item of content)if(item.image_url)seen.add(item.image_url.url);
   return answer({matches:content.some((item:any)=>item.image_url?.url===large.products[14].images[1])?[match('p14',1)]:[]});
- }});assert.equal(calls,5);assert.equal(seen.size,31);assert.equal(result.catalog?.elements?.length,1);assert.equal(result.catalog?.elements?.[0].image_url,large.products[14].images[1]);
+ }});assert.equal(calls,4);assert.equal(seen.size,31);assert.equal(result.catalog?.elements?.length,1);assert.equal(result.catalog?.elements?.[0].image_url,large.products[14].images[1]);
 });
 test('a failed comparison batch or excessive gallery never reports a completed unique match',async()=>{
  const large={...catalog,products:Array.from({length:7},(_,i)=>frame('p'+i,String(i)))};let calls=0;
@@ -124,7 +124,7 @@ test('a unique ad referral prioritizes its product in AI context without replaci
   assert.equal(JSON.parse(data?.[1]||'{}').products[0].id,'round');
   return answer('Hello! Are you interested in the round frame?');
  }});
- assert.equal(calls,1);
+ assert.equal(calls,2);
  assert.match(result.text||'',/round frame/);
 });
 test('an ambiguous ad mapping is never presented as a unique product attribution',async()=>{

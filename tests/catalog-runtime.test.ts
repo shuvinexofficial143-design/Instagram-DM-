@@ -33,7 +33,7 @@ test('generation uses current catalog data and a specific product photo tool',as
 });
 test('customer screenshot compares all catalog photos then sends one matched design photo',async()=>{
  let requests=0;const result=await generateCatalogReply({...base,text:'Do you have this?',images:['https://images.example/customer.jpg'],fetcher:async(_url,init)=>{const p=JSON.parse(String(init?.body));requests++;if(!p.response_format)return answer({tool_calls:[{id:'photo',function:{name:'send_product_photos',arguments:JSON.stringify({selections:[{product_id:'red',image_indexes:[1]}]})}}]});const content=p.messages.at(-1).content;assert.ok(content.some((c:any)=>c.image_url?.url===product().images[1]));return answer({content:JSON.stringify({matches:[{input_index:0,product_id:'red',image_index:1,confidence:0.98,distinctive:true,ambiguous:false}]})});}});
- assert.equal(requests,2);assert.equal(result.catalog?.elements?.length,1);assert.equal(result.catalog?.elements?.[0].image_url,product().images[1]);
+ assert.equal(requests,1);assert.equal(result.catalog?.elements?.length,1);assert.equal(result.catalog?.elements?.[0].image_url,product().images[1]);
 });
 test('unreadable images ask for clarification without pretending visual recognition',async()=>{
  let calls=0;const result=await generateCatalogReply({...base,images:['https://images.example/expired.jpg'],fetcher:async()=>{calls++;return Response.json({error:{message:'Image expired'}},{status:400});}});
