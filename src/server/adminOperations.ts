@@ -142,6 +142,11 @@ export async function runAdminOperation(req:any,user:{id:string;email?:string}){
     throw new AdminOperationError('The saved limit differs from the requested amount. Refresh before making another change.',409);
   if(mode==='off'&&Number(entitlement?.aiLimit)!==0)
     throw new AdminOperationError('AI replies are not confirmed as paused for this customer.',409);
+  if(mode==='plan'){
+    const planEntitlement=await adminDb('rpc/autoreply_plan_entitlement','POST',{p_workspace_id:workspace});
+    if(Number(entitlement?.aiLimit)!==Number(planEntitlement?.aiLimit))
+      throw new AdminOperationError('The Admin override was removed, but the restored billing-plan AI limit could not be verified.',409);
+  }
   // Auditable customer-specific administrator grant; no payment or plan rows are edited.
   try{
     await adminDb('autoreply_admin_audit_logs','POST',{
