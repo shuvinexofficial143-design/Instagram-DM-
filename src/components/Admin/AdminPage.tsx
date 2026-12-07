@@ -201,11 +201,26 @@ export const AdminPage: React.FC = () => {
       // The Edge Function performs a direct database read-back and only returns
       // verified:true when the canonical row matches every submitted field.
       if(result.verified!==true)throw new Error('The database did not confirm this plan update. No success was reported.');
+      // Confirm the same row through the public Billing catalog endpoint so
+      // customers will see the exact values just saved by the administrator.
+      const catalogResponse=await fetch('/api/billing?action=plans',{cache:'no-store'});
+      const catalogResult=await catalogResponse.json().catch(()=>null);
+      if(!catalogResponse.ok||!catalogResult?.ok||!Array.isArray(catalogResult.plans))
+        throw new Error('Database saved the plan, but the public Billing catalog could not be verified.');
+      const publicPlan=catalogResult.plans.find((row:any)=>row.id===id);
+      if(submitted.is_active){
+        if(!publicPlan)throw new Error('Database saved the plan, but it is missing from the customer Billing page.');
+        for(const key of ['name','price_inr','total_messages','ai_replies','instagram_accounts','automations_limit','billing_days']){
+          const actual=key==='name'?String(publicPlan[key]):key==='automations_limit'?(publicPlan[key]===null||publicPlan[key]===''?null:Number(publicPlan[key])):Number(publicPlan[key]);
+          const expected=key==='name'?submitted[key]:key==='automations_limit'?submitted[key]===null?null:Number(submitted[key]):Number(submitted[key]);
+          if(actual!==expected)throw new Error('Database saved the plan, but the customer Billing catalog still has a different '+key+' value.');
+        }
+      }else if(publicPlan)throw new Error('Plan saved as inactive, but it is still listed on the customer Billing page.');
       const verified=saved;
       setPlatformData((previous:any)=>previous?{...previous,plans:(previous.plans||[]).map((row:any)=>row.id===id?verified:row)}:previous);
       setPlanDrafts((previous:any)=>({...previous,[id]:{...verified}}));
       setPlanSaveStatus(previous=>({...previous,[id]:'saved'}));
-      setPlanSaveMessage(previous=>({...previous,[id]:'Saved and verified in Database'}));
+      setPlanSaveMessage(previous=>({...previous,[id]:'Database and customer Billing page verified'}));
       window.dispatchEvent(new Event('autoreply:plan-updated'));
     } catch(err:any) {
       setPlanSaveStatus(previous=>({...previous,[id]:'error'}));
