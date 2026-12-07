@@ -622,7 +622,8 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
    sharedMatch.status==='matched'?sharedMatch.product:
    adMatch.status==='matched'?adMatch.product:
    catalog?.products.length===1?catalog.products[0]:null;
-  if(catalog&&contextProduct&&!returningGreeting){
+  const simpleGreeting=/^(?:hi+|hello+|hey+|hlo+|hy+|namaste|नमस्ते|हाय|हेलो)[\\s!?.🙂😊👋]*$/iu.test(options.text.trim());
+  if(catalog&&contextProduct&&!returningGreeting&&!simpleGreeting){
    const {layout}=await selectSalesLayoutAI({
     key:options.key,customerText:options.text,draft:text,fetcher:callFetch,signal:options.signal
    });
