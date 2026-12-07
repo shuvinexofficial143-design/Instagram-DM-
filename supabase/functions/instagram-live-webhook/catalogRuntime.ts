@@ -476,10 +476,8 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
     !/(?:hand\s*off|send|route|transfer)\s+(?:all\s+)?(?:photo|catalog|product|design)\s+requests?\s+(?:to\s+)?(?:staff|human|agent)|(?:staff|human|agent)\s+handles?\s+(?:all\s+)?(?:photo|catalog|product|design)\s+requests?/iu.test(options.systemPrompt)){
   const selected=reference.products[0];
   if(selected.images.length){
-   // Resolve the exact SKU locally without a vision call, then let the normal
-   // business-prompt/handoff pass decide the actual reply and photo tool.
-   identified=[selected];
-   matchedIndexes=[0];
+   const indexes=wantsManyCatalogPhotos(options.text)?selected.images.map((_,index)=>index):[0];
+   return photoResult(selectProductPhotos(catalog,[{product_id:selected.id,image_indexes:indexes}]));
   }
  }
  const unknownScreenshot=():CatalogReply=>{
