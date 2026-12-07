@@ -72,10 +72,10 @@ export function AdminAiAllowance({workspaceId,entitlement,planEntitlement,histor
     finally{setBusy(false);}
   }
 
-  return <section className="at-ai-grant" aria-label="Free custom AI reply allowances">
+  return <section className="at-ai-grant" aria-label="Customer AI reply allowances">
     <div className="at-workspace-head">
-      <div><h3><Gift size={19} aria-hidden="true"/>Free custom AI replies</h3>
-        <p>Give this customer AI replies without asking them to purchase a plan.</p>
+      <div><h3><Gift size={19} aria-hidden="true"/>Customer AI reply limit</h3>
+        <p>Set a manual AI reply limit without changing the customer’s Free or paid subscription.</p>
       </div>
       <span className={'at-pill '+(active?'at-active':'')}>{active?'Admin override active':'Normal plan'}</span>
     </div>
@@ -89,7 +89,7 @@ export function AdminAiAllowance({workspaceId,entitlement,planEntitlement,histor
     <p className="at-info">All linked Instagram accounts for this customer share one AI reply allowance. Monthly usage resets at 00:00 UTC on the first day of each month. One-time grants count usage since the grant; changing a limit never deletes usage.</p>
     {active&&currentExpiry&&<p>Current override ends: <strong>{new Date(currentExpiry).toLocaleString()}</strong></p>}
     <form className="at-ai-form" onSubmit={event=>{event.preventDefault();void apply();}}>
-      <label className="at-check"><input type="checkbox" checked={mode!=='plan'} disabled={busy} onChange={event=>{setMode(event.target.checked?'custom':'plan');setError('');setSuccess('');}}/>Enable a customer-specific Admin AI limit</label>
+      <label className="at-check"><input type="checkbox" checked={mode!=='plan'} disabled={busy} onChange={event=>{setMode(event.target.checked?'custom':'plan');setError('');setSuccess('');}}/>Use manual Admin limit (overrides Free and paid plans)</label>
       {mode!=='plan'&&<>
         <label>Allowance type
           <select aria-label="AI allowance type" value={mode} disabled={busy} onChange={event=>{const next=event.target.value as Mode;setMode(next);if(next==='extra'&&mode!=='extra')setLimit('100');setError('');}}>
