@@ -469,6 +469,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
   if(elements.length&&elements.every(e=>recentUrls.has(e.image_url))&&!explicitCatalogResend(options.text)&&!userSelectedStyle&&!images.length)return {text:(formatted.reply_language==='hi'?'📸 इस डिज़ाइन की फोटो ऊपर भेजी गई है।\n':'📸 This design photo was sent above.\n')+catalogMessage(formatted),warning:''};
   return {text:['cards','premium_cards'].includes(catalogDeliveryStyle(formatted.delivery_style))?'[Product photos: '+formatted.products.map(p=>p.name).join(', ')+']':catalogMessage(formatted)||'[Product photos: '+formatted.products.map(p=>p.name).join(', ')+']',catalog:formatted,warning:''};
  };
+ let identified:CatalogProduct[]=sharedMatch.status==='matched'?[sharedMatch.product as CatalogProduct]:reference.products,matchedIndexes:number[]=[];
  // A verified numeric or explicit style selection must actually send its catalog photo.
  // Avoid a stale conversational quantity ("2 frames") leaking into a new photo request.
  if(catalog&&reference.requested&&!reference.ambiguous&&reference.products.length===1&&!images.length&&!sharedMediaRefs.length&&!options.sharedMediaUnknown&&
@@ -499,7 +500,6 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
  const specificPhotos=(products:CatalogProduct[],indexes:number[]=[])=>({...selectProductPhotos(catalog!,products.map((p,i)=>({product_id:p.id,image_indexes:[indexes[i]||0]}))),caption:catalogDeliveryStyle(catalog!.delivery_style)==='photos_ai'?(catalogHindi(options.text)?'आपको यह डिज़ाइन पसंद आया?':'Do you like this design?'):''});
 
  const handoffRequest=/\b(?:human|person|agent|staff)\b|इंसान|मालिक|कर्मचारी/iu.test(options.text);
- let identified:CatalogProduct[]=sharedMatch.status==='matched'?[sharedMatch.product as CatalogProduct]:reference.products,matchedIndexes:number[]=[];
  if(catalog&&!handoffRequest){
   if(options.sharedMediaUnknown&&!sharedMediaRefs.length&&!images.length)
    return {text:catalogHindi(options.text)?'शेयर की गई Reel या Post की पहचान Instagram से नहीं मिली। कृपया उसका Link या साफ़ Screenshot भेजें।':'The shared Reel/Post has no usable media ID. Please send its link or a clear screenshot.',warning:'Shared media contained no usable reference.'};
