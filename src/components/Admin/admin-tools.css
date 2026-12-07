@@ -24,3 +24,11 @@
 .admin-tools .at-ai-history p{margin-top:9px;margin-bottom:3px;overflow-wrap:anywhere}
 @media(max-width:1200px){.admin-tools .at-ai-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.admin-tools .at-ai-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-tools .at-ai-stats strong{font-size:17px}}
+
+.admin-tools .at-admin-ai-control{display:grid;gap:16px;border-color:#cfc8f3;background:linear-gradient(180deg,#fbfaff 0%,#fff 100%)}
+.admin-tools .at-admin-ai-control>.at-workspace-head p{max-width:720px}
+.admin-tools .at-ai-toggle{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid #d9d5ef;border-radius:12px;background:#f8f7ff}
+.admin-tools .at-ai-toggle input[type=checkbox]{width:22px;height:22px;accent-color:#5946c6}
+.admin-tools .at-ai-toggle>span{display:grid;gap:3px}
+.admin-tools .at-ai-toggle strong{font-size:14px;color:#293354}
+.admin-tools .at-ai-toggle small{font-size:12px;line-height:1.5;color:#64748b}
