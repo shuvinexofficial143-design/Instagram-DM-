@@ -102,7 +102,6 @@ export const CatalogPage: React.FC = () => {
       images,
       catalog_id:catalogId,
       active:product.active!==false,
-      updated_at:new Date().toISOString(),
     };
     await saveUserDocument(scope, 'catalog_products', saved);
     if (currentScope.current !== scope) return;
