@@ -6,7 +6,7 @@ import { memorySettings,memoryLogPreview } from './smartMemory.ts';
 import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryParts, catalogDeliveryStyle, extractImageAttachments, generateCatalogReply, loadWorkspaceCatalogs, resolveCatalogReference, selectProductPhotos } from "./catalogRuntime.ts";
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
 import {formatConversationalSalesText} from './salesPresentation.ts';
-import {classifyInstagramApiError} from '../../../src/lib/instagramApiError.ts';
+import {classifyInstagramApiError} from './instagramApiError.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
