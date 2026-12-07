@@ -22,7 +22,11 @@ test('compiled API functions load in native Node ESM without a TS resolver', asy
       const output = path.join(root, file.replace(/\.ts$/, '.js'));
       await fs.mkdir(path.dirname(output), { recursive: true });
       const result = await transform(await fs.readFile(file, 'utf8'), { loader: 'ts', format: 'esm' });
-      await fs.writeFile(output, result.code);
+      // This fixture writes every TypeScript module as .js. Rewrite only local
+      // TypeScript specifiers to their emitted .js counterparts so Node ESM
+      // exercises the real module graph instead of looking for missing .ts files.
+      const code = result.code.replace(/((?:from\\s*|import\\s*\\()(['"][^'"]+)\\.ts(['"]))/g, '$1.js$3');
+      await fs.writeFile(output, code);
     }
     for (const file of files.filter(f => f.startsWith('api/'))) {
       const url = pathToFileURL(path.join(root, file.replace(/\.ts$/, '.js'))).href;
