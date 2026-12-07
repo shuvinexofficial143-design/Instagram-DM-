@@ -391,9 +391,14 @@ export async function loadWorkspaceCatalogs(admin:any,workspaceId:string):Promis
   return {name,delivery_style:catalogDeliveryStyle(row.data.delivery_style),products};
  }).filter(c=>c.products.length);
  if(!valid.length)return null;
+ const styles=valid.map(c=>c.delivery_style);
+ const deliveryStyle=valid.length===1?styles[0]
+  :styles.every(style=>style==='premium_cards')?'premium_cards'
+  :styles.every(style=>style==='cards')?'cards'
+  :'photos_ai';
  return {id:'workspace_active_catalogs',name:'Product Catalog',
   products:valid.flatMap(c=>c.products),
-  delivery_style:valid.every(c=>c.delivery_style==='premium_cards')?'premium_cards':'photos_ai'};
+  delivery_style:deliveryStyle};
 }
 
 function discountPriceLabel(price:string,percent:number):string {
