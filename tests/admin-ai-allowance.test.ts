@@ -66,3 +66,16 @@ test('invalid or unsafe admin grants never call the quota mutation',async()=>{
   assert.equal(calls.filter(c=>c.url.includes('rpc/autoreply_set_ai_allowance')).length,0);
  }
 });
+
+test('restoring plan is rejected unless the database confirms plan mode',async()=>{
+ const calls=fixture({expectedMode:'plan',expectedLimit:null,afterMode:'custom',afterLimit:10000});
+ await assert.rejects(runAdminOperation(request('plan',null),admin),/database did not apply the requested AI allowance mode/);
+ assert.ok(!calls.some(c=>c.url.includes('autoreply_admin_audit_logs')));
+});
+test('pausing AI is only confirmed when the database reports off and zero allowance',async()=>{
+ const calls=fixture({expectedMode:'off',expectedLimit:null,afterMode:'off',afterLimit:0});
+ const result=await runAdminOperation(request('off',null),admin);
+ assert.equal(result.entitlement.aiAllowanceMode,'off');
+ assert.equal(result.entitlement.aiLimit,0);
+ assert.ok(calls.some(c=>c.url.includes('autoreply_admin_audit_logs')));
+});
