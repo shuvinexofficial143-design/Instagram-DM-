@@ -700,7 +700,7 @@ export function catalogMessage(catalog:RuntimeCatalog):string {
    single?(hi?'🎁 पसंद हो तो यही स्टाइल बताइए।':'🎁 Let me know if this is your style.'):(hi?'🎁 जो स्टाइल पसंद आए उसका नंबर भेजिए।':'🎁 Reply with your favourite style number.')
   ].join('\n\n');
  }
- if(style==='photos_ai'||catalog.proactive){const presentationProducts=style==='photos_details'?products.map(({customer_photo_min,customer_photo_max,...product})=>product):products;return renderSalesTemplate({layout:single?'photo':'gallery',product:single?p:null,products:presentationProducts,language:lang,draft:preface+'\n'+rows.join('\n')+'\n'+details.join('\n')+'\n'+conclusion});}
+ if(style==='photos_ai'||catalog.proactive){const presentationProduct=style==='photos_details'&&single?(({customer_photo_min,customer_photo_max,...product})=>product)(p):p;const presentationProducts=style==='photos_details'?products.map(({customer_photo_min,customer_photo_max,...product})=>product):products;return renderSalesTemplate({layout:single?'photo':'gallery',product:presentationProduct,products:presentationProducts,language:lang,draft:preface+'\n'+rows.join('\n')+'\n'+details.join('\n')+'\n'+conclusion});}
  // Photos + details remains concise; do not disclose staff notes or order-field definitions.
  const description=single&&p.description?String(p.description).replace(/\s+/g,' ').slice(0,125):'';
  return [preface,rows.join('\n'),description,...details,conclusion].filter(Boolean).join('\n\n');
