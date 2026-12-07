@@ -6,6 +6,7 @@ import { memorySettings,memoryLogPreview } from './smartMemory.ts';
 import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryParts, catalogDeliveryStyle, extractImageAttachments, generateCatalogReply, loadWorkspaceCatalogs, resolveCatalogReference, selectProductPhotos } from "./catalogRuntime.ts";
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
 import {formatConversationalSalesText} from './salesPresentation.ts';
+import {classifyInstagramApiError} from '../../../src/lib/instagramApiError.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1322,7 +1323,12 @@ async function sendInstagramText(
 
   const payload: any = await response.json().catch(() => null);
   if (!response.ok) {
-    const err:any = new Error(payload?.error?.message || `Instagram Send API HTTP ${response.status}`);
+    const metaError = classifyInstagramApiError(payload, response.status);
+    const err:any = new Error(metaError.message);
+    err.metaErrorCode = metaError.code;
+    err.metaErrorSubcode = metaError.subcode;
+    err.metaErrorType = metaError.type;
+    err.requiresInstagramReconnect = metaError.requiresReconnect;
     // Explicit 4xx refusal means Meta did not accept this message.
     // A timeout or 5xx is ambiguous: retain its reserved slot for review.
     err.deliveryRejected = response.status >= 400 && response.status < 500;
@@ -1486,8 +1492,13 @@ async function metaWrite(path: string, accessToken: string, body: any) {
   });
   const payload: any = await response.json().catch(() => null);
   if (!response.ok) {
-    const err:any=new Error(payload?.error?.message || `Instagram API HTTP ${response.status}`);
-    err.deliveryRejected=response.status>=400 && response.status<500;
+    const metaError = classifyInstagramApiError(payload, response.status);
+    const err:any = new Error(metaError.message);
+    err.metaErrorCode = metaError.code;
+    err.metaErrorSubcode = metaError.subcode;
+    err.metaErrorType = metaError.type;
+    err.requiresInstagramReconnect = metaError.requiresReconnect;
+    err.deliveryRejected = response.status >= 400 && response.status < 500;
     throw err;
   }
   return payload;
