@@ -625,7 +625,8 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
    adMatch.status==='matched'?adMatch.product:
    catalog?.products.length===1?catalog.products[0]:null;
   const simpleGreeting=/^(?:hi+|hello+|hey+|hlo+|hy+|namaste|नमस्ते|हाय|हेलो)[\s!?.🙂😊👋]*$/iu.test(options.text.trim());
-  if(catalog&&contextProduct&&!returningGreeting&&!simpleGreeting){
+  const explicitPhotoIntent=/(?:photo|photos|image|images|catalog|gallery|picture|pictures|फोटो|तस्वीर|कैटलॉग|गैलरी)/iu.test(options.text);
+  if(catalog&&contextProduct&&!returningGreeting&&!simpleGreeting&&!explicitPhotoIntent){
    const {layout}=await selectSalesLayoutAI({
     key:options.key,customerText:options.text,draft:text,fetcher:callFetch,signal:options.signal
    });
