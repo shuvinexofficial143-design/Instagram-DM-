@@ -901,7 +901,7 @@ test('Style Number uses current scoped catalog metadata and sends one photo with
  const rule={...ai,actions:[{type:'ai_chatbot',catalog_id:'watches',ai_system_instruction:'Sell watches'}]};
  const f=fixture([rule],{chooseCatalog:true,catalogs:photoCatalog,products:photoProducts.map(p=>({...p,style_number:'07',cod:'Available',delivery_time:'5–7 days'}))});
  await f.post(dm('style-direct','Style 07 दिखाओ'));
- const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.equal(messages[0].body.message.attachment.payload.elements.length,1);assert.equal(f.aiInputs.length,1);
+ const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.equal(messages[0].body.message.attachment.payload.elements.length,1);assert.equal(f.aiInputs.length,0);
 });
 test('confirmed recent catalog images are scoped to this customer and explicit resends still work',async()=>{
  const rule={...ai,actions:[{type:'ai_chatbot',catalog_id:'watches',ai_system_instruction:'Sell watches'}]};
