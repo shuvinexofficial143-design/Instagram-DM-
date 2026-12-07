@@ -1,4 +1,4 @@
-import {fetchConversationUsernames,cacheInstagramProfilePhoto} from '../instagram-live-webhook/instagramProfiles.ts';
+import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
