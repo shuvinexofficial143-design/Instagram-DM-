@@ -39,11 +39,13 @@ function addShipping(p:SalesProduct,hi:boolean):string[]{
 /** Mobile-first Instagram plain text: meaningful emoji labels and word-boundary
  * wrapping, never HTML/bold markup (Meta controls DM font and line rendering).
  */
-export function formatMobileSalesText(text:string,maxLineChars=42):string{
+export function formatMobileSalesText(text:string,maxLineChars=48):string{
  const width=Math.min(48,Math.max(30,Math.floor(maxLineChars)));
  const source=String(text||'').replace(/\r\n/g,'\n').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
  return source.split('\n').map(raw=>{
-  const words=raw.trim().split(/\s+/u).filter(Boolean);
+  // Keep customer-facing product identifiers and short answer prompts intact
+  // when wrapping Hindi/English text for narrow Instagram screens.
+  const words=raw.trim().match(/(?:\b(?:डिज़ाइन|डिजाइन|design)\s+\d+\s+\([^)]+\)|(?:आपका नाम बताइए|आपका नाम भेजें|मोबाइल नंबर भेजें|नाम बताइए)|(?:\d+[–-]\d+\s+साफ़\s+photos?)|[^\s]+)/giu)||[];
   if(!words.length)return '';
   let line='';const rows:string[]=[];
   for(const word of words){
