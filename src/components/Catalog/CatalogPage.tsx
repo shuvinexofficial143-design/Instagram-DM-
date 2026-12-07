@@ -63,7 +63,7 @@ export const CatalogPage: React.FC = () => {
   const photoCount = visible.filter(p => p.active).reduce((count, p) => count + (p.images?.length || 0), 0);
   const problem = catalogProblem(current, visible, true);
   const search = query.trim().toLocaleLowerCase();
-  const results = visible.filter(p => (!search || [p.name, p.style_number||'', p.description, p.price].some(v => (v || '').toLocaleLowerCase().includes(search))) && (filter === 'all' || (filter === 'active' ? p.active : !p.active)));
+  const results = visible.filter(p => (!search || [p.name, p.description, p.price].some(v => (v || '').toLocaleLowerCase().includes(search))) && (filter === 'all' || (filter === 'active' ? p.active : !p.active)));
   const ready = loaded && !error;
   useEffect(() => {
     const row = collectionRow.current;
@@ -93,9 +93,10 @@ export const CatalogPage: React.FC = () => {
     if(images.length>10)throw Error('A product can have up to 10 photos.');
     // Existing product metadata is retained for backwards compatibility with
     // saved AI conversations. New products only need the simple base fields.
-    const saved = {
-      ...product,
-      id:product.id,
+    // Persist only the new simple product schema. Legacy variant/style metadata
+    // is intentionally not carried forward when a product is edited.
+    const saved:CatalogProduct = {
+      id:String(product.id),
       name,
       price:String(product.price||'').trim(),
       description:String(product.description||'').trim(),
@@ -129,7 +130,7 @@ export const CatalogPage: React.FC = () => {
   const useInAi = () => {
     if (!current || problem || !ready) return;
     sessionStorage.setItem('autoreply:prefill-catalog', current.id);
-    sessionStorage.setItem('autoreply:prefill-ai-prompt', 'Help customers choose products from the selected catalog. Use its current saved product details for prices, descriptions and links. Never invent price, stock or variants. Send only requested product photos. Ask a short clarifying question if a customer image does not clearly identify one product.');
+    sessionStorage.setItem('autoreply:prefill-ai-prompt', 'Help customers choose products from the selected catalog. Use its current saved product details for names, prices, descriptions and photos. Never invent product facts. Send only requested product photos. Ask a short clarifying question if a customer image does not clearly identify one product.');
     setActiveTab('automations'); setIsBuilderOpen(true);
   };
 
@@ -168,7 +169,7 @@ export const CatalogPage: React.FC = () => {
         </div> : results.length === 0 ? <div className="catalog-no-results"><Search size={28} /><h3>No matching products</h3><p>Try another search or filter.</p><button className="catalog-button catalog-secondary" onClick={() => { setQuery(''); setFilter('all'); }}>Show all products</button></div> : <div className="catalog-product-grid">{results.map(product => <article key={product.id} className="catalog-product-card">
           <button className="catalog-product-open" disabled={!ready} onClick={() => setPanel({ type: 'product', product })} aria-label={`Edit ${product.name}`}>
             <div className="catalog-product-photo">{product.images?.[0] ? <img src={product.images[0]} alt={product.name} loading="lazy" /> : <div className="catalog-product-placeholder"><Package size={32} /><span>No photo</span></div>}<span className={`catalog-product-status ${product.active ? 'is-active' : ''}`}><i />{product.active ? 'Active' : 'Hidden'}</span>{(product.images?.length || 0) > 1 && <span className="catalog-image-count"><ImageIcon size={13} />{product.images!.length}</span>}</div>
-            <div className="catalog-product-info"><h3>{product.name}</h3>{product.style_number&&<span className="catalog-style-number">Style {product.style_number}</span>}<p className={product.price ? 'catalog-price' : 'catalog-no-price'}>{product.price || 'Price not set'}</p><p className="catalog-product-description">{product.description || 'Add a description'}</p></div>
+            <div className="catalog-product-info"><h3>{product.name}</h3><p className={product.price ? 'catalog-price' : 'catalog-no-price'}>{product.price || 'Price not set'}</p><p className="catalog-product-description">{product.description || 'Add a description'}</p></div>
           </button><button className="catalog-product-edit" disabled={!ready} onClick={() => setPanel({ type: 'product', product })}>Edit product<ChevronRight size={15} /></button>
         </article>)}</div>}
         {visible.length > 0 && <div className="catalog-ai-bar"><span className="catalog-ai-icon"><Sparkles size={20} /></span><div><strong>{!current.active ? 'This catalog is paused' : problem ? 'Your catalog needs attention' : 'Ready for your AI assistant'}</strong><p>{problem || `${activeCount} active product${activeCount === 1 ? '' : 's'} · Current prices, details and photos`}</p></div><button className="catalog-button catalog-secondary" disabled={!ready || !!problem} title={problem || 'Set up an AI reply with this catalog'} onClick={useInAi}><Sparkles size={16} />Use in AI<ChevronRight size={15} /></button></div>}
