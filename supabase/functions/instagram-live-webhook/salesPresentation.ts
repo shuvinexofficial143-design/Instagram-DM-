@@ -6,7 +6,7 @@
  */
 export type SalesLayout='price'|'photo'|'gallery'|'buying'|'order'|'support'|'general';
 export const SALES_LAYOUTS:SalesLayout[]=['price','photo','gallery','buying','order','support','general'];
-export type SalesProduct={id?:string;name:string;style_number?:string;price?:string;cod?:string;delivery_time?:string;description?:string;customization?:string;images?:string[];customer_photo_min?:number};
+export type SalesProduct={id?:string;name:string;style_number?:string;price?:string;cod?:string;delivery_time?:string;description?:string;customization?:string;images?:string[];customer_photo_min?:number;customer_photo_max?:number};
 export type VerifiedOrder={verified:true;id?:string;product_name?:string;quantity?:number;total?:string;delivery_time?:string};
 export type SalesRenderInput={layout:SalesLayout;product?:SalesProduct|null;products?:SalesProduct[];draft?:string;customerText?:string;language?:'hi'|'en';order?:VerifiedOrder|null};
 export function customerLanguage(text:string):'hi'|'en'{
@@ -23,7 +23,11 @@ export function defaultSalesLayout(customerText:string,order?:VerifiedOrder|null
  return 'general';
 }
 function cleanName(value:string):string{
- return String(value||'').replace(/\.(?:png|jpe?g|webp|gif)\s*$/iu,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim().slice(0,86);
+ const raw=String(value||'').replace(/\.(?:png|jpe?g|webp|gif)\s*$/iu,'').trim();
+ const styleName=/^(?:style|स्टाइल)[\s._-]*0*\d{1,3}[\s._-]+/iu.test(raw)
+  ? raw.replace(/[-_]+/g,' ').replace(/^(?:style|स्टाइल)[\s._-]*0*\d{1,3}[\s._-]+/iu,'')
+  : raw.replace(/[_]+/g,' ');
+ return styleName.replace(/\s+/g,' ').trim().slice(0,86);
 }
 function cleanPrice(value:string):string{
  const price=String(value||'').trim();
@@ -39,11 +43,13 @@ function addShipping(p:SalesProduct,hi:boolean):string[]{
 /** Mobile-first Instagram plain text: meaningful emoji labels and word-boundary
  * wrapping, never HTML/bold markup (Meta controls DM font and line rendering).
  */
-export function formatMobileSalesText(text:string,maxLineChars=42):string{
+export function formatMobileSalesText(text:string,maxLineChars=48):string{
  const width=Math.min(48,Math.max(30,Math.floor(maxLineChars)));
  const source=String(text||'').replace(/\r\n/g,'\n').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
  return source.split('\n').map(raw=>{
-  const words=raw.trim().split(/\s+/u).filter(Boolean);
+  // Keep customer-facing product identifiers and short answer prompts intact
+  // when wrapping Hindi/English text for narrow Instagram screens.
+  const words=raw.trim().match(/(?:\b(?:डिज़ाइन|डिजाइन|design)\s+\d+\s+\([^)]+\)|(?:आपका नाम बताइए|आपका नाम भेजें|मोबाइल नंबर भेजें|नाम बताइए)|(?:\d+[–-]\d+\s+साफ़\s+photos?)|[^\s]+)/giu)||[];
   if(!words.length)return '';
   let line='';const rows:string[]=[];
   for(const word of words){
@@ -113,6 +119,9 @@ export function renderSalesTemplate(input:SalesRenderInput):string{
  if(!p)return safeDraft;
  const priceLine=price?(hi?'💰 कीमत: ':'💰 Price: ')+price:'';
  const custom=p.customization||p.customer_photo_min!==undefined;
+ const photoRequirement=p.customer_photo_min!==undefined
+  ? (hi?'📸 कस्टमाइजेशन के लिए ':'📸 Please share ')+p.customer_photo_min+(p.customer_photo_max!==undefined?'–'+p.customer_photo_max:'')+(hi?' तस्वीरें चाहिए।':' customer photos for customization.')
+  : '';
  const use=String(p.description||'').replace(/\s+/g,' ').slice(0,130);
  if(layout==='price'){
   return formatMobileSalesText([
@@ -126,6 +135,7 @@ export function renderSalesTemplate(input:SalesRenderInput):string{
    '📸 '+(hi?'यह रहा आपका चुना हुआ डिज़ाइन!':'Here is your chosen design!'),
    '✨ '+heading,priceLine,
    use?'🌟 '+use:'',...addShipping(p,hi),
+   photoRequirement,
    custom?(hi?'💖 इसे आपकी तस्वीरों से कस्टमाइज किया जा सकता है।':'💖 It can be personalized with your photos.'):'',
    hi?'🎁 यह स्टाइल पसंद आया?':'🎁 Is this your favourite style?'
   ].filter(Boolean).join('\n\n'));

@@ -6,6 +6,7 @@ import { memorySettings,memoryLogPreview } from './smartMemory.ts';
 import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryParts, catalogDeliveryStyle, extractImageAttachments, generateCatalogReply, loadWorkspaceCatalogs, resolveCatalogReference, selectProductPhotos } from "./catalogRuntime.ts";
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
 import {formatConversationalSalesText} from './salesPresentation.ts';
+import {classifyInstagramApiError} from './instagramApiError.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1139,9 +1140,10 @@ function isConversationalGreeting(incomingText: string): boolean {
 async function loadSendableCatalog(admin:any,workspaceId:string,catalogId:string) {
   return prepareCatalogDelivery(await loadCatalog(admin,workspaceId,catalogId),1);
 }
-async function sendInstagramCatalog(igUserId:string,senderId:string,accessToken:string,catalog:any,delivery?:{admin:any;workspaceId:string;key:string;onPart?:(part:any,result:any,index:number)=>void;beforeSend?:()=>Promise<any>|void}) {
+async function sendInstagramCatalog(igUserId:string,senderId:string,accessToken:string,catalog:any,delivery?:{admin:any;workspaceId:string;key:string;onPart?:(part:any,result:any,index:number)=>void;beforeSend?:()=>Promise<any>|void;afterImages?:()=>void}) {
   const parts=catalogDeliveryParts(catalog);const confirmed:string[]=[];
   const multipart=catalogDeliveryStyle(catalog.delivery_style)!=='cards';
+  const lastImagePart=parts.reduce((last,part,index)=>part.kind==='image'?index:last,-1);
   try{for(let index=0;index<parts.length;index++){
     const part=parts[index];let checkpointId='';let fingerprint='';let result:any;
     if(multipart&&delivery){
@@ -1168,6 +1170,9 @@ async function sendInstagramCatalog(igUserId:string,senderId:string,accessToken:
         if(checkpointId&&delivery){const {error}=await delivery.admin.from('autoreply_documents').upsert({user_id:delivery.workspaceId,collection:'catalog_delivery_parts',id:checkpointId,data:{status:'sent',fingerprint,part:index,total:parts.length,catalog_id:catalog.id,message_id:String(result.message_id),sent_at:new Date().toISOString()}});if(error)throw Error('Catalog part was accepted but progress could not be confirmed. Review before retrying.');}
       }
       confirmed.push(String(result.message_id));delivery?.onPart?.(part,result,index);
+      // Stop typing once every image batch is accepted; separate text details
+      // can finish without keeping the Instagram typing indicator active.
+      if(index===lastImagePart)delivery?.afterImages?.();
     }catch(error:any){
       if(error.deliveryRejected&&checkpointId&&delivery)await delivery.admin.from('autoreply_documents').delete().eq('user_id',delivery.workspaceId).eq('collection','catalog_delivery_parts').eq('id',checkpointId);
       error.confirmedParts=confirmed.length;error.confirmedMessageIds=confirmed;error.deliveryRejected=Boolean(error.deliveryRejected)&&confirmed.length===0;
@@ -1322,7 +1327,12 @@ async function sendInstagramText(
 
   const payload: any = await response.json().catch(() => null);
   if (!response.ok) {
-    const err:any = new Error(payload?.error?.message || `Instagram Send API HTTP ${response.status}`);
+    const metaError = classifyInstagramApiError(payload, response.status);
+    const err:any = new Error(metaError.message);
+    err.metaErrorCode = metaError.code;
+    err.metaErrorSubcode = metaError.subcode;
+    err.metaErrorType = metaError.type;
+    err.requiresInstagramReconnect = metaError.requiresReconnect;
     // Explicit 4xx refusal means Meta did not accept this message.
     // A timeout or 5xx is ambiguous: retain its reserved slot for review.
     err.deliveryRejected = response.status >= 400 && response.status < 500;
@@ -1486,8 +1496,13 @@ async function metaWrite(path: string, accessToken: string, body: any) {
   });
   const payload: any = await response.json().catch(() => null);
   if (!response.ok) {
-    const err:any=new Error(payload?.error?.message || `Instagram API HTTP ${response.status}`);
-    err.deliveryRejected=response.status>=400 && response.status<500;
+    const metaError = classifyInstagramApiError(payload, response.status);
+    const err:any = new Error(metaError.message);
+    err.metaErrorCode = metaError.code;
+    err.metaErrorSubcode = metaError.subcode;
+    err.metaErrorType = metaError.type;
+    err.requiresInstagramReconnect = metaError.requiresReconnect;
+    err.deliveryRejected = response.status >= 400 && response.status < 500;
     throw err;
   }
   return payload;
@@ -2276,7 +2291,7 @@ Instagram DM style rules:
       // not affect the reply itself is deferred until after the Send API call.
       if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){await finishDeliveryQuota(admin,workspaceId,aiDeliveryKey,false);unresolvedAiKey='';abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
       const multipartCatalog=sendCatalog&&catalogDeliveryStyle(selectedCatalog?.delivery_style)!=='cards';
-      const sendResult = sendCatalog ? await sendInstagramCatalog(igUserId,item.senderId,accessToken,selectedCatalog,{admin,workspaceId,key:aiDeliveryKey,beforeSend:()=>typingSession?.handoffToMessage(),onPart:(part,result,index)=>{if(!multipartCatalog)return;if(index===0){runInBackground(finishDeliveryQuota(admin,workspaceId,aiDeliveryKey,true));unresolvedAiKey="";}runInBackground(markOutboundClaim(admin,workspaceId,String(result.message_id)));runInBackground(persistOutboundMessage(admin,workspaceId,item,senderProfile,automation,part.text,String(result.message_id),part.catalog));}}) : await sendInstagramText(
+      const sendResult = sendCatalog ? await sendInstagramCatalog(igUserId,item.senderId,accessToken,selectedCatalog,{admin,workspaceId,key:aiDeliveryKey,beforeSend:()=>typingSession?.handoffToMessage(),afterImages:()=>stopTyping(),onPart:(part,result,index)=>{if(!multipartCatalog)return;if(index===0){runInBackground(finishDeliveryQuota(admin,workspaceId,aiDeliveryKey,true));unresolvedAiKey="";}runInBackground(markOutboundClaim(admin,workspaceId,String(result.message_id)));runInBackground(persistOutboundMessage(admin,workspaceId,item,senderProfile,automation,part.text,String(result.message_id),part.catalog));}}) : await sendInstagramText(
         igUserId,
         item.senderId,
         accessToken,

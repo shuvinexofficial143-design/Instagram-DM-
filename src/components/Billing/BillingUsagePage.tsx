@@ -8,7 +8,7 @@ import { usePlanCatalog } from '../../hooks/usePlanCatalog';
 import { useWorkspaceUsage } from '../../hooks/useWorkspaceUsage';
 
 const comparisonRows = [
-  { label: 'One-time plan price / 30 days', value: (p: PlanConfig) => p.price },
+  { label: 'One-time plan price / billing period', value: (p: PlanConfig) => p.price },
   { label: 'Standard DM/comment/story replies / month', value: (p: PlanConfig) => p.messages.toLocaleString() },
   { label: 'AI replies / month', value: (p: PlanConfig) => p.ai.toLocaleString() },
   { label: 'Active automations', value: (p: PlanConfig) => p.automations === null ? 'Unlimited' : String(p.automations) },
@@ -70,7 +70,7 @@ export const BillingUsagePage:React.FC=()=>{
             </div>
             <div className="mt-2 flex flex-wrap items-baseline gap-2">
               {usageVerified
-                ? <><span className="text-[34px] font-black tracking-tight text-slate-950 sm:text-[40px]">{plan.price}</span><span className="text-xs font-semibold text-slate-500">{plan.id==='free'?'Free plan':'one-time / 30 days'}</span></>
+                ? <><span className="text-[34px] font-black tracking-tight text-slate-950 sm:text-[40px]">{plan.price}</span><span className="text-xs font-semibold text-slate-500">{plan.id==='free'?'Free plan':`one-time / ${plan.billingDays||30} days`}</span></>
                 : <span className="mt-1 h-11 w-40 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"/>}
               {usageVerified&&usage.expiresAt&&<span className="text-xs text-slate-500">· Active until {new Date(usage.expiresAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span>}
             </div>
@@ -114,16 +114,16 @@ export const BillingUsagePage:React.FC=()=>{
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {!catalog.synced&&<p role="status" className="col-span-full text-sm text-slate-500">{catalog.error?'Live plan prices are temporarily unavailable. Please refresh later.':'Loading current prices…'}</p>}
           {plans.map(p=>{const active=p.id===plan.id;return <article key={p.name} className={`relative flex flex-col rounded-[24px] border bg-white p-6 shadow-[0_16px_40px_rgba(32,24,83,.06)] transition-transform hover:-translate-y-1 ${p.special?'billing-special-plan border-amber-300 bg-gradient-to-b from-amber-50 via-white to-white':p.popular?'border-violet-400 ring-2 ring-violet-100':'border-slate-200/80'}`}>
-            <div className="flex items-start justify-between gap-2"><div><h3 className="text-lg font-black text-slate-950">{p.name}{active&&<span className="ml-2 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Current plan</span>}</h3><div className="mt-2"><span className="text-[32px] font-black tracking-tight text-[#211748]">{p.price}</span><span className="text-xs font-semibold text-slate-400">{p.id==='free'?' / free':' / 30 days'}</span></div></div>{p.special&&<span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Top tier</span>}{p.popular&&<span className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-bold uppercase tracking-wide text-indigo-700">Popular</span>}</div>
+            <div className="flex items-start justify-between gap-2"><div><h3 className="text-lg font-black text-slate-950">{p.name}{active&&<span className="ml-2 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Current plan</span>}</h3><div className="mt-2"><span className="text-[32px] font-black tracking-tight text-[#211748]">{p.price}</span><span className="text-xs font-semibold text-slate-400">{p.id==='free'?' / free':` / ${p.billingDays||30} days`}</span></div></div>{p.special&&<span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Top tier</span>}{p.popular&&<span className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-bold uppercase tracking-wide text-indigo-700">Popular</span>}</div>
             <div className="my-4 h-px bg-slate-100"/>
             <div className="flex-1 space-y-2.5 text-xs font-medium text-slate-600">{[p.messages.toLocaleString()+' standard replies',p.ai.toLocaleString()+' AI replies',(p.automations===null?'Unlimited':p.automations.toLocaleString())+' automations',p.accounts+' Instagram account'+(p.accounts===1?'':'s')].map(x=><div key={x} className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600"/><span>{x}</span></div>)}</div>
-            <button disabled={!catalog.synced||(active&&p.id==='free')} onClick={()=>p.id==='free'?window.location.assign('/refunds'):window.location.assign('/billing/checkout?plan='+p.id)} className={`mt-6 min-h-12 w-full rounded-2xl px-4 text-sm font-extrabold transition ${active&&p.id==='free'?'cursor-default border border-slate-200 bg-slate-50 text-slate-500':p.special?'bg-amber-500 text-slate-950 hover:bg-amber-400':'bg-[#6843d4] text-white shadow-md shadow-violet-100 hover:bg-[#5631c0]'}`}>{active?(p.id==='free'?'Current Plan':'Renew for 30 days'):(p.name==='Free'?'Use Free Plan':'Choose plan')}</button>
+            <button disabled={!catalog.synced||(active&&p.id==='free')} onClick={()=>p.id==='free'?window.location.assign('/refunds'):window.location.assign('/billing/checkout?plan='+p.id)} className={`mt-6 min-h-12 w-full rounded-2xl px-4 text-sm font-extrabold transition ${active&&p.id==='free'?'cursor-default border border-slate-200 bg-slate-50 text-slate-500':p.special?'bg-amber-500 text-slate-950 hover:bg-amber-400':'bg-[#6843d4] text-white shadow-md shadow-violet-100 hover:bg-[#5631c0]'}`}>{active?(p.id==='free'?'Current Plan':`Renew for ${p.billingDays||30} days`):(p.name==='Free'?'Use Free Plan':'Choose plan')}</button>
           </article>})}
         </div>
       </section>
 
       <section aria-labelledby="plan-comparison-heading">
-        <h2 id="plan-comparison-heading" className="text-base font-bold text-slate-950">Compare plans in detail</h2><p className="mt-1 text-sm text-slate-500">One-time 30-day prices and calendar-month reply limits, side by side.</p>
+        <h2 id="plan-comparison-heading" className="text-base font-bold text-slate-950">Compare plans in detail</h2><p className="mt-1 text-sm text-slate-500">Current one-time prices and calendar-month reply limits, side by side.</p>
         <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm" tabIndex={0} role="region" aria-label="Plan comparison, scroll horizontally on small screens">
           <table className="billing-comparison w-full text-left text-sm"><caption className="sr-only">One-time plan prices and monthly reply allowances</caption><thead><tr><th scope="col">Feature</th>{plans.map(p=><th key={p.id} scope="col" className={p.special?'is-special':p.id===plan.id?'is-current':''}>{p.name}{p.id===plan.id&&<small>Current plan</small>}{p.special&&<small>Top tier</small>}</th>)}</tr></thead>
             <tbody>{comparisonRows.map(row=><tr key={row.label}><th scope="row">{row.label}</th>{plans.map(p=><td key={p.id} className={p.special?'is-special':p.id===plan.id?'is-current':''}>{row.value(p)}</td>)}</tr>)}</tbody>
@@ -133,7 +133,7 @@ export const BillingUsagePage:React.FC=()=>{
 
       <section className="rounded-[24px] border border-indigo-100 bg-white p-5 shadow-sm sm:p-7" aria-labelledby="manage-requests-heading">
         <h2 id="manage-requests-heading" className="text-lg font-bold text-slate-950">Manage plan & support requests</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">Paid access is a one-time 30-day purchase with no automatic renewal. You can request early cancellation or a refund; submitting a request never automatically terminates your plan or sends a payout.</p>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Paid access is a one-time purchase for the billing period configured on each plan, with no automatic renewal. You can request early cancellation or a refund; submitting a request never automatically terminates your plan or sends a payout.</p>
         <div className="mt-4 flex flex-wrap gap-3"><a href="/contact?type=cancellation" className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-800">Request cancellation</a><a href="/contact?type=refund" className="inline-flex min-h-12 items-center rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white">Request refund</a><a href="/contact?type=payment" className="inline-flex min-h-12 items-center rounded-xl border border-indigo-200 px-5 text-sm font-semibold text-indigo-700">Payment issue</a></div>
         <a href="/refunds" className="mt-4 inline-block text-xs font-semibold text-indigo-600 underline">Read refund & cancellation policy</a>
       </section>

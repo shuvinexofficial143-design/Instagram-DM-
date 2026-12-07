@@ -27,6 +27,7 @@ function fixture(opts:{afterLimit:number|null;afterMode?:string;expectedMode:str
     const after=++entitlementRead===2;
     return Response.json({plan:'free',planName:'Free',aiUsed:12,aiLimit:after?opts.afterLimit:200,aiAllowanceMode:after?opts.afterMode||opts.expectedMode:'plan'});
   }
+  if(u.includes('rpc/autoreply_plan_entitlement'))return Response.json({plan:'free',planName:'Free',aiLimit:200});
   if(u.includes('rpc/autoreply_set_ai_allowance')){
     assert.equal(payload.p_workspace,workspace);
     assert.equal(payload.p_actor,admin.id);
@@ -65,4 +66,17 @@ test('invalid or unsafe admin grants never call the quota mutation',async()=>{
   await assert.rejects(runAdminOperation(request(mode,limit),admin),/valid AI reply limit/);
   assert.equal(calls.filter(c=>c.url.includes('rpc/autoreply_set_ai_allowance')).length,0);
  }
+});
+
+test('restoring plan is rejected unless the database confirms plan mode',async()=>{
+ const calls=fixture({expectedMode:'plan',expectedLimit:null,afterMode:'custom',afterLimit:10000});
+ await assert.rejects(runAdminOperation(request('plan',null),admin),/database did not apply the requested AI allowance mode/);
+ assert.ok(!calls.some(c=>c.url.includes('autoreply_admin_audit_logs')));
+});
+test('pausing AI is only confirmed when the database reports off and zero allowance',async()=>{
+ const calls=fixture({expectedMode:'off',expectedLimit:null,afterMode:'off',afterLimit:0});
+ const result=await runAdminOperation(request('off',null),admin);
+ assert.equal(result.entitlement.aiAllowanceMode,'off');
+ assert.equal(result.entitlement.aiLimit,0);
+ assert.ok(calls.some(c=>c.url.includes('autoreply_admin_audit_logs')));
 });

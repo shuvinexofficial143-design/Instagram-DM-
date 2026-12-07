@@ -1,4 +1,4 @@
-import {fetchConversationUsernames,cacheInstagramProfilePhoto} from '../instagram-live-webhook/instagramProfiles.ts';
+import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -534,10 +534,31 @@ Deno.serve(async (req: Request) => {
       is_active: id==="free"?true:Boolean(plan.is_active),
       updated_at: new Date().toISOString(),
     };
-    const { data: saved, error: saveError } = await admin.from("autoreply_plans").update(update).eq("id", id).select().single();
-    if (saveError) throw saveError;
-    await admin.from("autoreply_admin_audit_logs").insert({ admin_user_id: authData.user.id, admin_email: email, action: "update_plan", entity_type: "plan", entity_id: id, before_data: before, after_data: saved });
-    return reply(200, { ok: true, plan: saved });
+    const samePlan=(row:any)=>Boolean(row)&&row.name===update.name&&Number(row.price_inr)===update.price_inr&&
+      Number(row.total_messages)===update.total_messages&&Number(row.ai_replies)===update.ai_replies&&
+      Number(row.instagram_accounts)===update.instagram_accounts&&
+      (row.automations_limit===null?null:Number(row.automations_limit))===update.automations_limit&&
+      Number(row.billing_days)===update.billing_days&&Boolean(row.is_active)===update.is_active;
+    let saved:any=null,saveError:any=null;
+    try {
+      const result=await admin.from("autoreply_plans").update(update).eq("id",id).select("*").maybeSingle();
+      saved=result.data;saveError=result.error;
+    } catch(error:any) { saveError=error; }
+    // A timed-out PostgREST write can be ambiguous. Read the canonical row
+    // before reporting failure or success; never show a false green tick.
+    if(saveError||!samePlan(saved)){
+      try {
+        const verified=await admin.from("autoreply_plans").select("*").eq("id",id).maybeSingle();
+        if(!verified.error&&samePlan(verified.data))saved=verified.data;
+      } catch {}
+    }
+    if(!samePlan(saved)){
+      console.error("[ADMIN_PLAN_SAVE_UNVERIFIED]",{planId:id,code:saveError?.code||null,name:saveError?.name||null});
+      return reply(503,{ok:false,error:"The plan change could not be verified in the database. No success was reported; retry the save."});
+    }
+    const {error:auditError}=await admin.from("autoreply_admin_audit_logs").insert({ admin_user_id: authData.user.id, admin_email: email, action: "update_plan", entity_type: "plan", entity_id: id, before_data: before, after_data: saved });
+    if(auditError)console.warn("[ADMIN_PLAN_AUDIT_WARN]",{planId:id,code:auditError.code||null});
+    return reply(200, { ok: true, plan: saved, verified: true });
   }
 
   if (!isWorkspaceId(workspaceId)) {

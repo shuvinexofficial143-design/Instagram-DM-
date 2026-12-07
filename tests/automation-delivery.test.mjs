@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { transform } from 'esbuild';
 import { createHmac } from 'node:crypto';
 
-const source = (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/instagramProfiles.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/index.ts', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
+const source = (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/instagramProfiles.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/instagramApiError.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/index.ts', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
 const compiled = await transform((await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/dmTurns.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/openaiConfig.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/customerFacts.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/smartMemory.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/adAttribution.js',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/salesPresentation.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/catalogRuntime.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+source + '\nglobalThis.helpers = { getSenderProfile, extractAutomationEvents, extractOutgoingMessages, conversationHistory, matchAutomation, executeStaticActions, createTypingSession, persistInboundMessage, loadSendableCatalog, sendInstagramCatalog };', { loader: 'ts', format: 'esm' });
 const ai = { id: 'ai-rule', name: 'AI', status: 'active', trigger_type: 'dm_ai_conversation', trigger_config: {},
   actions: [{ type: 'ai_chatbot', ai_system_instruction: 'Sell watches' }, { type: 'send_dm', message_text: 'Fallback reply' }] };
@@ -648,7 +648,8 @@ test('AI can select an approved catalog without a second AI request; normal ques
  const rule={...ai,actions:[{type:'ai_chatbot',ai_system_instruction:'Sell watches',catalog_id:'watches'}]};
  for(const chooseCatalog of [true,false]){
  const f=fixture([rule],{catalogs:photoCatalog,products:photoProducts,chooseCatalog,onAIStart:body=>assert.ok(body.tools.some(t=>t.function.name==='send_catalog'))});await f.post(dm('ai-catalog-'+chooseCatalog,'show product photos'));
- const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,1);assert.equal(f.aiInputs.length,1);
+ const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,1);// The explicit catalog request is handled in one AI pass; no second classifier call.
+ assert.equal(f.aiInputs.length,1);
  assert.equal(Boolean(sent[0].body.message.attachment),chooseCatalog);assert.ok(f.apiCalls.some(c=>c.body.sender_action==='typing_off'));
  }
 });
@@ -782,7 +783,7 @@ test('large AI catalogs can send later pages instead of failing the whole reply'
  const rule={...ai,actions:[{type:'ai_chatbot',ai_system_instruction:'Sell watches',catalog_id:'watches'}]};
  const products=Array.from({length:16},(_,i)=>({...photoProducts[0],id:'watch_'+i,name:'Watch '+i,images:['https://images.example/'+i+'.jpg']}));
  const f=fixture([rule],{catalogs:photoCatalog,products,chooseCatalog:true,catalogPage:2});await f.post(dm('next-page','Show more watches'));
- const sent=f.apiCalls.find(c=>c.body.message);assert.equal(sent.body.message.attachment.payload.elements.length,6);assert.equal(sent.body.message.attachment.payload.elements[0].title,'Watch 10');
+ const sent=f.apiCalls.find(c=>c.body.message);assert.ok(sent?.body.message?.attachment?.payload,JSON.stringify(f.apiCalls.filter(c=>c.body.message).map(c=>c.body.message)));assert.equal(sent.body.message.attachment.payload.elements.length,6);assert.equal(sent.body.message.attachment.payload.elements[0].title,'Watch 10');
 });
 test('inactive catalog no longer replaces an ordinary AI answer with fallback',async()=>{
  const rule={...ai,actions:[{type:'ai_chatbot',ai_system_instruction:'Our shop is in Ujjain',catalog_id:'watches'}]};
@@ -847,7 +848,7 @@ test('partial collection failure saves the accepted group and never sends the fi
  const rule={...ai,actions:[{type:'ai_chatbot',catalog_id:'watches',ai_system_instruction:'Sell watches'}]};
  const products=Array.from({length:2},(_,n)=>({...photoProducts[0],id:'watch-'+n,images:Array.from({length:8},(_,i)=>'https://img.example/'+(n*8+i)+'.jpg')}));
  const f=fixture([rule],{catalogs:[{...photoCatalog[0],delivery_style:'photos_details'}],products,chooseCatalog:true,failMessageAt:2});await f.post(dm('partial-gallery','Show catalog'));
- const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,2);assert.equal(sent[0].body.message.attachments.length,10);assert.equal(sent[1].body.message.attachments.length,6);assert.equal(f.apiCalls.some(c=>c.body.message?.text),false);
+ const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,2);assert.equal(sent[0].body.message.attachments.length,10,JSON.stringify(sent.map(c=>c.body.message)));assert.equal(sent[1].body.message.attachments.length,6);assert.equal(f.apiCalls.some(c=>c.body.message?.text),false);
  const inbox=f.writes.filter(w=>w.collection==='inbox_messages'&&w.data.direction==='out');assert.equal(inbox.length,1);assert.equal(inbox[0].data.image_urls.length,10);assert.equal(f.rpcCalls.some(c=>c.name==='autoreply_finish_delivery_quota'&&c.args.p_sent===false),false);
  assert.ok(f.apiCalls.some(c=>c.body.sender_action==='typing_off'));
 });
@@ -901,7 +902,7 @@ test('Style Number uses current scoped catalog metadata and sends one photo with
  const rule={...ai,actions:[{type:'ai_chatbot',catalog_id:'watches',ai_system_instruction:'Sell watches'}]};
  const f=fixture([rule],{chooseCatalog:true,catalogs:photoCatalog,products:photoProducts.map(p=>({...p,style_number:'07',cod:'Available',delivery_time:'5–7 days'}))});
  await f.post(dm('style-direct','Style 07 दिखाओ'));
- const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.equal(messages[0].body.message.attachment.payload.elements.length,1);assert.equal(f.aiInputs.length,1);
+ const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.equal(messages[0].body.message.attachment.payload.elements.length,1);assert.equal(f.aiInputs.length,0);
 });
 test('confirmed recent catalog images are scoped to this customer and explicit resends still work',async()=>{
  const rule={...ai,actions:[{type:'ai_chatbot',catalog_id:'watches',ai_system_instruction:'Sell watches'}]};
