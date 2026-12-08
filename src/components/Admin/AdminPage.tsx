@@ -1,4 +1,5 @@
 import { AdminEmailPreferences } from './AdminEmailPreferences';
+import './admin-panel.css';
 import {AdminWorkspaceManager} from './AdminWorkspaceManager';
 import {AdminHandoffCenter,handoffRequest} from './AdminHandoffCenter';
 import {AdminCampaignCenter} from './AdminCampaignCenter';
@@ -492,7 +493,7 @@ export const AdminPage: React.FC = () => {
   // 3. FULL ADMIN DASHBOARD VIEW
   // ----------------------------------------------------
   return (
-    <div className="admin-page p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="admin-page admin-shell p-4 sm:p-6 max-w-[1600px] mx-auto space-y-6">
       {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error} <button className="ml-2 underline" onClick={()=>void fetchPlatformData().catch((err)=>{setError(err?.message || 'Refresh failed');setLoading(false);})}>Retry</button></p>}
       {/* Top Header Card */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 md:p-8">
@@ -567,30 +568,52 @@ export const AdminPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs p-3 overflow-x-auto">
-        <div className="flex min-w-max items-center gap-2">
-          {[
-            ['dashboard', 'Dashboard', LayoutDashboard],
-            ['users', 'Users', Users],
-            ['instagram', 'Instagram Accounts', Instagram],
-            ['automations', 'Automation Manager', Zap],
-            ['campaigns', 'Campaign Center', Send],
-            ['handoffs', 'Human handoffs', UserCheck],
-            ['plans', 'Plans', CreditCard],
-            ['payments', 'Payments', ReceiptText],
-            ['support', 'Customer Support', MessageSquare],
-            ['ai', 'AI Usage', Bot],
-            ['health', 'System Health', HeartPulse],
-            ['activity', 'Admin Activity', Activity],
-            ['settings', 'Settings', Settings],
-          ].map(([id, label, Icon]: any) => (
-            <button key={id} onClick={() => {setAdminSection(id);setHistoryPage(0);}} className={`flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all ${adminSection === id ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>
-              <Icon className="h-4 w-4" /><span>{label}</span>{id==='handoffs'&&handoffCount>0&&<span className="rounded-full bg-rose-100 px-2 text-rose-700">{handoffCount}</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-
+      <div className="admin-layout">
+        <aside className="admin-sidebar" aria-label="Administrator navigation">
+          <div className="admin-sidebar-heading"><span>WORKSPACE</span><strong>Control center</strong></div>
+          <nav className="admin-sidebar-nav">
+            {[
+              {title:'Overview',items:[['dashboard','Overview',LayoutDashboard]]},
+              {title:'Customers & automation',items:[['users','Users & clients',Users],['instagram','Instagram accounts',Instagram],['automations','Automation manager',Zap],['campaigns','Campaign center',Send],['handoffs','Human handoffs',UserCheck],['support','Customer support',MessageSquare]]},
+              {title:'Billing',items:[['plans','Plans & pricing',CreditCard],['payments','Payments',ReceiptText]]},
+              {title:'Platform',items:[['ai','AI usage',Bot],['health','System health',HeartPulse],['activity','Admin activity',Activity],['settings','Settings',Settings]]},
+            ].map((group:any)=><div className="admin-nav-group" key={group.title}>
+              <p className="admin-nav-group-label">{group.title}</p>
+              {group.items.map(([id,label,Icon]:any)=><button key={id} type="button" onClick={()=>{setAdminSection(id);setHistoryPage(0);}} aria-current={adminSection===id?'page':undefined} className="admin-nav-item">
+                <Icon aria-hidden="true"/><span>{label}</span>{id==='handoffs'&&handoffCount>0&&<b>{handoffCount}</b>}
+              </button>)}
+            </div>)}
+          </nav>
+        </aside>
+        <main className="admin-main space-y-6">
+      {adminSection === 'dashboard' && (
+        <section className="admin-overview" aria-label="Platform overview">
+          <div className="admin-kpi-grid">
+            <Metric label="Registered users" value={loading?'—':totalRegisteredUsers}/>
+            <Metric label="Connected Instagram" value={loading?'—':totalConnectedInstagram}/>
+            <Metric label="Messages sent" value={loading?'—':totalDmsSentCombined}/>
+            <Metric label="Active automations" value={loading?'—':totalActiveAutomationsCombined}/>
+          </div>
+          <div className="admin-overview-grid">
+            <section className="admin-data-panel">
+              <div className="admin-panel-heading"><div><h2>Recent billing orders</h2><p>Latest order records returned by the billing database</p></div><button type="button" onClick={()=>{setAdminSection('payments');setHistoryPage(0);}}>View all</button></div>
+              {loading?<div className="admin-loading-rows" role="status">Loading billing records…</div>:
+                (platformData?.billingOrders||[]).slice(0,6).length?
+                <div className="admin-table-wrap"><table className="admin-data-table"><thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+                  {(platformData?.billingOrders||[]).slice(0,6).map((order:any)=><tr key={order.order_id}><td>{formatDateTime(order.created_at)}</td><td>{order.plan_id||'—'}</td><td>₹{Number(order.amount_inr||0).toLocaleString('en-IN')}</td><td><span className={'admin-status '+(order.status==='paid'?'is-success':order.status==='failed'?'is-danger':'')}>{order.status||'Unknown'}</span></td></tr>)}
+                </tbody></table></div>:<div className="admin-empty-state">No billing orders have been returned yet.</div>}
+            </section>
+            <section className="admin-data-panel">
+              <div className="admin-panel-heading"><div><h2>Recent admin activity</h2><p>Latest recorded administrator actions</p></div><button type="button" onClick={()=>{setAdminSection('activity');setHistoryPage(0);}}>View all</button></div>
+              {loading?<div className="admin-loading-rows" role="status">Loading activity…</div>:
+                (platformData?.auditLogs||[]).slice(0,6).length?
+                <div className="admin-table-wrap"><table className="admin-data-table"><thead><tr><th>Action</th><th>Admin</th><th>Date</th></tr></thead><tbody>
+                  {(platformData?.auditLogs||[]).slice(0,6).map((log:any)=><tr key={log.id}><td><strong>{log.action||'—'}</strong><small>{log.entity_type||'—'}{log.entity_id?' · '+log.entity_id:''}</small></td><td>{log.admin_email||'—'}</td><td>{formatDateTime(log.created_at)}</td></tr>)}
+                </tbody></table></div>:<div className="admin-empty-state">No administrator activity has been recorded yet.</div>}
+            </section>
+          </div>
+        </section>
+      )}
       {handoffCount>0&&<div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4"><p className="text-sm font-semibold text-amber-950">{handoffCount} conversation{handoffCount===1?'':'s'} handed over · AI is paused</p><button className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-amber-900" onClick={()=>setAdminSection('handoffs')}>Review handoffs</button></div>}
       {handoffError&&<p role="alert" className="text-sm text-rose-700">Handoff notifications are temporarily unavailable. <button className="underline" onClick={()=>void refreshHandoffs()}>Retry</button></p>}
       {adminSection === 'handoffs' && <AdminHandoffCenter onChanged={()=>void refreshHandoffs()}/>}
@@ -611,7 +634,7 @@ export const AdminPage: React.FC = () => {
             <div className="rounded-2xl bg-indigo-50 p-3 text-indigo-600"><Database className="h-5 w-5" /></div>
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {adminSection === 'instagram' && <><Metric label="Connected" value={totalConnectedInstagram} /><Metric label="Registered Users" value={totalRegisteredUsers} /><Metric label="Disconnected" value={disconnectedUsers} /><Metric label="Secrets Exposed" value={0} /><div className="sm:col-span-2 lg:col-span-4 space-y-2">{(platformData?.instagramAccounts || []).map((row:any)=><div key={row.user_id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs"><span><strong>@{row.account?.username || 'instagram'}</strong> · {row.user_id}</span><span className="text-slate-400">{formatDateTime(row.updated_at || row.created_at)}</span></div>)}</div></>}
+            {adminSection === 'instagram' && <><Metric label="Connected" value={totalConnectedInstagram} /><Metric label="Registered Users" value={totalRegisteredUsers} /><Metric label="Disconnected" value={disconnectedUsers} /><Metric label="Stored Instagram links" value={platformData?.instagramAccounts?.length ?? 0} /><div className="sm:col-span-2 lg:col-span-4 space-y-2">{(platformData?.instagramAccounts || []).map((row:any)=><div key={row.user_id} className="flex items-center justify-between rounded-xl border border-slate-200 p-3 text-xs"><span><strong>@{row.account?.username || 'instagram'}</strong> · {row.user_id}</span><span className="text-slate-400">{formatDateTime(row.updated_at || row.created_at)}</span></div>)}</div></>}
             {adminSection === 'ai' && <><Metric label="Monthly standard replies" value={currentMonthUsage.reduce((sum:number,r:any)=>sum+Math.max(0,Number(r.total_messages||0)-Number(r.ai_replies||0)),0)} /><Metric label="Monthly AI Replies" value={currentMonthUsage.reduce((s:number,r:any)=>s+Number(r.ai_replies||0),0)} /><Metric label="DM History Threads" value={platformData?.dmHistory?.length || 0} /><Metric label="Message Claims" value={platformData?.messageClaims?.length || 0} /><div className="sm:col-span-2 lg:col-span-4 space-y-2">{currentMonthUsage.map((row:any)=><div key={row.user_id+'-'+row.month_key} className="grid grid-cols-4 rounded-xl border border-slate-200 p-3 text-xs"><span className="col-span-2 truncate">{row.user_id}</span><span>{Math.max(0,Number(row.total_messages||0)-Number(row.ai_replies||0))} standard</span><span>{row.ai_replies || 0} AI</span></div>)}</div></>}
             {adminSection === 'health' && <>{serverTotalsError&&<p role="alert" className="sm:col-span-2 lg:col-span-4 text-rose-700">{serverTotalsError}</p>}<Metric label="Message Claims" value={serverTotals?.claims ?? '—'} /><Metric label="Stored Documents" value={serverTotals?.documents ?? '—'} /><Metric label="Runtime Contexts" value={serverTotals?.runtimeContexts ?? '—'} /><Metric label="DM History Threads" value={serverTotals?.dmHistory ?? '—'} /><div className="sm:col-span-2 lg:col-span-4 space-y-2">{(platformData?.runtimeContexts || []).map((row:any)=><div key={row.ig_user_id} className="rounded-xl border border-slate-200 p-3 text-xs"><strong>{row.automation?.name || row.automation_id || 'Runtime'}</strong> · {row.automation?.status || 'unknown'} · IG {row.ig_user_id}<span className="float-right text-slate-400">{formatDateTime(row.updated_at)}</span></div>)}</div></>}
             {adminSection === 'plans' && <div className="sm:col-span-2 lg:col-span-4 grid gap-4 lg:grid-cols-2">{(platformData?.plans || []).map((plan:any) => { const p=planDrafts[plan.id] || plan; const field=(key:string,label:string)=><label className="text-xs font-bold text-slate-600">{label}<input type="number" value={p[key] ?? ''} onChange={e=>{setPlanSaveStatus(s=>({...s,[plan.id]:undefined as any}));setPlanSaveMessage(s=>({...s,[plan.id]:''}));setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,[key]:e.target.value}}));}} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"/></label>; return <div key={plan.id} className="rounded-2xl border border-slate-200 p-5"><div className="mb-4 flex items-center justify-between"><div><p className="text-lg font-black text-slate-900">{p.name}</p><p className="text-xs text-slate-400">{plan.id}</p></div><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={Boolean(p.is_active)} onChange={e=>setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,is_active:e.target.checked}}))}/> Active</label></div><label className="mb-3 block text-xs font-bold text-slate-600">Display name<input value={p.name||''} onChange={e=>setPlanDrafts((d:any)=>({...d,[plan.id]:{...p,name:e.target.value}}))} maxLength={64} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"/></label><div className="grid grid-cols-2 gap-3">{field('price_inr','Price ₹')}{field('billing_days','Billing days')}{field('total_messages','Standard replies · DM/comment/story')}{field('ai_replies','AI replies (separate)')}{field('instagram_accounts','Instagram accounts')}{field('automations_limit','Automations (blank = unlimited)')}</div><p className="my-3 text-xs text-slate-500">Standard and AI monthly reply quotas are independent. Price changes apply to new Cashfree orders; existing orders keep their original amount.</p><button onClick={()=>savePlan(p)} disabled={savingPlan===plan.id} className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-black text-white disabled:opacity-50">{savingPlan===plan.id?'Saving...':'Save Plan'}</button>{planSaveStatus[plan.id]==='saved'&&<p role="status" className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4"/>Saved and verified in Database</p>}{planSaveStatus[plan.id]==='error'&&<p role="alert" className="mt-3 text-xs font-semibold text-rose-700">{planSaveMessage[plan.id]}</p>}</div>})}</div>}
@@ -628,69 +651,7 @@ export const AdminPage: React.FC = () => {
         </div>
       )}
 
-      {(adminSection === 'dashboard' || adminSection === 'users') && <>
-      {/* ---------------------------------------------------- */}
-      {/* OVERVIEW STATS (TOP SECTION - 4 CARDS) */}
-      {/* ---------------------------------------------------- */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Total Registered Users */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex items-center justify-between transition-all hover:shadow-md">
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Registered Users</p>
-            <p className="text-3xl font-black text-slate-900 tracking-tight">
-              {loading ? '—' : totalRegisteredUsers.toLocaleString()}
-            </p>
-            <p className="text-[11px] text-slate-500 font-medium">Real Supabase profiles</p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-2xs">
-            <Users className="w-6 h-6" />
-          </div>
-        </div>
-
-        {/* Card 2: Total Connected Instagram Accounts */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex items-center justify-between transition-all hover:shadow-md">
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Connected Instagram</p>
-            <p className="text-3xl font-black text-pink-600 tracking-tight">
-              {loading ? '—' : totalConnectedInstagram.toLocaleString()}
-            </p>
-            <p className="text-[11px] text-slate-500 font-medium">Active live Instagram channels</p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-pink-50 border border-pink-100 flex items-center justify-center text-pink-600 shadow-2xs">
-            <Instagram className="w-6 h-6" />
-          </div>
-        </div>
-
-        {/* Card 3: Total DMs Sent (Combined) */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex items-center justify-between transition-all hover:shadow-md">
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total DMs Sent</p>
-            <p className="text-3xl font-black text-blue-600 tracking-tight">
-              {loading ? '—' : totalDmsSentCombined.toLocaleString()}
-            </p>
-            <p className="text-[11px] text-slate-500 font-medium">Combined automated direct messages</p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-2xs">
-            <MessageSquare className="w-6 h-6" />
-          </div>
-        </div>
-
-        {/* Card 4: Total Active Automations (Combined) */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex items-center justify-between transition-all hover:shadow-md">
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Active Automations</p>
-            <p className="text-3xl font-black text-violet-600 tracking-tight">
-              {loading ? '—' : totalActiveAutomationsCombined.toLocaleString()}
-            </p>
-            <p className="text-[11px] text-slate-500 font-medium">Combined keyword & story rules</p>
-          </div>
-          <div className="w-12 h-12 rounded-2xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 shadow-2xs">
-            <Zap className="w-6 h-6" />
-          </div>
-        </div>
-      </div>
-
-      {/* ---------------------------------------------------- */}
+      {adminSection === 'users' && <>
       {/* DETAILED USERS TABLE */}
       {/* ---------------------------------------------------- */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
@@ -1053,18 +1014,7 @@ export const AdminPage: React.FC = () => {
 
       </>}
 
-      <div className="bg-slate-900 text-white rounded-3xl p-6 md:p-8 shadow-sm">
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-emerald-400 mt-0.5" />
-          <div>
-            <div className="text-xs font-black uppercase tracking-[0.18em] text-indigo-300">Security</div>
-            <h3 className="mt-1 text-lg font-black">Google-authenticated Admin Access</h3>
-            <p className="mt-2 text-xs leading-5 text-slate-300">The panel uses the existing Supabase Google session plus the server-side administrator allowlist. Instagram access tokens and other secrets are never displayed in the admin UI.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* USER DETAIL MODAL */}
+        </main>\n      </div>\n\n      {/* USER DETAIL MODAL */}
       {selectedUser && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white w-full max-w-xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-150">
