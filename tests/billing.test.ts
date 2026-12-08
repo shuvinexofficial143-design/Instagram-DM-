@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {Readable} from 'node:stream';
 import handler from '../api/billing.ts';
+import {payWithElement} from '../src/lib/cashfreeElements';
 import {billingConfig,validatedCustomer,validateProviderPayment,verifyCashfreeSignature,reconcileOrder,checkoutPayable,cashfreeOrderExpiry} from '../src/server/cashfree.ts';
 const originalFetch=globalThis.fetch;
 const originalEnv={...process.env};
@@ -251,4 +252,18 @@ test('a concurrently recovered session wins the creation-failure diagnostics rac
  setup();const stored={...order,status:'creating',checkout_state:'active'},paid={...stored,status:'paid',activation_status:'active'};
  globalThis.fetch=async(url:any,init:any)=>{const path=String(url);if(path.includes('/auth/'))return Response.json({id:uid});if(path.includes('rpc/autoreply_reserve'))return Response.json(stored);if(path.includes('cashfree.com'))return Response.json({code:'order_expiry_time_invalid'},{status:400});if(init.method==='PATCH')return Response.json([]);return Response.json([paid]);};
  const r=res();await handler(req('create','POST',{planId:'pro',name:'Example Person',email:'person@example.test',phone:'9876543210',requestId:rid}),r);assert.equal(r.code,200);assert.equal(r.body.order.status,'paid');assert.equal(r.body.order.creationStatus,undefined);assert.equal(r.body.paymentSessionId,undefined);
+});
+
+test('UPI QR generation does not require a customer-entered form completion flag',async()=>{
+ let called=0;
+ const sdk:any={pay:async(options:any)=>{called++;assert.equal(options.paymentSessionId,'session-1');return {payment:{status:'PENDING'}};}};
+ const element:any={isComplete:()=>false,data:()=>({complete:false})};
+ await payWithElement(sdk,element,{paymentSessionId:'session-1',mode:'sandbox',orderId:'order-1'},'https://example.test/return',false);
+ assert.equal(called,1);
+});
+test('card and other input-based payment fields still require completion',async()=>{
+ let called=0;const sdk:any={pay:async()=>{called++;return {};}};
+ const element:any={isComplete:()=>false,data:()=>({complete:false})};
+ await assert.rejects(payWithElement(sdk,element,{paymentSessionId:'session-1',mode:'sandbox',orderId:'order-1'},'https://example.test/return'),/Complete the payment details/);
+ assert.equal(called,0);
 });

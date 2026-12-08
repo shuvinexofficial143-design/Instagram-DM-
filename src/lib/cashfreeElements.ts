@@ -117,6 +117,7 @@ export async function payWithElement(
   element: PaymentElement,
   session: PaymentSession,
   returnUrl: string,
+  requiresComplete = true,
 ) {
   if (
     session.paymentExpiresAt &&
@@ -125,7 +126,7 @@ export async function payWithElement(
     throw new Error(
       "This payment session has expired. Check its status before starting again.",
     );
-  if (!(element.isComplete?.() ?? element.data()?.complete))
+  if (requiresComplete && !(element.isComplete?.() ?? element.data()?.complete))
     throw new Error("Complete the payment details before continuing.");
   const result = await sdk.pay({
     paymentMethod: element,
