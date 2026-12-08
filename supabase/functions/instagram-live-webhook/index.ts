@@ -1455,7 +1455,20 @@ function extractAutomationEvents(event: any): any[] {
     }
   }
   const seen = new Set<string>();
-  return items.filter(item => !seen.has(item.messageId) && Boolean(seen.add(item.messageId)));
+  const uniqueItems = items.filter(item => !seen.has(item.messageId) && Boolean(seen.add(item.messageId)));
+  // Preserve every image from the same sender's Meta webhook batch before
+  // independent Inbox writes can race the coalesced AI turn.
+  const imagesByConversation = new Map<string, string[]>();
+  for (const item of uniqueItems) {
+    const key = `${item.entryId}:${item.senderId}:${item.recipientId}`;
+    const images = imagesByConversation.get(key) || [];
+    images.push(...(item.images || []));
+    imagesByConversation.set(key, [...new Set(images)]);
+  }
+  return uniqueItems.map(item => ({
+    ...item,
+    batchImages: imagesByConversation.get(`${item.entryId}:${item.senderId}:${item.recipientId}`) || item.images || [],
+  }));
 }
 
 function matchAutomation(automations: any[], item: any): any | null {
