@@ -6,14 +6,14 @@ begin
   if exists (
     select 1
       from public.autoreply_documents parent
-      cross join lateral jsonb_array_elements(parent.data->'variants') as child(value)
+      cross join lateral jsonb_array_elements(case when jsonb_typeof(parent.data->'variants') = 'array' then parent.data->'variants' else '[]'::jsonb end) as child(value)
       join public.autoreply_documents existing
         on existing.user_id = parent.user_id
        and existing.collection = 'catalog_products'
        and existing.id = child.value->>'id'
      where parent.collection = 'catalog_products'
        and jsonb_typeof(parent.data->'variants') = 'array'
-       and jsonb_array_length(parent.data->'variants') > 0
+       and case when jsonb_typeof(parent.data->'variants') = 'array' then jsonb_array_length(parent.data->'variants') > 0 else false end
   ) then
     raise exception 'Catalog variant migration stopped: a variant ID already exists as a product';
   end if;
@@ -31,17 +31,22 @@ select
     'name', left(trim(child.value->>'name'), 150),
     'price', coalesce(nullif(trim(child.value->>'price'), ''), parent.data->>'price', ''),
     'description', left(
-      concat_ws(' · ',
-        nullif(trim(child.value->>'description'), ''),
-        case when nullif(trim(child.value->>'color'), '') is not null then 'Color: ' || trim(child.value->>'color') end,
-        case when nullif(trim(child.value->>'size'), '') is not null then 'Size: ' || trim(child.value->>'size') end
+      coalesce(
+        nullif(concat_ws(' · ',
+          nullif(trim(child.value->>'description'), ''),
+          case when nullif(trim(child.value->>'color'), '') is not null then 'Color: ' || trim(child.value->>'color') end,
+          case when nullif(trim(child.value->>'size'), '') is not null then 'Size: ' || trim(child.value->>'size') end
+        ), ''),
+        parent.data->>'description',
+        ''
       ),
       4000
     ),
     'url', coalesce(parent.data->>'url', ''),
     'images', case
-      when jsonb_typeof(child.value->'images') = 'array'
-       and jsonb_array_length(child.value->'images') > 0 then child.value->'images'
+      when jsonb_typeof(child.value->'images') = 'array' then
+        case when jsonb_array_length(child.value->'images') > 0 then child.value->'images'
+             else coalesce(parent.data->'images', '[]'::jsonb) end
       else coalesce(parent.data->'images', '[]'::jsonb)
     end,
     'active', coalesce(parent.data->'active', 'true'::jsonb),
@@ -52,7 +57,6 @@ select
     'customization', parent.data->'customization',
     'customer_photo_min', coalesce(child.value->'customer_photo_min', parent.data->'customer_photo_min'),
     'customer_photo_max', coalesce(child.value->'customer_photo_max', parent.data->'customer_photo_max'),
-    'customer_photo_instructions', coalesce(child.value->'customer_instructions', parent.data->'customer_photo_instructions'),
     'customer_instructions', nullif(concat_ws(E'\n',
       nullif(parent.data->>'customer_instructions', ''),
       nullif(child.value->>'customer_instructions', '')
@@ -62,9 +66,9 @@ select
         from (
           select distinct field
             from (
-              select jsonb_array_elements_text(coalesce(parent.data->'required_customer_fields', '[]'::jsonb)) as field
+              select jsonb_array_elements_text(case when jsonb_typeof(parent.data->'required_customer_fields') = 'array' then parent.data->'required_customer_fields' else '[]'::jsonb end) as field
               union all
-              select jsonb_array_elements_text(coalesce(child.value->'required_customer_fields', '[]'::jsonb)) as field
+              select jsonb_array_elements_text(case when jsonb_typeof(child.value->'required_customer_fields') = 'array' then child.value->'required_customer_fields' else '[]'::jsonb end) as field
             ) combined
            where field <> ''
         ) fields
@@ -79,17 +83,17 @@ select
     'updated_at', now()
   ))
 from public.autoreply_documents parent
-cross join lateral jsonb_array_elements(parent.data->'variants') as child(value)
+cross join lateral jsonb_array_elements(case when jsonb_typeof(parent.data->'variants') = 'array' then parent.data->'variants' else '[]'::jsonb end) as child(value)
 where parent.collection = 'catalog_products'
   and jsonb_typeof(parent.data->'variants') = 'array'
-  and jsonb_array_length(parent.data->'variants') > 0
+  and case when jsonb_typeof(parent.data->'variants') = 'array' then jsonb_array_length(parent.data->'variants') > 0 else false end
   and nullif(trim(child.value->>'id'), '') is not null
   and nullif(trim(child.value->>'name'), '') is not null;
 
 delete from public.autoreply_documents parent
 where parent.collection = 'catalog_products'
   and jsonb_typeof(parent.data->'variants') = 'array'
-  and jsonb_array_length(parent.data->'variants') > 0;
+  and case when jsonb_typeof(parent.data->'variants') = 'array' then jsonb_array_length(parent.data->'variants') > 0 else false end;
 
 -- Remove obsolete nested/parent fields from all remaining product documents.
 update public.autoreply_documents

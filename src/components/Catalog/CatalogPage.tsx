@@ -90,9 +90,22 @@ export const CatalogPage: React.FC = () => {
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
     const images=(product.images||[]).filter(Boolean);
     if(images.length>10)throw Error('A product can have up to 10 photos.');
-    // Persist only the new simple product schema. Legacy variant/style metadata
-    // is intentionally not carried forward when a product is edited.
+    // Keep hidden, still-useful AI continuity metadata while saving only one
+    // standalone product row. Nested variants and parent-product fields are never persisted.
     const saved:CatalogProduct = {
+      style_number:product.style_number,
+      post_refs:product.post_refs,
+      ad_refs:product.ad_refs,
+      reel_refs:product.reel_refs,
+      cod:product.cod,
+      delivery_time:product.delivery_time,
+      availability:product.availability,
+      customization:product.customization,
+      required_customer_fields:product.required_customer_fields,
+      customer_photo_min:product.customer_photo_min,
+      customer_photo_max:product.customer_photo_max,
+      customer_instructions:product.customer_instructions,
+      sales_notes:product.sales_notes,
       id:String(product.id),
       name,
       price:String(product.price||'').trim(),
