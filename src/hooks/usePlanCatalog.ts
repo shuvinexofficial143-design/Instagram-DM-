@@ -44,14 +44,12 @@ export function usePlanCatalog() {
     const onFocus = () => void load();
     const onVisible = () => { if (!document.hidden) void load(); };
     void load();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 30000);
     window.addEventListener('focus', onFocus);
     window.addEventListener('autoreply:plan-updated', onFocus);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       alive = false;
       controller?.abort();
-      window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('autoreply:plan-updated', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
