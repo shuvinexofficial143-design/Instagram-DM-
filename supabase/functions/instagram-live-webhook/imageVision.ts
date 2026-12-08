@@ -1,7 +1,7 @@
 const MAX_IMAGE_BYTES = 1_800_000;
 const MAX_REDIRECTS = 4;
 const ALLOWED_HOST = (hostname: string) => {
-  const host = hostname.toLowerCase().replace(/\\.$/, "");
+  const host = hostname.toLowerCase();
   return host === "lookaside.fbsbx.com" ||
     host === "fbsbx.com" || host.endsWith(".fbsbx.com") ||
     host === "fbcdn.net" || host.endsWith(".fbcdn.net") ||
