@@ -65,6 +65,8 @@ jobs:
         run: bun run test:billing
       - name: AI allowance expiry migration regression
         run: bun run test:allowance-migration
+      - name: Standalone catalog product migration regression
+        run: bun run test:catalog-migration
 
       - name: Invoice PDF and typography regressions
         run: bun run test:invoices
