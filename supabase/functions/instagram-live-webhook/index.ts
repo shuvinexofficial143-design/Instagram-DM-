@@ -177,12 +177,26 @@ function extractDirectMessages(event: any) {
   }
 
   const seen = new Set<string>();
-  return items.filter((item) => {
+  const uniqueItems = items.filter((item) => {
     const key = item.messageId || `${item.senderId}:${item.timestamp}:${item.text}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+  // Meta may batch several customer messages in one webhook. Keep their image
+  // URLs together before async Inbox writes race each other; the latest coalesced
+  // AI turn can then compare every image from this sender in one vision request.
+  const imagesByConversation = new Map<string, string[]>();
+  for (const item of uniqueItems) {
+    const key = `${item.entryId}:${item.senderId}:${item.recipientId}`;
+    const images = imagesByConversation.get(key) || [];
+    images.push(...(item.images || []));
+    imagesByConversation.set(key, [...new Set(images)]);
+  }
+  return uniqueItems.map((item) => ({
+    ...item,
+    batchImages: imagesByConversation.get(`${item.entryId}:${item.senderId}:${item.recipientId}`) || item.images || [],
+  }));
 }
 
 async function loadTypingRuntimeContext(
@@ -2109,7 +2123,7 @@ Instagram DM style rules:
           catalogWarning=error?.message||'Catalog is unavailable.';
           console.warn('[CATALOG_UNAVAILABLE]',{workspaceId,automationId:automation.id});
         }
-        let turnImages:string[]=item.images||[];
+        let turnImages:string[]=item.batchImages||item.images||[];
         if(dmTurn&&dmTurn.pending_ids.length>1){
           const {data:batch,error}=await admin.from('autoreply_documents').select('id,data').eq('user_id',workspaceId).eq('collection','inbox_messages').eq('data->>direction','in').in('id',dmTurn.pending_ids).order('message_time',{ascending:true});
           if(error)throw Error('Customer image batch unavailable');
