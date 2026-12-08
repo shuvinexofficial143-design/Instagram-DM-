@@ -34,3 +34,7 @@
 @media(max-width:1100px) { .admin-layout { grid-template-columns:210px minmax(0,1fr); gap:16px; } .admin-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:760px) { .admin-layout { grid-template-columns:minmax(0,1fr); gap:14px; } .admin-sidebar { position:static; max-height:none; padding:12px; } .admin-sidebar-heading { display:none; } .admin-sidebar-nav { flex-direction:row; gap:14px; overflow-x:auto; padding-bottom:3px; } .admin-nav-group { flex:0 0 auto; min-width:max-content; } .admin-nav-group-label { display:none; } .admin-nav-item { width:auto; min-height:40px; padding:8px 11px; white-space:nowrap; } .admin-overview-grid { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:420px) { .admin-shell { padding-left:12px; padding-right:12px; } .admin-kpi-grid { gap:10px; } .admin-panel-heading { padding:14px; } }
+
+.admin-users-pagination { display:flex; align-items:center; gap:8px; margin-left:auto; color:#475569; font-size:12px; font-weight:650; }
+.admin-users-pagination button { padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#334155; font-weight:700; }
+.admin-users-pagination button:disabled { opacity:.45; cursor:not-allowed; }
