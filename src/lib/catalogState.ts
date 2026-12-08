@@ -24,3 +24,4 @@ export function watchCatalogs(scope:string,subscribe:Subscribe,onData:(data:Cata
  const stopProducts=subscribe(scope,'catalog_products',rows=>receive('catalog_products',rows),error=>failed('catalog_products',error));
  return()=>{active=false;stopCatalogs?.();stopProducts?.();};
 }
+
