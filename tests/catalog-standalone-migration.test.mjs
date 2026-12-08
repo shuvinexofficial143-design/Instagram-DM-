@@ -9,7 +9,7 @@ const migration = await readFile(
 
 test('legacy nested variants are copied into standalone catalog product rows', () => {
   assert.match(migration, /insert into public\.autoreply_documents\(user_id, collection, id, data\)/i);
-  assert.match(migration, /jsonb_array_elements\\(case when jsonb_typeof\\(parent\\.data->'variants'\\) = 'array'/i);
+  assert.match(migration, /jsonb_array_elements\(case when jsonb_typeof\(parent\.data->'variants'\) = 'array'/i);
   assert.match(migration, /'catalog_id', coalesce\(parent\.data->>'catalog_id', 'default'\)/i);
   assert.match(migration, /'name', left\(trim\(child\.value->>'name'\), 150\)/i);
   assert.match(migration, /'price', coalesce\(nullif\(trim\(child\.value->>'price'\), ''\), parent\.data->>'price', ''\)/i);
