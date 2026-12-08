@@ -9,7 +9,7 @@ const imageResponse = (bytes = jpeg, headers: Record<string,string> = {}) =>
 test("inlines verified image bytes from Meta CDN", async () => {
   const result = await prepareInstagramImageForVision("https://lookaside.fbsbx.com/image.jpg", async () => imageResponse());
   assert.equal(result.reason, "ok");
-  assert.match(result.dataUrl || "", /^data:image\\/jpeg;base64,/);
+  assert.ok((result.dataUrl || "").startsWith("data:image/jpeg;base64,"));
   assert.equal(result.bytes, jpeg.length);
 });
 
