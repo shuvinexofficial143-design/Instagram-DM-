@@ -293,7 +293,7 @@ test('if screenshot vision remains unavailable the bot asks for a clearer photo 
  const result=await generateCatalogReply({...base,catalog:all,text:'[Customer sent an image]',images:['https://images.example/customer-screen.jpg'],
   fetcher:async()=>answer({styles:[]})});
  assert.equal(result.catalog,undefined);
- assert.match(result.text||'','clearer photo|साफ़ फोटो/i);
+ assert.match(result.text||'',/clearer photo|साफ़ फोटो/i);
  assert.ok(result.warning);
  assert.equal((await generateCatalogReply({...base,catalog:all,text:'[Customer sent an image]',images:['https://images.example/customer-screen.jpg'],
   recentPhotoUrls:frames.map(p=>p.images[0]),fetcher:async()=>answer({styles:[]})})).catalog,undefined);
