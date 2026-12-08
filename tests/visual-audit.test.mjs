@@ -71,3 +71,13 @@ test('workspace polish is scoped and cannot change excluded pages',()=>{
  assert.doesNotMatch(settings,/#settings-notifications/);
  assert.match(settings,/usage\.plan\.id==='free'/);
 });
+
+
+test('sharpness cleanup removes the only decorative blur without changing app layout or typography scale',()=>{
+ const css=read('src/crisp-ui.css');
+ assert.match(css,/\.marketing-page \.marketing-header \{ background:#fff; backdrop-filter:none; -webkit-backdrop-filter:none; \}/);
+ assert.doesNotMatch(css,/backdrop-filter:blur\(/);
+ assert.match(css,/font-synthesis:none/);
+ assert.match(css,/\.app-unified-theme :where\(\.text-slate-400,\.text-slate-500\) \{ color:#475569; \}/);
+ assert.match(css,/html \{ font-size:17px;/);
+});
