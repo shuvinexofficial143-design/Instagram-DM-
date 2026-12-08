@@ -154,6 +154,7 @@ function fixture(automations = [ai], options = {}) {
     Deno: { env: { get: key => ({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service', INSTAGRAM_APP_SECRET: 'relay-secret', OPENAI_API_KEY: options.noAI ? '' : 'ai-key' })[key] }, serve: value => { handler = value; } },
     fetch: async (url, init = {}) => {
       const body = JSON.parse(init.body || '{}');
+      if (String(url).includes('lookaside.fbsbx.com')) return new Response(new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
       if (String(url).includes('api.openai.com')) {
         if(body.response_format?.type==='json_object'){options.onDetailScan?.();const vision=body.messages.some(m=>Array.isArray(m.content));if(vision)options.onVisionRequest?.(body);if(vision&&options.visionFails)return Response.json({error:{message:'Image unavailable'}},{status:400});return Response.json({choices:[{message:{content:vision?JSON.stringify(options.products?.length?{matches:(options.photoSelections||[{product_id:options.products[0].id,image_indexes:[0]}]).map((selection,input_index)=>({input_index,product_id:selection.product_id,image_index:selection.image_indexes[0],confidence:0.99,distinctive:true,ambiguous:false}))}:{description:'Silver watch with adjustable strap',uncertain:false}):'{}'}}]});}
         aiInputs.push(body.messages);
@@ -767,14 +768,14 @@ test('a manual pause and resume during generation invalidates the old AI answer 
 
 test('signed image-only DMs reach vision and Inbox and send only selected product photos',async()=>{
  const rule={...ai,actions:[{type:'ai_chatbot',ai_system_instruction:'Sell watches',catalog_id:'watches'}]};
- const f=fixture([rule],{catalogs:photoCatalog,products:photoProducts,photoSelections:[{product_id:'watch',image_indexes:[1]}],onVisionRequest:body=>assert.ok(Array.isArray(body.messages.at(-1).content))});
- const event=dm('photo-only','');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://images.example/customer.jpg'}}];
+ const f=fixture([rule],{catalogs:photoCatalog,products:photoProducts,photoSelections:[{product_id:'watch',image_indexes:[1]}],onVisionRequest:body=>{const image=body.messages.flatMap(m=>Array.isArray(m.content)?m.content:[]).find(p=>p.type==='image_url');assert.ok(image?.image_url?.url?.startsWith('data:image/jpeg;base64,'));}});
+ const event=dm('photo-only','');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer.jpg'}}];
  const result=await f.direct(event);assert.equal(result.status,200);
- assert.ok(f.writes.some(w=>w.collection==='inbox_messages'&&w.data.image_urls?.[0]==='https://images.example/customer.jpg'));
+ assert.ok(f.writes.some(w=>w.collection==='inbox_messages'&&w.data.image_urls?.[0]==='https://lookaside.fbsbx.com/customer.jpg'));
  const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,1);assert.equal(sent[0].body.message.attachment.payload.elements.length,1);assert.equal(sent[0].body.message.attachment.payload.elements[0].image_url,'https://images.example/back.jpg');
 });
 test('text-plus-image and changes payloads retain attachments; image echoes never trigger AI',()=>{
- const f=fixture();const event=dm('image-and-text','Is this available?');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://images.example/customer.jpg'}}];
+ const f=fixture();const event=dm('image-and-text','Is this available?');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer.jpg'}}];
  let rows=f.helpers.extractAutomationEvents(event);assert.equal(rows.length,1);assert.equal(rows[0].images.length,1);assert.equal(rows[0].text,'Is this available?');
  const value=event.entry[0].messaging[0];rows=f.helpers.extractAutomationEvents({entry:[{id:'business',changes:[{field:'messages',value}]}]});assert.equal(rows[0].images.length,1);
  value.message.is_echo=true;assert.equal(f.helpers.extractAutomationEvents(event).length,0);
@@ -918,9 +919,9 @@ test('confirmed recent catalog images are scoped to this customer and explicit r
 test('rapid separate image messages are coalesced and every pending image reaches one comparison',async()=>{
  const rule={...ai,actions:[{type:'ai_chatbot',catalog_id:'watches',ai_system_instruction:'Sell watches'}]};
  let seen=[];const f=fixture([rule],{catalogs:photoCatalog,products:photoProducts,onVisionRequest:body=>{seen=body.messages[1].content.filter(c=>c.image_url).map(c=>c.image_url.url);}});
- const event=dm('first-photo','');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://images.example/customer-a.jpg'}}];
- const second=structuredClone(event.entry[0].messaging[0]);second.message.mid='second-photo';second.message.attachments=[{type:'image',payload:{url:'https://images.example/customer-b.jpg'}}];event.entry[0].messaging.push(second);
- await f.post(event);assert.ok(seen.includes('https://images.example/customer-a.jpg'));assert.ok(seen.includes('https://images.example/customer-b.jpg'));
+ const event=dm('first-photo','');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer-a.jpg'}}];
+ const second=structuredClone(event.entry[0].messaging[0]);second.message.mid='second-photo';second.message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer-b.jpg'}}];event.entry[0].messaging.push(second);
+ await f.post(event);assert.equal(seen.length,2);assert.ok(seen.every(url=>url.startsWith('data:image/jpeg;base64,')));
  // The fixture supplies only one match, so the incomplete multi-image result safely asks for clarification once.
  const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.ok(messages[0].body.message.text);assert.equal(messages[0].body.message.attachment,undefined);
 });
