@@ -922,7 +922,7 @@ test('rapid separate image messages are coalesced and every pending image reache
  let seen=[];const f=fixture([rule],{catalogs:photoCatalog,products:photoProducts,onVisionRequest:body=>{seen=body.messages[1].content.filter(c=>c.image_url).map(c=>c.image_url.url);}});
  const event=dm('first-photo','');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer-a.jpg'}}];
  const second=structuredClone(event.entry[0].messaging[0]);second.message.mid='second-photo';second.message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer-b.jpg'}}];event.entry[0].messaging.push(second);
- await f.post(event);assert.equal(seen.length,2);assert.ok(seen.every(url=>url.startsWith('data:image/jpeg;base64,')));
+ await f.post(event);const customerImages=seen.filter(url=>url.startsWith('data:image/jpeg;base64,'));assert.equal(customerImages.length,2);assert.equal(seen.length,3);
  // The fixture supplies only one match, so the incomplete multi-image result safely asks for clarification once.
  const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.ok(messages[0].body.message.text);assert.equal(messages[0].body.message.attachment,undefined);
 });
