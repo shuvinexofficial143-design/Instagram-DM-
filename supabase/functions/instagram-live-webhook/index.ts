@@ -140,6 +140,8 @@ function extractDirectMessages(event: any) {
     messageId: string;
     text: string;
     timestamp: number;
+    images: string[];
+    batchImages?: string[];
   }> = [];
 
   for (const entry of Array.isArray(event?.entry) ? event.entry : []) {
