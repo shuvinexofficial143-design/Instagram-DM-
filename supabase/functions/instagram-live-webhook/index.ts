@@ -1,5 +1,6 @@
 import {registerDmTurn,observeDmTurn,waitForDmTurn,claimDmTurn,finishDmTurn,watchDmTurn,dropUnstoredDmInput,type DmTurn} from './dmTurns.ts';
 import {DM_AI_MODEL,chatModelParams,businessPrompt} from './openaiConfig.ts';
+import {prepareInstagramImageForVision} from './imageVision.ts';
 import {scanCustomerFacts,scanConfiguredCustomerFields,customerFactValues,canonicalCustomerField,type CustomerFacts} from './customerFacts.ts';
 import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
 import { memorySettings,memoryLogPreview } from './smartMemory.ts';
@@ -825,42 +826,15 @@ async function getVerifiedFollowStatus(senderId:string,token:string):Promise<boo
  }catch{return null;}
 }
 
-/** Normalize Meta's short-lived CDN image into in-memory image bytes before vision.
- * The original customer image URL stays in the inbox; base64 is never stored.
- * This is limited to Instagram's image CDN to prevent SSRF and large downloads.
- */
+/** Prepare a customer attachment as inline image bytes; never pass an expiring raw CDN URL to the model. */
 async function imageForVision(raw:string):Promise<string>{
- const source=String(raw||'');
- try{
-  let target=new URL(source);
-  if(target.protocol!=='https:'||target.hostname!=='lookaside.fbsbx.com')return raw;
-  const safeHost=(host:string)=>host==='lookaside.fbsbx.com'||host.endsWith('.fbcdn.net')||host.endsWith('.fbsbx.com')||host.endsWith('.cdninstagram.com');
-  const signal=AbortSignal.timeout(6500);
-  let response:Response|null=null,redirects=0;
-  for(;redirects<4;redirects++){
-   if(target.protocol!=='https:'||!safeHost(target.hostname.toLowerCase())||target.username||target.password||target.port&&target.port!=='443')break;
-   response=await fetch(target.href,{redirect:'manual',signal,headers:{Accept:'image/jpeg,image/png,image/webp'}});
-   if(response.status<300||response.status>=400)break;
-   const location=response.headers.get('location');
-   if(!location){response=null;break;}
-   target=new URL(location,target);
-  }
-  if(!response?.ok){console.warn('[DM_VISION_IMAGE_PREP_FAILED]',{reason:'http_or_redirect'});return raw;}
-  const mime=String(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
-  if(!['image/jpeg','image/png','image/webp'].includes(mime)){console.warn('[DM_VISION_IMAGE_PREP_FAILED]',{reason:'unsupported_mime'});return raw;}
-  // A base64 URL is capped by safeImageUrl at 2.8MB. Never store or log image bytes.
-  if(Number(response.headers.get('content-length')||0)>1800000)return raw;
-  const bytes=new Uint8Array(await response.arrayBuffer());
-  if(!bytes.length||bytes.length>1800000)return raw;
-  let binary='';
-  for(let pos=0;pos<bytes.length;pos+=8192)binary+=String.fromCharCode(...bytes.subarray(pos,pos+8192));
-  const data='data:'+mime+';base64,'+btoa(binary);
-  console.log('[DM_VISION_IMAGE_PREP_READY]',{mode:'inline_image',redirects,bytes:bytes.length});
-  return data;
- }catch(error:any){
-  console.warn('[DM_VISION_IMAGE_PREP_FAILED]',{reason:error?.name==='TimeoutError'?'timeout':'fetch_error'});
-  return raw;
+ const result=await prepareInstagramImageForVision(raw);
+ if(!result.dataUrl){
+  console.warn('[DM_VISION_IMAGE_PREP_FAILED]',{reason:result.reason});
+  throw Object.assign(new Error('Customer image could not be prepared for visual recognition.'),{invalidImage:true,reason:result.reason});
  }
+ console.log('[DM_VISION_IMAGE_PREP_READY]',{mode:'inline_image',redirects:result.redirects,bytes:result.bytes});
+ return result.dataUrl;
 }
 async function getSenderProfile(
   senderId: string,
