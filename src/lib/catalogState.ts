@@ -24,11 +24,3 @@ export function watchCatalogs(scope:string,subscribe:Subscribe,onData:(data:Cata
  const stopProducts=subscribe(scope,'catalog_products',rows=>receive('catalog_products',rows),error=>failed('catalog_products',error));
  return()=>{active=false;stopCatalogs?.();stopProducts?.();};
 }
-
-export const catalogDeliveryStyles=[
- {value:'cards',label:'Product cards',description:'Swipeable photos with names, prices and links.'},
- {value:'premium_cards',label:'Premium cards + sales message',description:'Clean Instagram swipeable product cards showing real prices, followed by a short selling message.'},
- {value:'photos_details',label:'Photos + details',description:'Photos together, then your saved product information.'},
- {value:'photos_ai',label:'Photos + AI message',description:'Photo groups, saved details and a natural AI introduction.'},
- {value:'photos_only',label:'Photos only',description:'Photo groups without a separate information message.'},
-] as const;
