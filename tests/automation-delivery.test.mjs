@@ -155,7 +155,7 @@ function fixture(automations = [ai], options = {}) {
     Deno: { env: { get: key => ({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service', INSTAGRAM_APP_SECRET: 'relay-secret', OPENAI_API_KEY: options.noAI ? '' : 'ai-key' })[key] }, serve: value => { handler = value; } },
     fetch: async (url, init = {}) => {
       const body = JSON.parse(init.body || '{}');
-      if (String(url).includes('lookaside.fbsbx.com')) return new Response(new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46]), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+      if (String(url).includes('lookaside.fbsbx.com')) { const bytes=String(url).includes('customer-b')?new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46,0x42]):new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x10,0x4a,0x46,0x49,0x46]); return new Response(bytes, { status: 200, headers: { 'content-type': 'image/jpeg' } }); }
       if (String(url).includes('api.openai.com')) {
         if(body.response_format?.type==='json_object'){options.onDetailScan?.();const vision=body.messages.some(m=>Array.isArray(m.content));if(vision)options.onVisionRequest?.(body);if(vision&&options.visionFails)return Response.json({error:{message:'Image unavailable'}},{status:400});return Response.json({choices:[{message:{content:vision?JSON.stringify(options.products?.length?{matches:(options.photoSelections||[{product_id:options.products[0].id,image_indexes:[0]}]).map((selection,input_index)=>({input_index,product_id:selection.product_id,image_index:selection.image_indexes[0],confidence:0.99,distinctive:true,ambiguous:false}))}:{description:'Silver watch with adjustable strap',uncertain:false}):'{}'}}]});}
         aiInputs.push(body.messages);
