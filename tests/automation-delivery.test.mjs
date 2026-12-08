@@ -922,6 +922,7 @@ test('rapid separate image messages are coalesced and every pending image reache
  let seenCalls=[];const f=fixture([rule],{catalogs:photoCatalog,products:photoProducts,onVisionRequest:body=>{seenCalls.push(body.messages[1].content.filter(c=>c.image_url).map(c=>c.image_url.url));}});
  const event=dm('first-photo','');event.entry[0].messaging[0].message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer-a.jpg'}}];
  const second=structuredClone(event.entry[0].messaging[0]);second.message.mid='second-photo';second.message.attachments=[{type:'image',payload:{url:'https://lookaside.fbsbx.com/customer-b.jpg'}}];event.entry[0].messaging.push(second);
+ const parsed=f.helpers.extractAutomationEvents(event);assert.equal(parsed.length,2);assert.ok(parsed.every(item=>item.batchImages?.length===2),'Webhook parser lost batched images: '+JSON.stringify(parsed.map(item=>({id:item.messageId,images:item.images,batch:item.batchImages}))));
  await f.post(event);const comparisons=seenCalls.map(urls=>urls.filter(url=>url.startsWith('data:image/jpeg;base64,')));assert.ok(comparisons.some(urls=>urls.length===2),'Customer images were not compared together: '+JSON.stringify(comparisons));
  // The fixture supplies only one match, so the incomplete multi-image result safely asks for clarification once.
  const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.ok(messages[0].body.message.text);assert.equal(messages[0].body.message.attachment,undefined);
