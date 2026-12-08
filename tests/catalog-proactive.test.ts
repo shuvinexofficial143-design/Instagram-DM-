@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {proactiveCatalogSelection,shouldOfferGalleryAfterStall,resolveCatalogReference,cleanCatalogDisplayName,catalogMessage,generateCatalogReply,type RuntimeCatalog} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
 
-const frame=(i:number)=>({id:'frame-'+i,name:'Style-'+String(i).padStart(2,'0')+'-Birthday-Frame.png',style_number:'Style '+i,price:'₹250',description:'Custom photo frame',url:'',images:['https://example.com/frame-'+i+'.jpg'],collection_name:'Photo Frame',customization:'Add customer photo'});
-const pearl={id:'pearl',name:'Love Pearl',style_number:'',price:'₹360',description:'Pendant',url:'',images:['https://example.com/pearl.jpg'],collection_name:'Love Pearl'};
+const frame=(i:number)=>({id:'frame-'+i,name:'Style-'+String(i).padStart(2,'0')+'-Birthday-Frame.png',style_number:'Style '+i,price:'₹250',description:'Custom photo frame',url:'',images:['https://example.com/frame-'+i+'.jpg'],catalog_name:'Photo Frame',customization:'Add customer photo'});
+const pearl={id:'pearl',name:'Love Pearl',style_number:'',price:'₹360',description:'Pendant',url:'',images:['https://example.com/pearl.jpg'],catalog_name:'Love Pearl'};
 const catalog:RuntimeCatalog={id:'all',name:'All products',products:[pearl,...[8,6,2,7,4,1,5,3].map(frame)],delivery_style:'cards'};
 
 test('proactive sales gallery prioritizes saved product group, orders styles and cleans filenames',()=>{
