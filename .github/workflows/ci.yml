@@ -63,6 +63,8 @@ jobs:
 
       - name: Billing and payment regressions
         run: bun run test:billing
+      - name: AI allowance expiry migration regression
+        run: bun run test:allowance-migration
 
       - name: Invoice PDF and typography regressions
         run: bun run test:invoices

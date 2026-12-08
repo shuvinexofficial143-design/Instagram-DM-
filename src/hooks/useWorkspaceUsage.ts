@@ -59,12 +59,19 @@ export const useWorkspaceUsage = () => {
 
   useEffect(() => {
     let cancelled = false;
+    let requestInFlight = false;
+    let activeController: AbortController | null = null;
     const load = async () => {
+      if (requestInFlight) return;
       const current = auth.currentUser;
       if (!current || !userId) {
         if(!cancelled){setRecord(null);setLoading(false);}
         return;
       }
+      requestInFlight = true;
+      const controller = new AbortController();
+      activeController = controller;
+      const timeoutId = window.setTimeout(() => controller.abort(), 15000);
       if(!cancelled){setLoading(true);setError(false);}
       try {
         const token = await current.getIdToken();
@@ -73,6 +80,7 @@ export const useWorkspaceUsage = () => {
           headers: token ? { Authorization: 'Bearer ' + token } : undefined,
           credentials: 'same-origin',
           cache: 'no-store',
+          signal: controller.signal,
         });
         const payload: ServerUsage = await response.json().catch(() => ({}));
         if (!response.ok || !payload?.ok) throw new Error('usage_unavailable');
@@ -89,6 +97,9 @@ export const useWorkspaceUsage = () => {
           setError(true);
         }
       } finally {
+        window.clearTimeout(timeoutId);
+        if (activeController === controller) activeController = null;
+        requestInFlight = false;
         if (!cancelled) setLoading(false);
       }
     };
@@ -107,6 +118,7 @@ export const useWorkspaceUsage = () => {
     window.addEventListener('autoreply:plan-updated', onPlanUpdated);
     return () => {
       cancelled = true;
+      activeController?.abort();
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
