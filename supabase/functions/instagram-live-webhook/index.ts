@@ -140,8 +140,6 @@ function extractDirectMessages(event: any) {
     messageId: string;
     text: string;
     timestamp: number;
-    images: string[];
-    batchImages?: string[];
   }> = [];
 
   for (const entry of Array.isArray(event?.entry) ? event.entry : []) {
@@ -179,26 +177,12 @@ function extractDirectMessages(event: any) {
   }
 
   const seen = new Set<string>();
-  const uniqueItems = items.filter((item) => {
+  return items.filter((item) => {
     const key = item.messageId || `${item.senderId}:${item.timestamp}:${item.text}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
-  // Meta may batch several customer messages in one webhook. Keep their image
-  // URLs together before async Inbox writes race each other; the latest coalesced
-  // AI turn can then compare every image from this sender in one vision request.
-  const imagesByConversation = new Map<string, string[]>();
-  for (const item of uniqueItems) {
-    const key = `${item.entryId}:${item.senderId}:${item.recipientId}`;
-    const images = imagesByConversation.get(key) || [];
-    images.push(...(item.images || []));
-    imagesByConversation.set(key, [...new Set(images)]);
-  }
-  return uniqueItems.map((item) => ({
-    ...item,
-    batchImages: imagesByConversation.get(`${item.entryId}:${item.senderId}:${item.recipientId}`) || item.images || [],
-  }));
 }
 
 async function loadTypingRuntimeContext(
