@@ -81,3 +81,18 @@ test('sharpness cleanup removes the only decorative blur without changing app la
  assert.match(css,/\.app-unified-theme :where\(\.text-slate-400,\.text-slate-500\) \{ color:#475569; \}/);
  assert.match(css,/html \{ font-size:17px;/);
 });
+
+
+test('admin control center uses grouped navigation, live overview records and paginated user rows',()=>{
+ const admin=read('src/components/Admin/AdminPage.tsx');
+ const css=read('src/components/Admin/admin-panel.css');
+ for(const label of ['Overview','Customers & automation','Billing','Platform','Recent billing orders','Recent admin activity']) assert.ok(admin.includes(label),'missing admin section '+label);
+ assert.match(admin,/platformData\?\.billingOrders/);
+ assert.match(admin,/platformData\?\.auditLogs/);
+ assert.match(admin,/visibleUsers\.map\(\(item\) =>/);
+ assert.match(admin,/totalUserPages=Math\.max\(1,Math\.ceil\(filteredAndSortedUsers\.length\/usersPageSize\)\)/);
+ assert.match(admin,/historyRows\.map\(\(log:any\)/);
+ assert.match(css,/\.admin-layout \{ display:grid/);
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.doesNotMatch(admin,/Secrets Exposed/);
+});
