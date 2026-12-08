@@ -38,3 +38,7 @@
 .admin-users-pagination { display:flex; align-items:center; gap:8px; margin-left:auto; color:#475569; font-size:12px; font-weight:650; }
 .admin-users-pagination button { padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#334155; font-weight:700; }
 .admin-users-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+
+/* Keep dense admin metadata readable without changing the rest of the product scale. */
+.admin-page [class~="text-[10px]"] { font-size:13px !important; line-height:1.4; }
+.admin-page [class~="text-[11px]"] { font-size:14px !important; line-height:1.45; }
