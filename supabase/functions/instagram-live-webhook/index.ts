@@ -8,6 +8,7 @@ import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryP
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
+import {extractInstagramButtons,instagramButtonMessage,promptAllowsInteractiveButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1278,7 +1279,8 @@ async function sendInstagramText(
   igUserId: string,
   recipientId: string,
   accessToken: string,
-  text: string
+  text: string,
+  buttons: InstagramInteractiveButton[] = []
 ) {
   const response = await fetch(
     `https://graph.instagram.com/${GRAPH_VERSION}/${encodeURIComponent(
@@ -1292,7 +1294,7 @@ async function sendInstagramText(
       },
       body: JSON.stringify({
         recipient: { id: recipientId },
-        message: { text: text.slice(0, 1000) },
+        message: instagramButtonMessage(text, buttons) || { text: text.slice(0, 1000) },
       }),
       // Never retry a Send API call: a timeout can follow a successful delivery.
       signal: AbortSignal.timeout(10000),
@@ -1408,7 +1410,9 @@ function extractAutomationEvents(event: any): any[] {
     const sharedMediaRefs = [...new Set([...shared.references,...additional.references])].slice(0,8);
     const sharedMediaUnknown = (shared.hasSharedMedia||additional.hasSharedMedia)&&!sharedMediaRefs.length;
     const adSource = normalizeInstagramAdSource(value.referral || message.referral);
-    const text = asText(message.text || value.text, 6000) || (images.length ? "[Customer sent an image]" :
+    const postback = value.postback || message.postback || {};
+    const postbackText = postback.title ? `${asText(postback.title,120)}${postback.payload && postback.payload !== postback.title ? ` (${asText(postback.payload,500)})` : ''}` : asText(postback.payload,6000);
+    const text = asText(message.text || value.text, 6000) || postbackText || (images.length ? "[Customer sent an image]" :
       (shared.hasSharedMedia||additional.hasSharedMedia ? "[Customer shared an Instagram Reel/Post]" :
       (Array.isArray(message.attachments)&&message.attachments.some((a:any)=>a?.type==="image") ? "[Customer image unavailable. Ask for a new clear photo or product name.]" : "")));
     const senderId = String(value.sender?.id || value.from?.id || "");
@@ -1425,7 +1429,7 @@ function extractAutomationEvents(event: any): any[] {
   for (const entry of Array.isArray(event?.entry) ? event.entry : []) {
     for (const value of Array.isArray(entry.messaging) ? entry.messaging : []) addMessage(entry, value);
     for (const change of Array.isArray(entry.changes) ? entry.changes : []) {
-      if (change.field === "messages") addMessage(entry, change.value || {});
+      if (change.field === "messages" || change.field === "messaging_postbacks") addMessage(entry, change.value || {});
       if (!["comments", "comment", "live_comments"].includes(change.field)) continue;
       const value = change.value || {};
       const senderId = String(value.from?.id || value.sender?.id || "");
@@ -2061,7 +2065,13 @@ Deno.serve(async (req: Request) => {
     const scannedCustomerFacts=await customerScan;
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
     const baseSystemPrompt = businessPrompt(aiAction?.ai_system_instruction);
-    const systemPrompt = `${baseSystemPrompt}
+    const buttonPermission = promptAllowsInteractiveButtons(baseSystemPrompt);
+    const buttonInstructions = buttonPermission ? `
+
+Interactive Instagram buttons are enabled by the business instructions. When buttons would make the next step easier, create up to three concise options. Append one machine-readable block after your customer-facing reply, exactly in this format:
+[[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}] }[[/IG_BUTTONS]]
+Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If buttons are not useful for this reply, do not append the block.` : '';
+    const systemPrompt = `${baseSystemPrompt}${buttonInstructions}
 
 Instagram DM style rules:
 - Follow the business instructions above first.
@@ -2084,6 +2094,7 @@ Instagram DM style rules:
     let sendCatalog=false;
     let catalogWarning="";
     let responseText = "";
+    let responseButtons: InstagramInteractiveButton[] = [];
     let humanHandoff:{reason:string;summary:string}|null=null;
     let aiError = "";
     let aiMs = 0;
@@ -2168,7 +2179,11 @@ Instagram DM style rules:
           }
         );
         }finally{turnWatch?.stop();}
-        if(typeof generated === "string") responseText=generated;else humanHandoff=generated.handoff;
+        if(typeof generated === "string") {
+          const parsedReply = extractInstagramButtons(generated, buttonPermission);
+          responseText = parsedReply.text;
+          responseButtons = parsedReply.buttons;
+        } else humanHandoff=generated.handoff;
       } catch (err) {
         aiError = err instanceof Error ? err.message : String(err);
         console.error("[LIVE_DM_OPENAI_FAILED]", aiError);
@@ -2282,7 +2297,8 @@ Instagram DM style rules:
         igUserId,
         item.senderId,
         accessToken,
-        responseText
+        responseText,
+        responseButtons
       );
 
       const sendMs = Math.round(performance.now() - sendStart);
@@ -2315,6 +2331,13 @@ Instagram DM style rules:
         saveHistory(admin, workspaceId, item.senderId, nextHistory),
         multipartCatalog?Promise.resolve():persistOutboundMessage(admin,workspaceId,item,senderProfile,automation,responseText,instagramMessageId,sendCatalog?selectedCatalog:undefined),
       ]);
+      if(aiAction?.followup_enabled===true&&!aiError){
+        const delayMinutes=Math.min(720,Math.max(5,Number(aiAction.followup_delay_minutes)||120));
+        runInBackground(admin.rpc('autoreply_schedule_dm_followup',{
+          p_workspace_id:workspaceId,p_automation_id:String(automation.id),p_sender_id:item.senderId,
+          p_last_inbound_at:new Date(Number(item.timestamp)||Date.now()).toISOString(),p_delay_minutes:delayMinutes,
+        }));
+      }
       runInBackground(admin.rpc("autoreply_dispatch_memory_worker"));
       runInBackground(
         (async () => {

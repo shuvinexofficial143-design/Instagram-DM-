@@ -89,6 +89,8 @@ export interface ActionItem {
   tag_name?: string;
   ai_system_instruction?: string;
   ai_model?: 'gpt-5.6-luna' | string;
+  followup_enabled?: boolean;
+  followup_delay_minutes?: number;
 }
 
 export interface Automation {

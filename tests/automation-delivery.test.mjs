@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { transform } from 'esbuild';
 import { createHmac } from 'node:crypto';
 
-const source = (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/instagramProfiles.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/instagramApiError.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/index.ts', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
+const source = (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/interactiveButtons.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/instagramProfiles.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/instagramApiError.ts', import.meta.url), 'utf8')).replace(/^export /gm, '') + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/index.ts', import.meta.url), 'utf8')).replace(/^import .*;\n/gm, '');
 const imageVisionSource = (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/imageVision.ts', import.meta.url), 'utf8')).replace(/^export /gm, '');
 const compiled = await transform(imageVisionSource + '\n' + (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/dmTurns.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/openaiConfig.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/customerFacts.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/smartMemory.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/adAttribution.js',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/salesPresentation.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/catalogRuntime.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+source + '\nglobalThis.helpers = { getSenderProfile, extractAutomationEvents, extractOutgoingMessages, conversationHistory, matchAutomation, executeStaticActions, createTypingSession, persistInboundMessage, loadSendableCatalog, sendInstagramCatalog };', { loader: 'ts', format: 'esm' });
 const ai = { id: 'ai-rule', name: 'AI', status: 'active', trigger_type: 'dm_ai_conversation', trigger_config: {},
@@ -964,4 +964,11 @@ test('unmapped shared Reel does not borrow an old Ad ID or send an unrelated pro
  assert.equal(f.apiCalls.some(c=>c.body.message?.attachment),false);
  const text=f.apiCalls.find(c=>c.body.message)?.body.message.text;
  assert.match(text,/catalog|Catalog|Style Number/);
+});
+
+
+test('an Instagram button postback becomes a customer DM turn with the selected option and payload',()=>{
+  const {helpers}=fixture();const {extractAutomationEvents}=helpers;
+  const items=extractAutomationEvents({entry:[{id:'business',messaging:[{sender:{id:'123456789'},recipient:{id:'business'},timestamp:1765300000000,postback:{title:'Pricing',payload:'show_pricing'}}]}]});
+  assert.equal(items.length,1);assert.equal(items[0].triggerType,'dm');assert.match(items[0].text,/Pricing/);assert.match(items[0].text,/show_pricing/);
 });
