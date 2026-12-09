@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {generateCatalogReply,resolveCatalogReference,catalogStyleKey,catalogContext,catalogDeliveryParts,catalogProductMetadata,expandCatalogProduct,recognizeCatalogImages,recognizePrintedCatalogStyles,type RuntimeCatalog} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
+import {generateCatalogReply,resolveCatalogReference,catalogStyleKey,catalogContext,catalogDeliveryParts,catalogProductMetadata,recognizeCatalogImages,recognizePrintedCatalogStyles,type RuntimeCatalog} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
 import {normalizeInstagramAdSource,matchInstagramAdProduct,mediaReferenceKey,extractInstagramSharedMedia,matchSharedInstagramMedia} from '../supabase/functions/instagram-live-webhook/adAttribution';
 const frame=(id:string,style_number:string)=>({id,name:id+' frame',style_number,price:'₹250',description:'Custom photo frame',url:'',images:['https://images.example/'+id+'.jpg','https://images.example/'+id+'-side.jpg'],cod:'Available',delivery_time:'5–7 days',customization:'Customer photo',availability:'White only',post_refs:[{post_id:'post-a',position:7}]});
 const catalog:RuntimeCatalog={id:'frames',name:'Frames',delivery_style:'photos_details',products:[frame('heart','07'),{...frame('round','08'),post_refs:[{post_id:'post-b',position:7}]}]};
@@ -137,35 +137,14 @@ test('an ambiguous ad mapping is never presented as a unique product attribution
  }});
 });
 
-test('a parent product expands into variant SKUs without changing legacy items',()=>{
- const source={...frame('family','20'),id:'family',name:'Photo Frame',price:'₹249',required_customer_fields:['Custom name'],
-  customer_photo_min:15,customer_photo_max:20,sales_notes:'Great for gifts',variants:[
-  {id:'heart',name:'Heart Design',style_number:'FR-01',price:'₹299',color:'Red',size:'6x8',images:['https://images.example/heart.jpg'],required_customer_fields:['Gift message'],customer_photo_min:18,ad_refs:['12000000001']},
-  {id:'round',name:'Round Design',style_number:'FR-02',price:'₹349',images:['https://images.example/round.jpg'],reel_refs:['https://www.instagram.com/reel/round1/']}
+test('legacy nested variant payloads are ignored until the database migration flattens them',()=>{
+ const source={...frame('family','20'),id:'family',name:'Photo Frame',price:'₹249',variants:[
+  {id:'heart',name:'Heart Design',style_number:'FR-01',price:'₹299',images:['https://images.example/heart.jpg']},
+  {id:'round',name:'Round Design',style_number:'FR-02',price:'₹349',images:['https://images.example/round.jpg']}
  ]};
- const normalized={...source,...catalogProductMetadata(source)};
- const expanded=expandCatalogProduct(normalized);
- assert.deepEqual(expanded.map(p=>p.id),['family','family--heart','family--round']);
- assert.equal(expanded[1].price,'₹299');
- assert.equal(expanded[2].price,'₹349');
- assert.equal(expanded[1].images[0],'https://images.example/heart.jpg');
- assert.equal(expanded[1].customer_photo_min,18);
- assert.equal(expanded[2].customer_photo_min,15);
- assert.deepEqual(expanded[1].required_customer_fields,['Custom name','Gift message']);
- assert.equal(matchInstagramAdProduct(expanded,{ad_id:'12000000001'}).product?.id,'family--heart');
- assert.equal(matchInstagramAdProduct(expanded,{media_id:'round1'}).product?.id,'family--round');
- assert.equal(resolveCatalogReference({id:'master',name:'Master',products:expanded},'Style FR-02').products[0].id,'family--round');
- assert.equal(expandCatalogProduct({...frame('old','01'),name:'Legacy product'})[0].id,'old');
-});
-test('variant normalization ignores duplicate identifiers and unsafe photos or references',()=>{
- const normalized=catalogProductMetadata({variants:[
-  {id:'x',name:'Heart',price:'₹250',images:['javascript:bad','https://images.example/ok.jpg'],ad_refs:['unsafe!!','12000001111']},
-  {id:'x',name:'duplicate'},
-  {id:'bad!',name:'invalid'}
- ]});
- assert.equal(normalized.variants?.length,1);
- assert.deepEqual(normalized.variants?.[0].images,['https://images.example/ok.jpg']);
- assert.deepEqual(normalized.variants?.[0].ad_refs,['12000001111']);
+ const normalized=catalogProductMetadata(source);
+ assert.equal(Object.prototype.hasOwnProperty.call(normalized,'variants'),false);
+ assert.equal(resolveCatalogReference({...catalog,products:[frame('heart','FR-01'),frame('round','FR-02')]},'Style FR-02').products[0].id,'round');
 });
 
 test('Instagram Reel and Post shares are extracted without accepting video CDN URLs',()=>{
@@ -307,37 +286,28 @@ test('Style 08 and Style 03 printed on real product screenshots select only the 
  assert.equal(catalogStyleKey('FR-08'),catalogStyleKey('FR 8'));
 });
 
-test('if screenshot vision remains unavailable the bot sends a real labeled style gallery, not a guessed match',async()=>{
- const frames=Array.from({length:8},(_,i)=>({...frame('frame'+(i+1),'Style '+(i+1)),collection_name:'Photo Frame'}));
- const fr={...frame('fr04','FR-04'),collection_name:'All products'};
+test('if screenshot vision remains unavailable the bot asks for a clearer photo instead of guessing a product',async()=>{
+ const frames=Array.from({length:8},(_,i)=>({...frame('frame'+(i+1),'Style '+(i+1)),catalog_name:'Photo Frame'}));
+ const fr={...frame('fr04','FR-04'),catalog_name:'All products'};
  const all={...catalog,id:'workspace_active_catalogs',products:[...frames,fr],delivery_style:'premium_cards' as const};
  const result=await generateCatalogReply({...base,catalog:all,text:'[Customer sent an image]',images:['https://images.example/customer-screen.jpg'],
   fetcher:async()=>answer({styles:[]})});
- assert.equal(result.catalog?.products.length,8);
- assert.equal(result.catalog?.elements?.length,8);
- assert.deepEqual(result.catalog?.products.map(p=>p.id),frames.map(p=>p.id));
- const parts=catalogDeliveryParts(result.catalog!);
- assert.equal(parts[0].kind,'cards');
- assert.equal(parts[0].message.attachment.payload.elements.length,8);
- assert.ok(parts.slice(1).some(p=>p.kind==='text'));
+ assert.equal(result.catalog,undefined);
+ assert.match(result.text||'',/clearer photo|साफ़ फोटो/i);
+ assert.ok(result.warning);
  assert.equal((await generateCatalogReply({...base,catalog:all,text:'[Customer sent an image]',images:['https://images.example/customer-screen.jpg'],
   recentPhotoUrls:frames.map(p=>p.images[0]),fetcher:async()=>answer({styles:[]})})).catalog,undefined);
 });
 
-
-test('selecting 8 after an eight-card FR gallery sends exactly the real FR-08 image without AI',async()=>{
- const parent={...frame('parent',''),name:'Personalized Photo Frame',style_number:'',images:[],
-  variants:Array.from({length:8},(_,i)=>({id:'v'+(i+1),name:'Design '+(i+1),
-    style_number:'FR-'+String(i+1).padStart(2,'0'),
-    images:['https://images.example/fr-'+(i+1)+'.jpg'],price:''}))};
- const expanded=expandCatalogProduct(parent);
- const all:RuntimeCatalog={id:'all',name:'All products',delivery_style:'premium_cards',products:expanded};
- const photos=expanded.filter(p=>p.images.length).map(p=>p.images[0]);
+test('selecting 8 from an eight-product gallery sends the matching standalone product photo',async()=>{
+ const products=Array.from({length:8},(_,i)=>({...frame('v'+(i+1),'FR-'+String(i+1).padStart(2,'0')),images:['https://images.example/fr-'+(i+1)+'.jpg']}));
+ const all:RuntimeCatalog={id:'all',name:'All products',delivery_style:'premium_cards',products};
+ const photos=products.map(p=>p.images[0]);
  const result=await generateCatalogReply({...base,catalog:all,text:'8',recentPhotoUrls:photos,
   systemPrompt:'Sell photo frames; handoff to staff is available for customer support only.',
   history:[{role:'user',content:'photo Frame'},{role:'assistant',content:'[Product cards: All products]'},
    {role:'assistant',content:'✨ अपना पसंदीदा डिज़ाइन चुनिए!'}],
-  fetcher:async()=>{throw Error('Selecting a saved style must not invoke another model')}});
+  fetcher:async()=>{throw Error('Selecting a saved product must not invoke another model')}});
  assert.equal(result.catalog?.products.length,1);
  assert.equal(result.catalog?.products[0].style_number,'FR-08');
  assert.equal(result.catalog?.elements?.length,1);

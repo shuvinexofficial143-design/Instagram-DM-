@@ -1,7 +1,7 @@
 import {mergeCatalogProducts} from '../src/lib/catalogDrafts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {buildCatalogPage,selectProductPhotos,rankCatalogProducts,catalogContext,safeImageUrl,extractImageAttachments,generateCatalogReply,loadCatalog} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
+import {buildCatalogPage,selectProductPhotos,rankCatalogProducts,catalogContext,safeImageUrl,extractImageAttachments,generateCatalogReply,loadCatalog,catalogProductMetadata} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
 const product=(id='red',images=['https://images.example/red-front.jpg','https://images.example/red-back.jpg'])=>({id,name:id==='red'?'Red heart frame':id,price:'₹499',description:'Red heart photo frame',url:'https://shop.example/'+id,images});
 const catalog={id:'gifts',name:'Gifts',products:[product(),{...product('blue',['https://images.example/blue.jpg']),name:'Blue watch',description:'Blue wrist watch',price:'₹799'}]};
 const answer=(message:any)=>Response.json({choices:[{message}]});
@@ -60,4 +60,10 @@ test('Realtime catalog updates keep unsaved product edits while refreshing other
  const result=mergeCatalogProducts(server,local,new Map([['red',2]]));assert.equal(result[0].price,'₹599');assert.equal(result[1].price,'₹899');assert.equal(result[2].id,'new');
  const afterSave=mergeCatalogProducts(server,local,new Map());assert.equal(afterSave[0].price,'₹499');
  assert.deepEqual(mergeCatalogProducts([],local,new Map([['red',1]])),[]);
+});
+
+test('catalog runtime ignores nested legacy variants and treats every saved row as one product',()=>{
+ const metadata=catalogProductMetadata({style_number:'FR-01',variants:[{id:'old-child',name:'Legacy child'}]});
+ assert.equal(metadata.style_number,'FR-01');
+ assert.equal(Object.prototype.hasOwnProperty.call(metadata,'variants'),false);
 });
