@@ -48,7 +48,6 @@ export async function processDmFollowupBatch(admin:any,transport:typeof fetch=fe
    const body:any=await result.json().catch(()=>null);
    if(result.ok&&body?.message_id){
     await finish('sent',String(body.message_id),text,'');
-    await rpc(admin,'autoreply_mark_outbound_message',{p_user_id:job.workspace_id,p_message_id:String(body.message_id)});
     await rpc(admin,'autoreply_finish_delivery_quota',{p_workspace_id:job.workspace_id,p_delivery_key:deliveryKey,p_sent:true});
     await rpc(admin,'autoreply_dispatch_memory_worker');sent++;
    }else if(result.status>=400&&result.status<500){
