@@ -29,3 +29,9 @@ test('follow-up worker does not blindly retry ambiguous Instagram sends',()=>{
  assert.match(migration,/Worker lease expired; delivery was not retried to prevent duplicates/);
  assert.match(migration,/unique\(workspace_id,automation_id,sender_id\)/);
 });
+
+test('follow-up worker persists its confirmed Inbox row without relying on an untracked outbound RPC',()=>{
+ assert.match(migration,/insert into public\.autoreply_documents\(user_id,collection,id,data\)/);
+ assert.match(worker,/autoreply_finish_delivery_quota/);
+ assert.doesNotMatch(worker,/autoreply_mark_outbound_message/);
+});
