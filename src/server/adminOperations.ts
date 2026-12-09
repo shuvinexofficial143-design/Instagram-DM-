@@ -36,6 +36,8 @@ export function validateAdminAutomation(value:any){
  for(const action of value.actions){
   if(!['send_dm','reply_comment','add_delay','add_tag','ai_chatbot','auto_like_comment'].includes(action.type))throw new AdminOperationError('Unsupported automation action.');
   if(action.type==='ai_chatbot'&&(typeof action.ai_system_instruction!=='string'||!action.ai_system_instruction.trim()||action.ai_system_instruction.length>MAX_BUSINESS_PROMPT_CHARS))throw new AdminOperationError('Enter AI instructions of up to 60,000 characters.');
+  if(action.type==='ai_chatbot'&&action.followup_enabled===true&&(!Number.isInteger(action.followup_delay_minutes)||action.followup_delay_minutes<5||action.followup_delay_minutes>720))throw new AdminOperationError('Choose a follow-up delay between 5 minutes and 12 hours.');
+  if(action.type==='ai_chatbot'&&action.followup_enabled!==undefined&&typeof action.followup_enabled!=='boolean')throw new AdminOperationError('Invalid AI follow-up setting.');
   if(['message_text','comment_reply_text'].some(k=>action[k]!==undefined&&(typeof action[k]!=='string'||action[k].length>1000)))throw new AdminOperationError('Replies must be 1,000 characters or fewer.');
   if(action.type==='add_delay'&&(!Number.isFinite(action.delay_seconds)||action.delay_seconds<0||action.delay_seconds>20))throw new AdminOperationError('Delay must be between 0 and 20 seconds.');
   if(action.type==='send_dm'&&!String(action.message_text||'').trim()&&!action.catalog_id)throw new AdminOperationError('Enter a reply message or choose a catalog.');
