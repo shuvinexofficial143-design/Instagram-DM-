@@ -10,7 +10,7 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
 
 export function customerRequestsInstagramButtons(message: unknown): boolean {
   const value = String(message || '');
-  return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,35}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\s+(?:ke|ki|mein|roop)\b|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
+  return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,45}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\b[\s\S]{0,35}\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?|chahiye|do)\b|\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?)\b[\s\S]{0,35}\bbuttons?\b|\bbuttons?\b[\s\S]{0,35}\b(?:bana|bhej|dikha|chahiye|do)\b|\bbutton\s+(?:ke|ki|mein|roop)\b|मुझे?\s*बटन|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
 }
 
 function validTitle(value: unknown): string {
@@ -60,8 +60,11 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
   const kept: string[] = [];
   for (const line of raw.split(/\r?\n/)) {
     const item = line.trim().match(/^\[([^\]\r\n]{1,80})\]$/u);
-    if (item && candidates.length < 3) candidates.push(item[1].trim());
-    else kept.push(line);
+    if (item) {
+      if (candidates.length < 3) candidates.push(item[1].trim());
+      // Instagram supports at most three buttons. Drop any extra bracket-only
+      // labels instead of leaking fake, non-clickable button text to the customer.
+    } else kept.push(line);
   }
   const buttons = candidates.map((title, index) => ({ type: 'postback' as const, title: validTitle(title), payload: buttonPayload(validTitle(title), index) })).filter(button => button.title);
   return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), buttons };
