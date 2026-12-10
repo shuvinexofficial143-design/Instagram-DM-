@@ -1,5 +1,5 @@
 import {registerDmTurn,observeDmTurn,waitForDmTurn,claimDmTurn,finishDmTurn,watchDmTurn,dropUnstoredDmInput,type DmTurn} from './dmTurns.ts';
-import {DM_AI_MODEL,chatModelParams,businessPrompt} from './openaiConfig.ts';
+import {DM_AI_MODEL,chatModelParams,businessPrompt,customerAwareBusinessPrompt} from './openaiConfig.ts';
 import {prepareInstagramImageForVision} from './imageVision.ts';
 import {scanCustomerFacts,scanConfiguredCustomerFields,customerFactValues,canonicalCustomerField,type CustomerFacts} from './customerFacts.ts';
 import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
@@ -2064,7 +2064,7 @@ Deno.serve(async (req: Request) => {
 
     const scannedCustomerFacts=await customerScan;
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
-    const baseSystemPrompt = businessPrompt(aiAction?.ai_system_instruction);
+    const baseSystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, profile?.username || item.senderUsername || '');
     const buttonRequested = customerRequestsInstagramButtons(item.text);
     const buttonPermission = !promptDisablesInteractiveButtons(baseSystemPrompt) || buttonRequested;
     const buttonInstructions = buttonPermission ? `
