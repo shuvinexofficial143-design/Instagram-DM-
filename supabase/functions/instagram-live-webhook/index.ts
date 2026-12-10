@@ -1,5 +1,5 @@
 import {registerDmTurn,observeDmTurn,waitForDmTurn,claimDmTurn,finishDmTurn,watchDmTurn,dropUnstoredDmInput,type DmTurn} from './dmTurns.ts';
-import {DM_AI_MODEL,chatModelParams,businessPrompt,customerAwareBusinessPrompt} from './openaiConfig.ts';
+import {DM_AI_MODEL,chatModelParams,customerAwareBusinessPrompt} from './openaiConfig.ts';
 import {prepareInstagramImageForVision} from './imageVision.ts';
 import {scanCustomerFacts,scanConfiguredCustomerFields,customerFactValues,canonicalCustomerField,type CustomerFacts} from './customerFacts.ts';
 import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
