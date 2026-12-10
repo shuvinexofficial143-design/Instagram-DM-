@@ -163,6 +163,10 @@ function localAnalyze(prompt: string): Analysis {
     '# WHEN INFORMATION IS MISSING',
     '- Ask one concise clarifying question instead of guessing.',
     '- Hand off to a human when the request needs information you do not have.',
+    '',
+    '# COMPLETE ORIGINAL INSTRUCTIONS (PRESERVED VERBATIM)',
+    'The source prompt below is authoritative. No original rule or business fact may be discarded.',
+    prompt,
   ].join('\n');
 
   return {
@@ -199,7 +203,7 @@ function localAnalyze(prompt: string): Analysis {
   };
 }
 
-function normalizeAnalysis(value: any, fallback: Analysis): Analysis {
+function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string): Analysis {
   const obj = value && typeof value === 'object' ? value : {};
   return {
     role_identity: {
@@ -252,9 +256,11 @@ function normalizeAnalysis(value: any, fallback: Analysis): Analysis {
     customer_data_fields: Array.isArray(obj?.customer_data_fields)
       ? obj.customer_data_fields.map(String).slice(0, 12)
       : fallback.customer_data_fields,
-    enhanced_structured_prompt: String(
-      obj?.enhanced_structured_prompt || fallback.enhanced_structured_prompt
-    ),
+    enhanced_structured_prompt: (() => {
+      const generated = String(obj?.enhanced_structured_prompt || fallback.enhanced_structured_prompt);
+      if (generated.includes(sourcePrompt)) return generated;
+      return generated + '\\n\\n# COMPLETE ORIGINAL INSTRUCTIONS (PRESERVED VERBATIM)\\n' + sourcePrompt;
+    })(),
   };
 }
 
@@ -322,7 +328,7 @@ ${prompt}`,
     if (!raw) return null;
 
     const parsed = JSON.parse(raw);
-    return normalizeAnalysis(parsed, fallback);
+    return normalizeAnalysis(parsed, fallback, prompt);
   } catch (err) {
     console.warn('[OPENAI_PROMPT_ANALYZER_FALLBACK]', err);
     return null;
@@ -352,8 +358,8 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ ok: false, error: 'Prompt is required.' });
   }
 
-  if (prompt.length > 30000) {
-    return res.status(413).json({ ok: false, error: 'Prompt is too long.' });
+  if (prompt.length > 120000 || new TextEncoder().encode(prompt).length > 180000) {
+    return res.status(413).json({ ok: false, error: 'Prompt exceeds 120,000 characters or 180,000 UTF-8 bytes.' });
   }
 
   const fallback = localAnalyze(prompt);
