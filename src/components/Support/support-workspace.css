@@ -25,7 +25,7 @@
   align-items: center;
   gap: 6px;
   min-height: 28px;
-  font-size: 12px;
+  font-size:15px;
   color: #64748b;
   margin: 0 0 16px;
 }
@@ -38,14 +38,14 @@
   align-items: center;
   gap: 7px;
   color: #6366b4;
-  font-size: 11px;
+  font-size:14px;
   letter-spacing: 0.12em;
   font-weight: 700;
   margin: 0 0 9px;
   line-height: 1.4;
 }
 .support-page.support-workspace-layout .support-hero h1 {
-  font-size: clamp(26px, 3vw, 34px);
+  font-size:clamp(28px, 3vw, 36px);
   line-height: 1.2;
   letter-spacing: -0.035em;
   font-weight: 720;
@@ -54,7 +54,7 @@
   overflow-wrap: anywhere;
 }
 .support-page.support-workspace-layout .support-description {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.65;
   max-width: 760px;
   color: #64748b;
@@ -77,7 +77,7 @@
   border-radius: 9px;
   background: white;
   color: #5d6680;
-  font-size: 12px;
+  font-size:15px;
   font-weight: 600;
   text-decoration: none;
   box-shadow: none;
@@ -122,13 +122,13 @@
   margin-bottom: 19px;
 }
 .support-page.support-workspace-layout .support-faq-toolbar-heading h2 {
-  font-size: 17px;
+  font-size:19px;
   margin: 0;
   color: #29334a;
 }
 .support-page.support-workspace-layout .support-faq-toolbar-heading p {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size:15px;
   color: #64748b;
   line-height: 1.6;
 }
@@ -148,7 +148,7 @@
 }
 .support-search-label {
   display: block;
-  font-size: 12px;
+  font-size:15px;
   font-weight: 600;
   color: #5f6b83;
   margin-bottom: 7px;
@@ -176,7 +176,7 @@
   border: 0;
   background: transparent;
   outline: none;
-  font-size: 14px;
+  font-size:17px;
   color: #334155;
   padding: 8px 0;
 }
@@ -198,7 +198,7 @@
   border: 1px solid #e8ecf3;
   min-height: 32px;
   padding: 5px 10px;
-  font-size: 11px;
+  font-size:14px;
   font-weight: 600;
   color: #6b758c;
   background: #fafbfd;
@@ -226,7 +226,7 @@
   flex-wrap: wrap;
 }
 .support-page.support-workspace-layout .support-faq-count {
-  font-size: 12px;
+  font-size:15px;
   color: #7a859a;
   margin: 0;
 }
@@ -237,7 +237,7 @@
   border: 0;
   background: none;
   color: #6d65c6;
-  font-size: 12px;
+  font-size:15px;
   font-weight: 600;
   padding: 3px 0;
   min-height: 30px;
@@ -266,7 +266,7 @@
   gap: 16px;
   padding: 17px 18px;
   min-height: 88px;
-  font-size: 14px;
+  font-size:17px;
   font-weight: 600;
   color: #34405a;
   line-height: 1.5;
@@ -274,7 +274,7 @@
   list-style: none;
 }
 .support-page.support-workspace-layout .support-faq-item summary small {
-  font-size: 10px;
+  font-size:13px;
   line-height: 1.4;
   margin-bottom: 5px;
   color: #8883b0;
@@ -286,7 +286,7 @@
   height: 25px;
   border-radius: 7px;
   background: #f6f7fc;
-  font-size: 18px;
+  font-size:20px;
   line-height: 1;
   color: #9a9eb4;
   flex-shrink: 0;
@@ -303,7 +303,7 @@
 }
 .support-page.support-workspace-layout .support-faq-item > p {
   padding: 0 18px 18px;
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.75;
   color: #64748b;
   margin: 0;
@@ -318,15 +318,15 @@
   color: #8a81ce;
 }
 .support-page.support-workspace-layout .support-faq-empty h3 {
-  font-size: 17px;
+  font-size:19px;
 }
 .support-page.support-workspace-layout .support-faq-empty p {
-  font-size: 14px;
+  font-size:17px;
 }
 .support-page.support-workspace-layout .support-faq-empty button {
   color: #6559bd;
   border-color: #dfdaf7;
-  font-size: 12px;
+  font-size:15px;
   min-height: 38px;
 }
 .support-answer-cta {
@@ -358,12 +358,12 @@
   min-width: 190px;
 }
 .support-page.support-workspace-layout .support-answer-cta h2 {
-  font-size: 15px;
+  font-size:18px;
   margin: 0;
   color: #4b5274;
 }
 .support-page.support-workspace-layout .support-answer-cta p {
-  font-size: 12px;
+  font-size:15px;
   margin: 4px 0 0;
   color: #758199;
   line-height: 1.65;
@@ -378,7 +378,7 @@
   border-radius: 8px;
   padding: 8px 12px;
   color: #7065ba;
-  font-size: 12px;
+  font-size:15px;
   font-weight: 600;
 }
 .support-answer-cta button svg {
@@ -414,13 +414,13 @@
   color: #796fc2;
 }
 .support-page.support-workspace-layout .support-guide-heading h2 {
-  font-size: 17px;
+  font-size:19px;
   margin: 0;
   color: #2f3a53;
   line-height: 1.4;
 }
 .support-page.support-workspace-layout .support-guide-heading small {
-  font-size: 11px;
+  font-size:14px;
   color: #8b94a7;
   margin-top: 4px;
   font-weight: 500;
@@ -452,19 +452,19 @@
   border-radius: 8px;
   background: #f1f2fa;
   color: #7c77a5;
-  font-size: 11px;
+  font-size:14px;
   font-weight: 650;
 }
 .support-page.support-workspace-layout .support-guide-step strong {
   display: block;
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.5;
   color: #48526d;
   font-weight: 650;
   margin: 2px 0 7px;
 }
 .support-page.support-workspace-layout .support-guide-step p {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.75;
   color: #64748b;
   margin: 0;
@@ -480,7 +480,7 @@
   flex-direction: column;
 }
 .support-page.support-workspace-layout .support-guide-copy {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.75;
   color: #64748b;
   margin: 0;
@@ -494,7 +494,7 @@
   margin-top: auto;
   padding: 15px 0 0;
   color: #7063c0;
-  font-size: 12px;
+  font-size:15px;
   font-weight: 600;
   background: none;
   border: 0;
@@ -536,11 +536,11 @@
   height: 21px;
 }
 .support-page.support-workspace-layout .support-plan-panel h2 {
-  font-size: 17px;
+  font-size:19px;
   margin: 0;
 }
 .support-page.support-workspace-layout .support-plan-panel p {
-  font-size: 12px;
+  font-size:15px;
   line-height: 1.6;
   color: #6b7590;
   margin: 5px 0 0;
@@ -558,7 +558,7 @@
   border-color: #5752ce;
   background: #5752ce;
   color: white;
-  font-size: 12px;
+  font-size:15px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -597,26 +597,26 @@
   color: #8276cb;
 }
 .support-page.support-workspace-layout .support-topic-top small {
-  font-size: 10px;
+  font-size:13px;
   border-radius: 6px;
   padding: 4px 7px;
   color: #8b91a8;
   background: #f7f8fc;
 }
 .support-page.support-workspace-layout .support-topic-card h2 {
-  font-size: 17px;
+  font-size:19px;
   line-height: 1.4;
   margin-top: 15px;
 }
 .support-page.support-workspace-layout .support-topic-card p {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.7;
   color: #64748b;
   min-height: 0;
   margin-top: 8px;
 }
 .support-page.support-workspace-layout .support-topic-card button {
-  font-size: 12px;
+  font-size:15px;
   color: #7566bf;
   min-height: 36px;
   padding: 13px 0 0;
@@ -633,11 +633,11 @@
   margin-top: 22px;
 }
 .support-page.support-workspace-layout .support-path h2 {
-  font-size: 19px;
+  font-size:21px;
   margin-top: 7px;
 }
 .support-page.support-workspace-layout .support-path > div > p:last-child {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.7;
 }
 .support-page.support-workspace-layout .support-path-steps {
@@ -655,14 +655,14 @@
   min-width: 0;
 }
 .support-page.support-workspace-layout .support-path-step > span {
-  font-size: 11px;
+  font-size:14px;
   color: #8c81c4;
 }
 .support-page.support-workspace-layout .support-path-step strong {
-  font-size: 14px;
+  font-size:17px;
 }
 .support-page.support-workspace-layout .support-path-step p {
-  font-size: 12px;
+  font-size:15px;
   line-height: 1.65;
   color: #64748b;
 }
@@ -674,12 +674,12 @@
   background: #fff;
 }
 .support-page.support-workspace-layout .business-contact h2 {
-  font-size: 16px;
+  font-size:19px;
   font-weight: 650;
   line-height: 1.4;
 }
 .support-page.support-workspace-layout .business-contact > p {
-  font-size: 14px !important;
+  font-size:17px !important;
   line-height: 1.6;
   color: #64748b;
 }
@@ -694,12 +694,12 @@
   min-width: 0;
 }
 .support-page.support-workspace-layout .business-contact dt {
-  font-size: 11px !important;
+  font-size:14px !important;
   color: #8b94a8;
 }
 .support-page.support-workspace-layout .business-contact dd,
 .support-page.support-workspace-layout .business-contact dd a {
-  font-size: 14px;
+  font-size:17px;
   font-weight: 500;
   line-height: 1.65;
   overflow-wrap: anywhere;
@@ -715,7 +715,7 @@
   min-height: 28px;
 }
 .support-page.support-workspace-layout .business-contact nav a {
-  font-size: 11px;
+  font-size:14px;
   font-weight: 600;
   color: #8c83b8;
 }
@@ -758,17 +758,17 @@
     padding: 19px 16px 0;
   }
   .support-page.support-workspace-layout .support-hero h1 {
-    font-size: 27px;
+    font-size:29px;
   }
   .support-page.support-workspace-layout .support-description {
-    font-size: 14px;
+    font-size:17px;
   }
   .support-page.support-workspace-layout .support-hero-links {
     gap: 7px;
     margin-top: 17px;
   }
   .support-page.support-workspace-layout .support-hero-links a {
-    font-size: 11px;
+    font-size:14px;
     padding: 7px 10px;
     min-height: 36px;
   }
@@ -794,7 +794,7 @@
     padding: 20px;
   }
   .support-page.support-workspace-layout .support-guide-heading h2 {
-    font-size: 16px;
+    font-size:19px;
   }
   .support-page.support-workspace-layout .support-primary-button {
     width: 100%;
@@ -824,12 +824,12 @@
   }
 }
 .support-page.support-workspace-layout .support-diagnostics h2 {
-  font-size: 18px;
+  font-size:20px;
   line-height: 1.4;
 }
 .support-page.support-workspace-layout .support-diagnostics p,
 .support-page.support-workspace-layout .support-diagnostics button {
-  font-size: 13px !important;
+  font-size:16px !important;
   line-height: 1.7;
 }
 .support-page.support-workspace-layout .support-diagnostics .grid {
@@ -843,6 +843,6 @@
 
 @container support-workspace (max-width:560px) {
   .support-page.support-workspace-layout .support-faq-search input {
-    font-size: 16px;
+    font-size:19px;
   }
 }
