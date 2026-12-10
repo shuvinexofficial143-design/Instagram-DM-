@@ -7,7 +7,7 @@
   margin: 0 auto;
   padding: 32px;
   color: #172033;
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.5;
   min-width: 0;
 }
@@ -27,7 +27,7 @@
   opacity: 0.45;
 }
 .customer-data-workspace p {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.6;
   margin: 0;
   color: #64748b;
@@ -50,13 +50,13 @@
 .cd-kicker {
   display: block;
   color: #7771b5;
-  font-size: 11px;
+  font-size:14px;
   font-weight: 750;
   letter-spacing: 0.14em;
 }
 .customer-data-workspace h1 {
   margin: 10px 0 10px;
-  font-size: clamp(26px, 3vw, 34px);
+  font-size:clamp(28px, 3vw, 36px);
   line-height: 1.18;
   font-weight: 720;
 }
@@ -75,7 +75,7 @@
   padding: 9px 15px;
   border-radius: 10px;
   border: 1px solid transparent;
-  font-size: 13px !important;
+  font-size:16px !important;
   font-weight: 650;
   white-space: nowrap;
   transition:
@@ -107,7 +107,7 @@
   padding: 15px 0 22px;
   border-bottom: 1px solid #e5e9f1;
   margin-bottom: 28px;
-  font-size: 13px;
+  font-size:16px;
   color: #778196;
 }
 .cd-summary-bar > span {
@@ -124,7 +124,7 @@
 }
 .cd-summary-bar > span:last-child {
   margin-left: auto;
-  font-size: 12px;
+  font-size:15px;
 }
 .cd-section-title {
   display: flex;
@@ -135,12 +135,12 @@
   margin-bottom: 18px;
 }
 .customer-data-workspace h2 {
-  font-size: 18px;
+  font-size:20px;
   font-weight: 700;
   line-height: 1.35;
 }
 .cd-section-title p {
-  font-size: 13px;
+  font-size:16px;
   margin-top: 4px;
 }
 .cd-filters {
@@ -152,7 +152,7 @@
   border-radius: 10px;
 }
 .cd-filters button {
-  font-size: 12px;
+  font-size:15px;
   padding: 6px 11px;
   min-height: 31px;
   color: #7b8496;
@@ -215,7 +215,7 @@
   min-height: 23px;
   padding: 3px 8px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size:14px;
   font-weight: 700;
   letter-spacing: 0.015em;
   white-space: nowrap;
@@ -243,7 +243,7 @@
   background: #edf4ff;
 }
 .customer-data-workspace .cd-automation-card h3 {
-  font-size: 17px;
+  font-size:19px;
   font-weight: 700;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -252,7 +252,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size:15px;
   color: #8c93a5;
   margin-top: 6px;
   overflow-wrap: anywhere;
@@ -264,7 +264,7 @@
   margin: 22px 0 13px;
   padding-top: 15px;
   border-top: 1px solid #f0f2f7;
-  font-size: 12px;
+  font-size:15px;
   color: #64748b;
 }
 .cd-card-metrics span {
@@ -276,13 +276,13 @@
   color: #a4a9bb;
 }
 .cd-card-metrics strong {
-  font-size: 16px;
+  font-size:19px;
   line-height: 1;
   color: #414961;
   font-weight: 700;
 }
 .customer-data-workspace .cd-card-note {
-  font-size: 12px;
+  font-size:15px;
   line-height: 1.65;
   margin-bottom: 20px;
   color: #64748b;
@@ -301,7 +301,7 @@
   border: 0;
   border-top: 1px solid #f0f2f7;
   color: #6660c6;
-  font-size: 13px !important;
+  font-size:16px !important;
   font-weight: 650;
   text-align: left;
 }
@@ -314,7 +314,7 @@
   border-radius: 14px;
   text-align: center;
   color: #8d95a7;
-  font-size: 13px;
+  font-size:16px;
 }
 .cd-get-started {
   display: flex;
@@ -327,7 +327,7 @@
   color: #9797ba;
 }
 .customer-data-workspace .cd-get-started p {
-  font-size: 12px;
+  font-size:15px;
   line-height: 1.7;
   color: #64748b;
 }
@@ -367,7 +367,7 @@
   padding: 0;
   min-height: 28px;
   color: #9c9db4;
-  font-size: 11px !important;
+  font-size:14px !important;
   margin-bottom: 7px;
 }
 .cd-records-header > div:first-child {
@@ -382,7 +382,7 @@
   align-items: center;
   gap: 7px;
   margin-top: 6px;
-  font-size: 12px;
+  font-size:15px;
   color: #64748b;
 }
 .cd-records-actions {
@@ -393,7 +393,7 @@
 }
 .cd-version-select > span {
   display: block;
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
   margin-bottom: 3px;
 }
@@ -403,7 +403,7 @@
   border-radius: 9px;
   padding: 7px;
   color: #6e7790;
-  font-size: 12px;
+  font-size:15px;
   background: white;
 }
 .cd-notice {
@@ -411,7 +411,7 @@
   align-items: center;
   gap: 8px;
   padding: 11px 24px;
-  font-size: 12px;
+  font-size:15px;
   border-top: 1px solid;
 }
 .cd-notice-deleted {
@@ -454,7 +454,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 12px;
+  font-size:15px;
   color: #556079;
 }
 .cd-search input::placeholder {
@@ -464,7 +464,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
   white-space: nowrap;
 }
@@ -494,7 +494,7 @@
   gap: 7px;
   padding: 0 24px 12px;
   color: #64748b;
-  font-size: 12px;
+  font-size:15px;
 }
 .cd-table-hint svg { flex-shrink: 0; }
 .cd-table-wrap:focus-visible { outline-offset: -3px; }
@@ -507,7 +507,7 @@
   border-collapse: collapse;
   min-width: 100%;
   width: 100%;
-  font-size: 13px;
+  font-size:16px;
   white-space: nowrap;
 }
 .customer-data-workspace thead {
@@ -516,7 +516,7 @@
 .customer-data-workspace th {
   text-align: left;
   padding: 12px 20px;
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
   font-weight: 600;
   letter-spacing: 0.015em;
@@ -539,7 +539,7 @@
 }
 .cd-customer-name {
   color: #4e526b;
-  font-size: 13px;
+  font-size:16px;
   font-weight: 650;
   display: block;
   padding: 0;
@@ -550,16 +550,16 @@
 }
 .customer-data-workspace td small {
   display: block;
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
   margin-top: 3px;
 }
 .cd-unshared {
-  font-size: 12px;
+  font-size:15px;
   color: #b8bdca;
 }
 .customer-data-workspace .cd-time-cell {
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
 }
 .cd-purchase {
@@ -567,7 +567,7 @@
   align-items: center;
   gap: 5px;
   color: #5b997d;
-  font-size: 11px;
+  font-size:14px;
 }
 .cd-icon-button {
   display: inline-grid;
@@ -591,7 +591,7 @@
   flex-wrap: wrap;
   border-top: 1px solid #f0f2f7;
   padding: 15px 23px;
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
 }
 .cd-table-footer > div {
@@ -606,14 +606,14 @@
   border-top: 1px solid #f0f2f7;
   background: #fbfcfe;
   padding: 11px 24px;
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
 }
 .cd-records-loading {
   text-align: center;
   color: #64748b;
   padding: 60px 20px;
-  font-size: 13px;
+  font-size:16px;
 }
 .cd-empty {
   text-align: center;
@@ -633,13 +633,13 @@
   border-radius: 17px;
 }
 .customer-data-workspace .cd-empty h3 {
-  font-size: 15px;
+  font-size:18px;
   font-weight: 600;
   color: #7f849e;
 }
 .customer-data-workspace .cd-empty p {
   max-width: 410px;
-  font-size: 13px;
+  font-size:16px;
   color: #64748b;
   margin: 9px auto 0;
 }
@@ -656,7 +656,7 @@
   border: 1px solid #f7dfe5;
   border-radius: 12px;
   color: #bf5366;
-  font-size: 13px;
+  font-size:16px;
   margin-bottom: 20px;
 }
 .cd-error button {
@@ -664,7 +664,7 @@
   border: 0;
   text-decoration: underline;
   color: inherit;
-  font-size: 13px;
+  font-size:16px;
   font-weight: 600;
 }
 .cd-customer-detail {
@@ -680,7 +680,7 @@
   margin-bottom: 22px;
 }
 .customer-data-workspace .cd-detail-title h3 {
-  font-size: 18px;
+  font-size:20px;
   margin-top: 5px;
 }
 .cd-detail-grid {
@@ -692,7 +692,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size:16px;
   color: #737a93;
   border-bottom: 1px solid #edeff7;
   padding-bottom: 12px;
@@ -708,13 +708,13 @@
   gap: 15px;
 }
 .cd-detail-grid dt {
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
   margin-bottom: 4px;
 }
 .cd-detail-grid dd {
   margin: 0;
-  font-size: 13px;
+  font-size:16px;
   color: #64748b;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -729,7 +729,7 @@
   gap: 12px;
   position: relative;
   padding-bottom: 22px;
-  font-size: 12px;
+  font-size:15px;
   color: #959eb1;
 }
 .cd-timeline li:last-child {
@@ -765,13 +765,13 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size:15px;
   color: #64748b;
   font-weight: 600;
 }
 .cd-timeline time {
   display: block;
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
   margin-top: 3px;
 }
@@ -779,10 +779,10 @@
   display: block;
   margin-top: 4px;
   color: #79a390;
-  font-size: 12px;
+  font-size:15px;
 }
 .customer-data-workspace .cd-fine-print {
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
   margin-top: 17px;
   line-height: 1.7;
@@ -804,11 +804,11 @@
   gap: 12px;
 }
 .cd-mobile-customer strong {
-  font-size: 13px;
+  font-size:16px;
   color: #656d86;
 }
 .customer-data-workspace .cd-mobile-customer p {
-  font-size: 11px;
+  font-size:14px;
   margin-top: 4px;
   color: #64748b;
 }
@@ -819,13 +819,13 @@
   margin: 15px 0;
 }
 .cd-mobile-customer dt {
-  font-size: 11px;
+  font-size:14px;
   color: #64748b;
 }
 .cd-mobile-customer dd {
   margin: 3px 0 0;
   color: #64748b;
-  font-size: 12px;
+  font-size:15px;
   overflow-wrap: anywhere;
 }
 .cd-mobile-customer > span {
@@ -833,7 +833,7 @@
   align-items: center;
   gap: 4px;
   color: #b0b6c5;
-  font-size: 11px;
+  font-size:14px;
 }
 .cd-visually-hidden {
   position: absolute;
@@ -889,7 +889,7 @@
     max-width: none;
   }
   .cd-live-indicator {
-    font-size: 11px;
+    font-size:14px;
   }
   .cd-table-wrap {
     display: none;
@@ -938,7 +938,7 @@
     padding: 19px;
   }
   .customer-data-workspace h1 {
-    font-size: 27px;
+    font-size:29px;
   }
   .cd-customer-detail .cd-detail-grid {
     grid-template-columns: 1fr;
