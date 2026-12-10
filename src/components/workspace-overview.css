@@ -64,10 +64,10 @@
 }
 @container workspace-overview (max-width:430px) {
   .workspace-overview .overview-period { width:100%; }
-  .workspace-overview .overview-period button { flex:1; min-width:0; padding-inline:7px; font-size:14px!important; }
-  .workspace-overview .dashboard-account-metrics .text-xs { font-size:12px!important; }
-  .workspace-overview .overview-kpis .text-xs { font-size:14px!important; }
+  .workspace-overview .overview-period button { flex:1; min-width:0; padding-inline:7px; font-size:17px!important; }
+  .workspace-overview .dashboard-account-metrics .text-xs { font-size:15px!important; }
+  .workspace-overview .overview-kpis .text-xs { font-size:17px!important; }
   .workspace-overview .grid p { overflow-wrap:anywhere; }
-  .workspace-overview .overview-chart-dates.text-xs { font-size:11px!important; }
+  .workspace-overview .overview-chart-dates.text-xs { font-size:14px!important; }
   .workspace-overview .overview-panel-heading { flex-wrap:wrap; gap:8px; }
 }
