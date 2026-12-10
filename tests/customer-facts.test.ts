@@ -31,7 +31,8 @@ test('the complete long Hindi business prompt and recent address survive the def
  const history=Array.from({length:20},(_,i)=>({id:String(i),role:i===1?'user':'assistant',content:i===1?source.text:'बातचीत '+i}));
  const ctx=memoryBuildContext({system:businessPrompt(prompt),history,current:'422103',settings:{recent_limit:20}});
  assert.equal(ctx.recent_messages,20);assert.match(ctx.messages[0].content,/END_OF_COMPLETE_RULES/);assert.ok(ctx.messages.some(m=>m.content===source.text));
- assert.equal(businessPrompt('x'.repeat(60001)).length,60001);\n assert.throws(()=>businessPrompt('x'.repeat(120001)),/120,000 characters/);
+ assert.equal(businessPrompt('x'.repeat(60001)).length,60001);
+ assert.throws(()=>businessPrompt('x'.repeat(120001)),/120,000 characters/);
  assert.throws(()=>memoryBuildContext({system:'x'.repeat(9000),history:[],current:'Hi',settings:{input_token_budget:8192}}),/too small/);
 });
 test('live generation uses Luna with compatible token parameters and retries a request for known details',async()=>{
