@@ -76,12 +76,12 @@
 }
 .ar-back,
 .ar-secure {
-  font-size: 14px;
+  font-size:17px;
   color: var(--muted) !important;
 }
 .ar-brand {
   font-weight: 650;
-  font-size: 19px;
+  font-size:21px;
   letter-spacing: -0.5px;
 }
 .ar-brand > span {
@@ -107,7 +107,7 @@
   margin: 0;
   padding: 0;
   color: #68758a;
-  font-size: 14px;
+  font-size:17px;
 }
 .ar-steps li {
   display: flex;
@@ -121,7 +121,7 @@
   place-items: center;
   border-radius: 50%;
   border: 1px solid #e6e8ea;
-  font-size: 13px;
+  font-size:16px;
 }
 .ar-steps li.current {
   color: var(--ink);
@@ -142,20 +142,20 @@
   margin: 36px auto 28px;
 }
 .ar-eyebrow {
-  font-size: 12px;
+  font-size:15px;
   letter-spacing: 1.7px;
   font-weight: 650;
   color: #6d28d9;
 }
 .ar-checkout-title h1 {
-  font-size: clamp(28px, 4vw, 36px);
+  font-size:clamp(30px, 4vw, 38px);
   line-height: 1.2;
   font-weight: 650;
   letter-spacing: -1.1px;
   margin: 12px 0;
 }
 .ar-checkout-title p {
-  font-size: 15px;
+  font-size:18px;
   color: var(--muted);
   margin: 0;
 }
@@ -170,14 +170,14 @@
     0 2px 8px rgba(15, 23, 42, 0.025);
 }
 .ar-checkout h2 {
-  font-size: 23px;
+  font-size:25px;
   line-height: 1.3;
   letter-spacing: -0.6px;
   margin: 0;
   font-weight: 650;
 }
 .ar-checkout h3 {
-  font-size: 17px;
+  font-size:19px;
   font-weight: 600;
   margin: 0 0 8px;
 }
@@ -189,23 +189,23 @@
 }
 .ar-plan-heading h2 {
   margin-top: 6px;
-  font-size: 28px;
+  font-size:30px;
 }
 .ar-price {
-  font-size: 44px;
+  font-size:46px;
   font-weight: 650;
   letter-spacing: -1.4px;
   margin: 24px 0 8px;
 }
 .ar-price > span {
-  font-size: 15px;
+  font-size:18px;
   font-weight: 400;
   color: var(--muted);
   letter-spacing: 0;
   margin-left: 8px;
 }
 .ar-note {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.7;
   color: var(--muted);
   margin: 12px 0;
@@ -216,7 +216,7 @@
   padding: 0;
   display: grid;
   gap: 18px;
-  font-size: 16px;
+  font-size:19px;
 }
 .ar-features li {
   display: flex;
@@ -234,7 +234,7 @@
   flex-shrink: 0;
 }
 .ar-details {
-  font-size: 14px;
+  font-size:17px;
   border-top: 1px solid #f0f1f2;
   padding: 16px 0 24px;
 }
@@ -257,7 +257,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 20px;
-  font-size: 15px !important;
+  font-size:18px !important;
   font-weight: 600;
   box-shadow: 0 4px 12px rgba(91, 33, 182, 0.16);
   transition: background 0.15s;
@@ -273,7 +273,7 @@
   border: 0;
   background: transparent;
   color: #596579 !important;
-  font-size: 14px !important;
+  font-size:17px !important;
   text-decoration: underline !important;
   text-underline-offset: 3px;
 }
@@ -284,7 +284,7 @@
 }
 .ar-order-lines {
   margin: 25px 0;
-  font-size: 15px;
+  font-size:18px;
   display: grid;
   gap: 16px;
 }
@@ -308,19 +308,19 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 17px;
+  font-size:19px;
   font-weight: 600;
   gap: 15px;
 }
 .ar-total small {
   display: block;
-  font-size: 12px;
+  font-size:15px;
   font-weight: 400;
   color: var(--muted);
   margin-top: 4px;
 }
 .ar-total strong {
-  font-size: 33px;
+  font-size:35px;
   letter-spacing: -1px;
   white-space: nowrap;
 }
@@ -329,7 +329,7 @@
 }
 .ar-label {
   display: block;
-  font-size: 14px;
+  font-size:17px;
   font-weight: 500;
   margin: 14px 0 0;
 }
@@ -343,7 +343,7 @@
   background: #fff;
   color: var(--ink);
   margin-top: 7px;
-  font-size: 16px !important;
+  font-size:19px !important;
 }
 .ar-input:read-only {
   background: #fafbfc;
@@ -353,7 +353,7 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 13px;
+  font-size:16px;
   color: var(--muted);
   margin: 22px 0;
 }
@@ -371,22 +371,22 @@
   border-bottom: 1px solid #eef0f1;
   padding: 0 0 22px;
   margin-bottom: 25px;
-  font-size: 18px;
+  font-size:20px;
   font-weight: 600;
 }
 .ar-mini-summary small {
-  font-size: 13px;
+  font-size:16px;
   color: var(--muted);
   font-weight: 400;
   display: block;
   margin-top: 3px;
 }
 .ar-mini-summary strong {
-  font-size: 24px;
+  font-size:26px;
   letter-spacing: -0.6px;
 }
 .ar-checkout h2.ar-method-heading {
-  font-size: 19px;
+  font-size:21px;
   margin-bottom: 20px;
 }
 .ar-methods {
@@ -423,12 +423,12 @@
   color: var(--accent);
 }
 .ar-method strong {
-  font-size: 15px;
+  font-size:18px;
   display: block;
   font-weight: 600;
 }
 .ar-method small {
-  font-size: 13px;
+  font-size:16px;
   color: var(--muted);
   display: block;
   margin-top: 3px;
@@ -464,16 +464,16 @@
   color: #533394;
 }
 .ar-qr-guidance > svg { flex-shrink: 0; margin-top: 2px; }
-.ar-qr-guidance strong { display: block; font-size: 15px; line-height: 1.5; }
-.ar-qr-panel .ar-qr-guidance p { margin: 6px 0 0; font-size: 14px; line-height: 1.65; color: #514667; }
+.ar-qr-guidance strong { display: block; font-size:18px; line-height: 1.5; }
+.ar-qr-panel .ar-qr-guidance p { margin: 6px 0 0; font-size:17px; line-height: 1.65; color: #514667; }
 .ar-qr-label {
-  font-size: 12px;
+  font-size:15px;
   letter-spacing: 1.4px;
   color: var(--muted);
 }
 .ar-payment-amount {
   display: block;
-  font-size: 40px;
+  font-size:42px;
   letter-spacing: -1.2px;
   margin: 5px 0 20px;
 }
@@ -504,16 +504,16 @@
   justify-content: center;
   background: #fff;
   color: var(--muted);
-  font-size: 14px;
+  font-size:17px;
 }
 .ar-qr-panel h3 {
-  font-size: 15px;
+  font-size:18px;
   font-weight: 500;
   line-height: 1.8;
 }
 .ar-qr-panel p,
 .ar-qr-panel small {
-  font-size: 13px;
+  font-size:16px;
   color: var(--muted);
 }
 .ar-qr-panel small {
@@ -526,12 +526,12 @@
   gap: 8px;
   align-items: center;
   margin: 24px auto 0;
-  font-size: 14px;
+  font-size:17px;
   color: var(--muted);
 }
 .ar-countdown strong {
   color: var(--ink);
-  font-size: 18px;
+  font-size:20px;
   letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
 }
@@ -540,7 +540,7 @@
   justify-content: center;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size:17px;
   color: #5f7770;
   background: #f3f9f6;
   padding: 12px;
@@ -564,7 +564,7 @@
   margin: 18px 0 8px;
 }
 .ar-empty-payment p {
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.8;
   margin-bottom: 20px;
 }
@@ -575,7 +575,7 @@
   background: #fff8ed;
   color: #946132;
   padding: 13px 16px;
-  font-size: 14px;
+  font-size:17px;
   line-height: 1.7;
   margin-bottom: 18px;
 }
@@ -596,7 +596,7 @@
   justify-content: center;
   gap: 7px;
   color: #48665a;
-  font-size: 12px;
+  font-size:15px;
   margin: 24px 0 0;
 }
 .ar-payment-card > .ar-security-foot {
@@ -608,7 +608,7 @@
   justify-content: center;
   gap: 24px;
   color: #596579;
-  font-size: 12px;
+  font-size:15px;
   margin: 15px 0;
 }
 .ar-status-link {
@@ -617,7 +617,7 @@
   background: none;
   border: 0;
   color: var(--muted);
-  font-size: 13px !important;
+  font-size:16px !important;
 }
 .ar-status-link svg {
   display: inline;
@@ -646,7 +646,7 @@
 .ar-loading {
   text-align: center;
   color: var(--muted);
-  font-size: 15px;
+  font-size:18px;
   padding: 50px;
 }
 .ar-loading svg {
@@ -679,7 +679,7 @@
   text-align: left;
 }
 .ar-reference {
-  font-size: 12px;
+  font-size:15px;
   overflow-wrap: anywhere;
   max-width: 65%;
 }
@@ -742,10 +742,10 @@
     display: none;
   }
   .ar-brand {
-    font-size: 17px;
+    font-size:19px;
   }
   .ar-back {
-    font-size: 13px;
+    font-size:16px;
   }
   .ar-checkout-shell {
     width: calc(100% - 32px);
@@ -753,7 +753,7 @@
   }
   .ar-steps {
     gap: 16px;
-    font-size: 13px;
+    font-size:16px;
   }
   .ar-steps li {
     gap: 5px;
@@ -766,23 +766,23 @@
     border-radius: 16px;
   }
   .ar-checkout-title h1 {
-    font-size: 30px;
+    font-size:32px;
   }
   .ar-total strong {
-    font-size: 29px;
+    font-size:31px;
   }
   .ar-order-lines {
-    font-size: 14px;
+    font-size:17px;
   }
   .ar-payment-card {
     padding: 25px 16px;
   }
   .ar-security-foot {
     flex-wrap: wrap;
-    font-size: 12px;
+    font-size:15px;
   }
   .ar-plan-heading h2 {
-    font-size: 26px;
+    font-size:28px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -814,7 +814,7 @@
 .ar-checkout-method-step .ar-steps,
 .ar-checkout-method-step .ar-checkout-title { display:none; }
 .ar-checkout-method-step .ar-brand {
-  font-size:30px; font-weight:800; color:#0b1020; letter-spacing:-.9px; gap:14px;
+  font-size:32px; font-weight:800; color:#0b1020; letter-spacing:-.9px; gap:14px;
 }
 .ar-checkout-method-step .ar-brand > span {
   width:46px; height:46px; border-radius:50%; color:#7429dc; background:#f4eaff;
@@ -832,16 +832,16 @@
   background:linear-gradient(110deg,#f8f7fd,#f7f5ff); gap:14px;
 }
 .ar-checkout-method-step .ar-mini-summary > span {
-  color:#0b1020; font-size:25px; font-weight:800; letter-spacing:-.7px; line-height:1.15;
+  color:#0b1020; font-size:27px; font-weight:800; letter-spacing:-.7px; line-height:1.15;
 }
 .ar-checkout-method-step .ar-mini-summary small {
-  margin-top:7px; color:#76829a; font-size:15px; letter-spacing:0; font-weight:500;
+  margin-top:7px; color:#76829a; font-size:18px; letter-spacing:0; font-weight:500;
 }
 .ar-checkout-method-step .ar-mini-summary > strong {
-  color:#0b1020; font-size:30px; font-weight:800; white-space:nowrap;
+  color:#0b1020; font-size:32px; font-weight:800; white-space:nowrap;
 }
 .ar-checkout-method-step h2.ar-method-heading {
-  font-size:clamp(22px,3vw,28px); font-weight:800; letter-spacing:-.9px; margin:0 0 23px;
+  font-size:clamp(24px,3vw,30px); font-weight:800; letter-spacing:-.9px; margin:0 0 23px;
 }
 .ar-checkout-method-step .ar-methods { gap:15px; margin-bottom:24px; }
 .ar-checkout-method-step .ar-method {
@@ -865,7 +865,7 @@
 }
 .ar-upi-wordmark { display:inline-flex; align-items:center; transform:skewX(-9deg); }
 .ar-upi-wordmark > span {
-  font-family:Arial,sans-serif; font-style:italic; font-size:29px;
+  font-family:Arial,sans-serif; font-style:italic; font-size:31px;
   font-weight:900; letter-spacing:-2px; color:#061121;
 }
 .ar-upi-wordmark > i {
@@ -874,7 +874,7 @@
 }
 .ar-upi-wordmark .ar-upi-green { background:#169c59; }
 .ar-upi-wordmark .ar-upi-orange { background:#f89f16; margin-left:-2px; }
-.ar-bank-emoji { font-size:49px; line-height:1; }
+.ar-bank-emoji { font-size:51px; line-height:1; }
 .ar-demo-card {
   position:relative; display:block; width:85px; height:57px; border-radius:11px;
   overflow:hidden; background:linear-gradient(135deg,#314d80,#0b1934 70%);
@@ -885,7 +885,7 @@
   border:1px solid #c99219; border-radius:4px; background:linear-gradient(110deg,#ffe28a,#dba32c);
 }
 .ar-demo-card-lines {
-  position:absolute; bottom:8px; left:12px; font-size:13px;
+  position:absolute; bottom:8px; left:12px; font-size:16px;
   line-height:.55; letter-spacing:3px; color:#57719b;
 }
 .ar-demo-circles { position:absolute; bottom:7px; right:9px; display:flex; }
@@ -895,16 +895,16 @@
 .ar-demo-circles i + i { background:#f8a300; margin-left:-9px; opacity:.94; }
 .ar-checkout-method-step .ar-method-copy { min-width:0; display:block; }
 .ar-checkout-method-step .ar-method-copy strong {
-  font-size:20px; font-weight:750; letter-spacing:-.4px; color:#0a1020; line-height:1.3;
+  font-size:22px; font-weight:750; letter-spacing:-.4px; color:#0a1020; line-height:1.3;
 }
 .ar-checkout-method-step .ar-method-copy small {
-  margin-top:7px; font-size:14px; font-weight:450; line-height:1.4; color:#737f98;
+  margin-top:7px; font-size:17px; font-weight:450; line-height:1.4; color:#737f98;
 }
 .ar-card-brands { align-items:center; gap:12px; white-space:nowrap; }
 .ar-card-brands-desktop { display:flex; }
 .ar-card-brands-mobile { display:none; }
 .ar-visa-mark {
-  font-size:20px; font-style:italic; color:#1553a4; font-weight:900; letter-spacing:-1px;
+  font-size:22px; font-style:italic; color:#1553a4; font-weight:900; letter-spacing:-1px;
 }
 .ar-mastercard-mark { display:inline-flex; align-items:center; }
 .ar-mastercard-mark i {
@@ -912,9 +912,9 @@
 }
 .ar-mastercard-mark i + i { background:#ff9800; margin-left:-8px; opacity:.9; }
 .ar-rupay-mark {
-  font-weight:900; font-style:italic; font-size:17px; letter-spacing:-.65px; color:#1c2460;
+  font-weight:900; font-style:italic; font-size:19px; letter-spacing:-.65px; color:#1c2460;
 }
-.ar-rupay-mark span { font-style:normal; font-size:13px; color:#1c955a; margin-left:2px; }
+.ar-rupay-mark span { font-style:normal; font-size:16px; color:#1c955a; margin-left:2px; }
 .ar-checkout-method-step .ar-method > .ar-radio { grid-column:4; }
 .ar-checkout-method-step .ar-radio {
   width:30px; height:30px; margin-left:0; border:2px solid #ccd0d8;
@@ -927,28 +927,28 @@
 .ar-checkout-method-step .ar-method-continue {
   min-height:66px; border-radius:14px;
   background:linear-gradient(100deg,#6820d3,#913cf3 51%,#5c1bc7);
-  font-size:20px !important; font-weight:750; box-shadow:0 10px 20px rgba(117,48,217,.2);
+  font-size:22px !important; font-weight:750; box-shadow:0 10px 20px rgba(117,48,217,.2);
 }
 .ar-checkout-method-step .ar-method-continue:hover {
   background:linear-gradient(100deg,#6020c5,#7630df);
 }
-.ar-upi-alternative { display:block; margin:15px auto 0; font-size:12px !important; }
+.ar-upi-alternative { display:block; margin:15px auto 0; font-size:15px !important; }
 .ar-method-security {
   display:flex; align-items:center; justify-content:center; gap:9px;
-  color:#718099; font-size:13px; margin:18px auto 0;
+  color:#718099; font-size:16px; margin:18px auto 0;
 }
 @media (max-width:680px) {
   .ar-checkout-method-step .ar-checkout-nav { padding:17px 12px 8px; }
-  .ar-checkout-method-step .ar-brand { font-size:24px; gap:9px; }
+  .ar-checkout-method-step .ar-brand { font-size:26px; gap:9px; }
   .ar-checkout-method-step .ar-brand > span { width:36px; height:36px; }
   .ar-checkout-method-step .ar-brand > span svg { width:26px; height:26px; }
   .ar-checkout-method-step .ar-checkout-shell { width:calc(100% - 24px); margin-top:11px; }
   .ar-checkout-method-step .ar-checkout-card { padding:21px 15px 19px; border-radius:22px; }
   .ar-checkout-method-step .ar-mini-summary { padding:16px; margin-bottom:25px; border-radius:14px; }
-  .ar-checkout-method-step .ar-mini-summary > span { font-size:20px; }
-  .ar-checkout-method-step .ar-mini-summary > strong { font-size:24px; }
-  .ar-checkout-method-step .ar-mini-summary small { font-size:12px; }
-  .ar-checkout-method-step h2.ar-method-heading { font-size:21px; margin-bottom:18px; letter-spacing:-.5px; }
+  .ar-checkout-method-step .ar-mini-summary > span { font-size:22px; }
+  .ar-checkout-method-step .ar-mini-summary > strong { font-size:26px; }
+  .ar-checkout-method-step .ar-mini-summary small { font-size:15px; }
+  .ar-checkout-method-step h2.ar-method-heading { font-size:23px; margin-bottom:18px; letter-spacing:-.5px; }
   .ar-checkout-method-step .ar-methods { gap:12px; margin-bottom:18px; }
   .ar-checkout-method-step .ar-method {
     grid-template-columns:65px minmax(0,1fr) 24px; min-height:93px;
@@ -956,29 +956,29 @@
   }
   .ar-checkout-method-step .ar-method.selected { padding:12px 10px; }
   .ar-checkout-method-step .ar-method-icon { width:65px; height:62px; border-radius:12px; }
-  .ar-upi-wordmark > span { font-size:22px; }
+  .ar-upi-wordmark > span { font-size:24px; }
   .ar-upi-wordmark > i { height:22px; width:7px; }
-  .ar-bank-emoji { font-size:37px; }
+  .ar-bank-emoji { font-size:39px; }
   .ar-demo-card { width:60px; height:43px; border-radius:7px; }
   .ar-demo-chip { top:8px; left:8px; width:16px; height:11px; }
-  .ar-demo-card-lines { bottom:6px; left:9px; font-size:10px; }
+  .ar-demo-card-lines { bottom:6px; left:9px; font-size:13px; }
   .ar-demo-circles { bottom:5px; right:6px; }
   .ar-demo-circles i { width:15px; height:15px; }
   .ar-demo-circles i + i { margin-left:-7px; }
-  .ar-checkout-method-step .ar-method-copy strong { font-size:16px; letter-spacing:-.35px; }
-  .ar-checkout-method-step .ar-method-copy small { font-size:12px; margin-top:4px; }
+  .ar-checkout-method-step .ar-method-copy strong { font-size:19px; letter-spacing:-.35px; }
+  .ar-checkout-method-step .ar-method-copy small { font-size:15px; margin-top:4px; }
   .ar-card-brands-desktop { display:none; }
   .ar-card-brands-mobile { display:flex; margin-top:7px; gap:8px; }
-  .ar-visa-mark { font-size:13px; }
+  .ar-visa-mark { font-size:16px; }
   .ar-mastercard-mark i { width:13px; height:13px; }
   .ar-mastercard-mark i + i { margin-left:-5px; }
-  .ar-rupay-mark { font-size:12px; }
-  .ar-rupay-mark span { font-size:10px; }
+  .ar-rupay-mark { font-size:15px; }
+  .ar-rupay-mark span { font-size:13px; }
   .ar-checkout-method-step .ar-method > .ar-radio { grid-column:3; }
   .ar-checkout-method-step .ar-radio { width:23px; height:23px; }
   .ar-checkout-method-step .ar-radio svg { width:14px; height:14px; }
-  .ar-checkout-method-step .ar-method-continue { min-height:55px; font-size:17px !important; }
-  .ar-method-security { font-size:12px; }
+  .ar-checkout-method-step .ar-method-continue { min-height:55px; font-size:19px !important; }
+  .ar-method-security { font-size:15px; }
 }
 /* Keep Cashfree's cross-origin controls full height; never clip the mounted iframe. */
 .ar-payment-card .ar-card-fields {
@@ -1007,5 +1007,5 @@
 }
 @media (max-width:420px) {
   .ar-payment-card .ar-card-fields { gap:16px 10px; }
-  .ar-payment-card .ar-card-fields .ar-label { font-size:12px; }
+  .ar-payment-card .ar-card-fields .ar-label { font-size:15px; }
 }
