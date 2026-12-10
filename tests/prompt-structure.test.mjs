@@ -15,7 +15,8 @@ test('adds a navigation index and preserves the complete original instructions',
   const structured = structureBusinessPrompt(source);
   assert.match(structured, /SECTION INDEX/);
   assert.match(structured, /BUSINESS KNOWLEDGE/);
-  const sections = splitBusinessPrompt(source);\n  assert.ok(sections.every(section => structured.includes(section.content)));
+  const sections = splitBusinessPrompt(source);
+  assert.ok(sections.every(section => structured.includes(section.content)));
   assert.equal((structured.match(/Never invent delivery dates/g) || []).length, 1);
 });
 
