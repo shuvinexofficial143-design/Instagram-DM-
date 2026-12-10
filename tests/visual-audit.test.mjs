@@ -79,7 +79,7 @@ test('sharpness cleanup removes the only decorative blur without changing app la
  assert.doesNotMatch(css,/backdrop-filter:blur\(/);
  assert.match(css,/font-synthesis:none/);
  assert.match(css,/\.app-unified-theme :where\(\.text-slate-400,\.text-slate-500\) \{ color:#475569; \}/);
- assert.match(css,/html \{ font-size:17px;/);
+ assert.match(css,/html \{ font-size:19px;/);
 });
 
 
