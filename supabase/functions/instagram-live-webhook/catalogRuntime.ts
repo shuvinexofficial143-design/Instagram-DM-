@@ -588,8 +588,18 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
   }
   const calls=Array.isArray(message?.tool_calls)?message.tool_calls:[];
   const handoff=calls.find((c:any)=>c.function?.name==='handoff_to_human');
-  if(handoff){let args:any={};try{args=JSON.parse(handoff.function.arguments||'{}');}catch{}return {handoff:{reason:['customer_requested','needs_staff','prompt_rule'].includes(args.reason)?args.reason:'needs_staff',summary:String(args.summary||'Human assistance requested.').slice(0,500)},warning:imageWarning};}
-  const historical=calls.find((c:any)=>c.function?.name==='search_conversation_history');
+   if(handoff){
+    let args:any={};try{args=JSON.parse(handoff.function.arguments||'{}');}catch{}
+    const explicitHumanRequest=/(?:\b(?:talk|speak|connect|transfer|forward|handoff|escalate)\b[\s\S]{0,45}\b(?:human|person|agent|staff|team|representative)\b|\b(?:human|person|agent|staff|team|representative)\b[\s\S]{0,35}\b(?:please|now|connect|talk|speak)\b|(?:team|staff|agent|insaan|कर्मचारी|टीम)[\s\S]{0,35}(?:से बात|से जोड़|से connect|से संपर्क)|(?:किसी|एक) इंसान से बात)/iu.test(options.text);
+    const businessRequiresHandoff=/(?:always|must|require(?:s|d)?|send|transfer|handoff)[^\n]{0,70}(?:human|person|agent|staff|team)|(?:human|person|agent|staff|team)[^\n]{0,70}(?:always|must|required|handoff|transfer)/iu.test(options.systemPrompt);
+    if(explicitHumanRequest||businessRequiresHandoff){
+     return {handoff:{reason:['customer_requested','needs_staff','prompt_rule'].includes(args.reason)?args.reason:'needs_staff',summary:String(args.summary||'Human assistance requested.').slice(0,500)},warning:imageWarning};
+    }
+    messages.push({...message,tool_calls:[handoff]},{role:'tool',tool_call_id:handoff.id,content:'Handoff rejected: the customer did not ask for a human and business instructions do not require it. Continue normally. Do not call handoff_to_human again for this request.'});
+    tools=tools.filter((tool:any)=>tool.function?.name!=='handoff_to_human');
+    continue;
+   }
+const historical=calls.find((c:any)=>c.function?.name==='search_conversation_history');
   if(historical&&toolsEnabled){
    let feedback:any;try{const args=JSON.parse(historical.function.arguments||'{}');feedback=await options.historySearch!(String(args.query||'').slice(0,200));}catch{feedback={error:'Historical search is unavailable. Do not invent missing details. Ask the customer if essential.'};}
    messages.push({...message,tool_calls:[historical]},{role:'tool',tool_call_id:historical.id,content:JSON.stringify({type:'historical_conversation_data',results:feedback}).slice(0,6000)});
