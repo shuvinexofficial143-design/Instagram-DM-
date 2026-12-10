@@ -2071,7 +2071,7 @@ Deno.serve(async (req: Request) => {
 
 Interactive Instagram buttons are enabled for this reply because the business instructions allow them or the customer explicitly requested them. When the customer explicitly asks for buttons, you MUST create up to three real Instagram buttons in addition to a short reply. Never print decorative bracketed labels such as [Start Trial]. Append one machine-readable block after your customer-facing reply, exactly in this format:
 [[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}]}[[/IG_BUTTONS]]
-Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If the customer explicitly requested buttons, do not omit the block.`
+Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If the customer explicitly requested buttons, do not omit the block.` : "";
     const systemPrompt = `${baseSystemPrompt}${buttonInstructions}
 
 Instagram DM style rules:
