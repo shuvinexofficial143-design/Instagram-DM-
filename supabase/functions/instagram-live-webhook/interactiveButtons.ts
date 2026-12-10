@@ -8,6 +8,11 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
   return !/(?:\b(?:do not|don't|never|no)\b|मत|नहीं|(?:^|\s)ना(?=\s|$))[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,45}(?:\b(?:do not|don't|never|disabled|not allowed)\b|मत|नहीं|(?:^|\s)ना(?=\s|$))/iu.test(value);
 }
 
+export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
+  const value = String(prompt || '');
+  return /(?:\b(?:do not|don't|never|no|disable|disabled|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:\b(?:do not|don't|never|disabled|not allowed|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
+}
+
 export function customerRequestsInstagramButtons(message: unknown): boolean {
   const value = String(message || '');
   return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,45}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\b[\s\S]{0,35}\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?|chahiye|do)\b|\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?)\b[\s\S]{0,35}\bbuttons?\b|\bbuttons?\b[\s\S]{0,35}\b(?:bana|bhej|dikha|chahiye|do)\b|\bbutton\s+(?:ke|ki|mein|roop)\b|मुझे?\s*बटन|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
@@ -74,5 +79,27 @@ export function instagramButtonMessage(text: string, buttons: unknown): any | nu
   const safeButtons = normalizeInstagramButtons(buttons);
   const body = String(text || '').trim();
   if (!safeButtons.length || !body || body.length > 640) return null;
+
+  // A single Generic Template card gives Instagram a structured card surface
+  // around the copy and its actions. Keep the complete copy within Meta's
+  // title/subtitle limits; retain the Button Template for longer replies.
+  if (body.length <= 160) {
+    const title = body.slice(0, 80);
+    const subtitle = body.slice(80, 160).trim();
+    return {
+      attachment: {
+        type: 'template',
+        payload: {
+          template_type: 'generic',
+          elements: [{
+            title,
+            ...(subtitle ? { subtitle } : {}),
+            buttons: safeButtons,
+          }],
+        },
+      },
+    };
+  }
+
   return { attachment: { type: 'template', payload: { template_type: 'button', text: body, buttons: safeButtons } } };
 }
