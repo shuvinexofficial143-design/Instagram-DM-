@@ -591,7 +591,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
    if(handoff){
     let args:any={};try{args=JSON.parse(handoff.function.arguments||'{}');}catch{}
     const explicitHumanRequest=/(?:\b(?:talk|speak|connect|transfer|forward|handoff|escalate)\b[\s\S]{0,45}\b(?:human|person|agent|staff|team|representative)\b|\b(?:human|person|agent|staff|team|representative)\b[\s\S]{0,35}\b(?:please|now|connect|talk|speak)\b|(?:team|staff|agent|insaan|कर्मचारी|टीम)[\s\S]{0,35}(?:से बात|से जोड़|से connect|से संपर्क)|(?:किसी|एक) इंसान से बात)/iu.test(options.text);
-    const businessRequiresHandoff=/(?:always|must|require(?:s|d)?|send|transfer|handoff)[^\n]{0,70}(?:human|person|agent|staff|team)|(?:human|person|agent|staff|team)[^\n]{0,70}(?:always|must|required|handoff|transfer)/iu.test(options.systemPrompt);
+    const businessRequiresHandoff=/(?:\b(?:always|must|required|requires|only\s+when|only\s+if|hand\s*off|handoff|transfer)\b[^\n]{0,90}\b(?:human|person|agent|staff)\b|\b(?:human|person|agent|staff)\b[^\n]{0,90}\b(?:always|must|required|requires|handoff|hand\s*off|transfer)\b)/iu.test(options.systemPrompt);
     if(explicitHumanRequest||businessRequiresHandoff){
      return {handoff:{reason:['customer_requested','needs_staff','prompt_rule'].includes(args.reason)?args.reason:'needs_staff',summary:String(args.summary||'Human assistance requested.').slice(0,500)},warning:imageWarning};
     }
