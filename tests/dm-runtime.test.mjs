@@ -58,9 +58,10 @@ test('ambiguous send failure never retries', async () => {
 });
 
 
-test('AI-generated buttons are sent using the Instagram button template',async()=>{
+test('AI-generated buttons are sent inside an Instagram Generic Template card',async()=>{
   const requests=[];const fetch=async(url,init)=>{requests.push({url,body:JSON.parse(init.body)});return Response.json({message_id:'button-mid'});};
   await runtime(fetch).sendInstagramText('business','customer','token','Choose an option',[{type:'postback',title:'Pricing',payload:'show_pricing'}]);
-  assert.equal(requests.length,1);assert.equal(requests[0].body.message.attachment.payload.template_type,'button');
-  assert.deepEqual(requests[0].body.message.attachment.payload.buttons,[{type:'postback',title:'Pricing',payload:'show_pricing'}]);
+  assert.equal(requests.length,1);assert.equal(requests[0].body.message.attachment.payload.template_type,'generic');
+  assert.equal(requests[0].body.message.attachment.payload.elements.length,1);
+  assert.deepEqual(requests[0].body.message.attachment.payload.elements[0].buttons,[{type:'postback',title:'Pricing',payload:'show_pricing'}]);
 });
