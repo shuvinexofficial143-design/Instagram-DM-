@@ -8,9 +8,19 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
   return !/(?:\b(?:do not|don't|never|no)\b|मत|नहीं|(?:^|\s)ना(?=\s|$))[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,45}(?:\b(?:do not|don't|never|disabled|not allowed)\b|मत|नहीं|(?:^|\s)ना(?=\s|$))/iu.test(value);
 }
 
+export function customerRequestsInstagramButtons(message: unknown): boolean {
+  const value = String(message || '');
+  return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,35}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\s+(?:ke|ki|mein|roop)\b|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
+}
+
 function validTitle(value: unknown): string {
   const title = String(value || '').trim().replace(/\s+/g, ' ');
-  return title.length > 0 && title.length <= 20 ? title : '';
+  return Array.from(title).slice(0, 20).join('');
+}
+
+function buttonPayload(title: string, index: number): string {
+  const slug = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+  return slug || `option_\${index + 1}`;
 }
 
 export function normalizeInstagramButtons(value: unknown): InstagramInteractiveButton[] {
@@ -36,31 +46,30 @@ export function normalizeInstagramButtons(value: unknown): InstagramInteractiveB
   return result;
 }
 
-export function extractInstagramButtons(
-  response: unknown,
-  enabled: boolean
-): { text: string; buttons: InstagramInteractiveButton[] } {
+export function extractInstagramButtons(response: unknown, enabled: boolean): { text: string; buttons: InstagramInteractiveButton[] } {
   const raw = String(response || '');
   const marker = /\[\[IG_BUTTONS\]\]([\s\S]*?)\[\[\/IG_BUTTONS\]\]/iu;
   const match = raw.match(marker);
-  const text = raw.replace(marker, '').replace(/\[\[IG_BUTTONS\]\][\s\S]*$/iu, '').replace(/\[\[\/?IG_BUTTONS\]\]/giu, '').trim();
-  if (!enabled || !match) return { text, buttons: [] };
-  try {
-    const parsed = JSON.parse(match[1]);
-    return { text, buttons: normalizeInstagramButtons(parsed?.buttons) };
-  } catch {
-    return { text, buttons: [] };
+  if (!enabled) return { text: raw.replace(marker, '').trim(), buttons: [] };
+  if (match) {
+    const text = raw.replace(marker, '').replace(/\[\[IG_BUTTONS\]\][\s\S]*$/iu, '').replace(/\[\[\/?IG_BUTTONS\]\]/giu, '').trim();
+    try { return { text, buttons: normalizeInstagramButtons(JSON.parse(match[1])?.buttons) }; }
+    catch { return { text, buttons: [] }; }
   }
+  const candidates: string[] = [];
+  const kept: string[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const item = line.trim().match(/^\[([^\]\r\n]{1,80})\]$/u);
+    if (item && candidates.length < 3) candidates.push(item[1].trim());
+    else kept.push(line);
+  }
+  const buttons = candidates.map((title, index) => ({ type: 'postback' as const, title: validTitle(title), payload: buttonPayload(validTitle(title), index) })).filter(button => button.title);
+  return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), buttons };
 }
 
 export function instagramButtonMessage(text: string, buttons: unknown): any | null {
   const safeButtons = normalizeInstagramButtons(buttons);
   const body = String(text || '').trim();
   if (!safeButtons.length || !body || body.length > 640) return null;
-  return {
-    attachment: {
-      type: 'template',
-      payload: { template_type: 'button', text: body, buttons: safeButtons },
-    },
-  };
+  return { attachment: { type: 'template', payload: { template_type: 'button', text: body, buttons: safeButtons } } };
 }
