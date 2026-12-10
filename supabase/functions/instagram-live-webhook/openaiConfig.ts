@@ -81,8 +81,8 @@ export function personalizeBusinessPrompt(prompt: unknown, rawUsername: unknown)
 }
 
 export const DM_AI_MODEL = 'gpt-5.6-luna';
-export const MAX_BUSINESS_PROMPT_CHARS = 120000;
-export const MAX_BUSINESS_PROMPT_BYTES = 180000;
+export const MAX_BUSINESS_PROMPT_CHARS = 180000;
+export const MAX_BUSINESS_PROMPT_BYTES = 240000;
 
 export function businessPrompt(value:unknown, fallback='You are a helpful Instagram assistant. Reply briefly about this business.') {
  const prompt=String(value||fallback).trim();
