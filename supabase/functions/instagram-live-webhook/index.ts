@@ -8,7 +8,7 @@ import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryP
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
-import {extractInstagramButtons,instagramButtonMessage,promptAllowsInteractiveButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
+import {extractInstagramButtons,instagramButtonMessage,promptAllowsInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2065,12 +2065,13 @@ Deno.serve(async (req: Request) => {
     const scannedCustomerFacts=await customerScan;
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
     const baseSystemPrompt = businessPrompt(aiAction?.ai_system_instruction);
-    const buttonPermission = promptAllowsInteractiveButtons(baseSystemPrompt);
+    const buttonRequested = customerRequestsInstagramButtons(item.text);
+    const buttonPermission = promptAllowsInteractiveButtons(baseSystemPrompt) || buttonRequested;
     const buttonInstructions = buttonPermission ? `
 
-Interactive Instagram buttons are enabled by the business instructions. When buttons would make the next step easier, create up to three concise options. Append one machine-readable block after your customer-facing reply, exactly in this format:
-[[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}] }[[/IG_BUTTONS]]
-Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If buttons are not useful for this reply, do not append the block.` : '';
+Interactive Instagram buttons are enabled for this reply because the business instructions allow them or the customer explicitly requested them. When the customer explicitly asks for buttons, you MUST create up to three real Instagram buttons in addition to a short reply. Never print decorative bracketed labels such as [Start Trial]. Append one machine-readable block after your customer-facing reply, exactly in this format:
+[[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}]}[[/IG_BUTTONS]]
+Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If the customer explicitly requested buttons, do not omit the block.`
     const systemPrompt = `${baseSystemPrompt}${buttonInstructions}
 
 Instagram DM style rules:
