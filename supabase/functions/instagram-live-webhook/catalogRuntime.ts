@@ -418,8 +418,11 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
  const images=[...new Set((options.images||[]).map(url=>safeImageUrl(url,true)).filter(Boolean))];
  if(images.length>5)return {text:catalogHindi(options.text)?'एक बार में अधिकतम पाँच फोटो भेजिए, ताकि हर डिज़ाइन सही से देखा जा सके।':'Please send up to five photos at a time so I can check every design.',warning:'Too many customer images for one comparison.'};
  const deadline=Date.now()+(images.length?25000:Math.max(options.timeoutMs||10000,14000));
+ // Reserve enough context for the complete business prompt before trimming older chat history.
+ const configuredBudget=memorySettings(options.memorySettings).input_token_budget;
+ const effectiveInputBudget=Math.max(configuredBudget,Math.min(262144,memoryBytes(options.systemPrompt)+32000));
  const request=async(messages:any[],tools:any[],json=false)=>{
-  const budget=memorySettings(options.memorySettings).input_token_budget;
+  const budget=effectiveInputBudget;
   const size=()=>memoryBytes(messages.map(m=>({...m,content:Array.isArray(m.content)?m.content.filter((c:any)=>c.type==='text'):m.content})))+memoryBytes(tools)+256;
   while(size()>budget){const last=[...messages].reverse().find(m=>m.role==='tool'&&typeof m.content==='string'&&m.content.length>200);if(!last)throw Error('Input context budget exceeded.');last.content=last.content.slice(0,Math.max(100,Math.floor(last.content.length/2)));}
   const requestStarted=Date.now();
@@ -573,7 +576,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
  const userContent=options.text||'A customer sent an image. '+imageWarning;
  const toolsEnabled=Boolean(options.historySearch)&&memorySettings(options.memorySettings).enabled;
  let tools=catalogTools(catalog,toolsEnabled);
- const built=memoryBuildContext({system:instructions,history:options.history,current:userContent,memory:options.memory,settings:{...options.memorySettings,input_token_budget:memorySettings(options.memorySettings).input_token_budget-4096},tools,manualAnchorId:options.manualAnchorId,continuity:options.continuity});
+ const built=memoryBuildContext({system:instructions,history:options.history,current:userContent,memory:options.memory,settings:{...options.memorySettings,input_token_budget:effectiveInputBudget-4096},tools,manualAnchorId:options.manualAnchorId,continuity:options.continuity});
  const messages:any[]=built.messages;
  if(options.customerFacts&&Object.keys(options.customerFacts.facts).length)messages.splice(1,0,{role:'user',content:JSON.stringify({type:'verified_customer_detail_data',facts:customerFactValues(options.customerFacts),missing_configured_fields:(options.customerFacts.configuredFields||[]).map(canonicalCustomerField).filter(field=>field&&!options.customerFacts!.facts[field]),ambiguities:options.customerFacts.issues||[],notice:'Facts come from this customer inbound messages. They override contradictory old summaries. Format checks do not verify delivery or payment.'})});
  let detailRetried=false;
