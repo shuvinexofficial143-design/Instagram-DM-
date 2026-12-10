@@ -259,7 +259,7 @@ function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string)
     enhanced_structured_prompt: (() => {
       const generated = String(obj?.enhanced_structured_prompt || fallback.enhanced_structured_prompt);
       if (generated.includes(sourcePrompt)) return generated;
-      return generated + '\\n\\n# COMPLETE ORIGINAL INSTRUCTIONS (PRESERVED VERBATIM)\\n' + sourcePrompt;
+      return generated + '\n\n# COMPLETE ORIGINAL INSTRUCTIONS (PRESERVED VERBATIM)\n' + sourcePrompt;
     })(),
   };
 }
