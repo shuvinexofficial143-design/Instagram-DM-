@@ -1940,7 +1940,7 @@ Deno.serve(async (req: Request) => {
     // require successful inbound persistence before any customer-facing reply.
     const inboundSaveStart = performance.now();
     let inboundSaveMs = 0;
-    let senderProfile = { username:item.senderUsername||item.senderId, avatar_url:"" };
+    let senderProfile = { username:item.senderId, avatar_url:"" };
     const inboundSaved = persistInboundMessage(admin, workspaceId, item,
       { username: item.senderId, avatar_url: "" }).then(() => true, () => false)
       .then(saved => {
@@ -2064,7 +2064,7 @@ Deno.serve(async (req: Request) => {
 
     const scannedCustomerFacts=await customerScan;
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
-    const baseSystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, profile?.username || item.senderUsername || '');
+    const baseSystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, senderProfile.username);
     const buttonRequested = customerRequestsInstagramButtons(item.text);
     const buttonPermission = !promptDisablesInteractiveButtons(baseSystemPrompt) || buttonRequested;
     const buttonInstructions = buttonPermission ? `
