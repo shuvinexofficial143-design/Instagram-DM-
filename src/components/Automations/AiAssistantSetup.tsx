@@ -95,11 +95,11 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
               value={p.prompt}
               onChange={(e) => p.onPromptChange(e.target.value)}
               rows={10}
-              maxLength={120000}
+              maxLength={119900}
               placeholder="You are the assistant for my business. Help customers with products, prices and orders. Never invent information. Offer human support when unsure."
             />
             <div className="ai-prompt-count">
-              {p.prompt.length.toLocaleString()} / 120,000 characters
+              {p.prompt.length.toLocaleString()} / 119,900 characters
             </div>
             <div className="ai-prompt-tips">
               {promptTips.map((tip) => (
