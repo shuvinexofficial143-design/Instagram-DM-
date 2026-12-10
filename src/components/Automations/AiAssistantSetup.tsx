@@ -85,7 +85,7 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
             </label>
             <p id="ai-prompt-hint">
               Add your business details, reply rules and the information
-              customers should share. To enable automatic clickable buttons,
+              customers should share. Long instructions are automatically organized into labeled sections without dropping your original rules. Use {{customer_username}} wherever you want the verified Instagram handle. To enable automatic clickable buttons,
               write in this prompt that the AI may use buttons when helpful;
               it will choose the button names and options from your instructions.
             </p>
@@ -95,10 +95,11 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
               value={p.prompt}
               onChange={(e) => p.onPromptChange(e.target.value)}
               rows={10}
+              maxLength={120000}
               placeholder="You are the assistant for my business. Help customers with products, prices and orders. Never invent information. Offer human support when unsure."
             />
             <div className="ai-prompt-count">
-              {p.prompt.length.toLocaleString()} characters
+              {p.prompt.length.toLocaleString()} / 120,000 characters
             </div>
             <div className="ai-prompt-tips">
               {promptTips.map((tip) => (
