@@ -20,7 +20,7 @@ function validTitle(value: unknown): string {
 
 function buttonPayload(title: string, index: number): string {
   const slug = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
-  return slug || `option_\${index + 1}`;
+  return slug || ('option_' + (index + 1));
 }
 
 export function normalizeInstagramButtons(value: unknown): InstagramInteractiveButton[] {
