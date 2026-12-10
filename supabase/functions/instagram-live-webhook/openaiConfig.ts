@@ -1,5 +1,5 @@
 /** Shared provider contract for live DMs, preview, extraction and memory. */
-const CATEGORY_RULES = [
+const CATEGORY_RULES: Array<[string, RegExp]> = [
   ["ROLE & IDENTITY", /\b(?:you are|act as|assistant|agent|persona|role|identity)\b|आप कौन|भूमिका/iu],
   ["BUSINESS KNOWLEDGE & OFFERS", /\b(?:business|brand|company|shop|product|service|price|pricing|offer|discount|catalog|stock|availability)\b|व्यापार|बिजनेस|प्रोडक्ट|कीमत|ऑफर/iu],
   ["CUSTOMER JOURNEY & TASKS", /\b(?:customer|lead|sales|order|booking|purchase|checkout|payment|follow.?up|demo|onboard|support)\b|ग्राहक|ऑर्डर|खरीद|डेमो/iu],
@@ -9,7 +9,7 @@ const CATEGORY_RULES = [
   ["POLICIES, LIMITS & GUARDRAILS", /\b(?:never|must not|do not|don't|avoid|policy|refund|return|delivery|shipping|privacy|handoff|human|staff|claim|promise)\b|नहीं करना|कभी न|नियम|रिफंड|डिलीवरी/iu],
 ];
 
-function categoryFor(text) {
+function categoryFor(text: string): string {
   const heading = text.match(/^\s{0,3}#{1,4}\s+(.+)$/m)?.[1]?.trim();
   if (heading) {
     const matched = CATEGORY_RULES.find(([label, pattern]) => pattern.test(heading));
@@ -20,7 +20,7 @@ function categoryFor(text) {
 }
 
 /** Split without summarizing, rewriting, reordering, or dropping any source text. */
-export function splitBusinessPrompt(prompt, maxSectionChars = 2200) {
+export function splitBusinessPrompt(prompt: unknown, maxSectionChars = 2200): Array<{index:number;category:string;content:string}> {
   const source = String(prompt ?? "");
   const limit = Math.max(500, Math.min(4000, Number(maxSectionChars) || 2200));
   const sections = [];
@@ -53,7 +53,7 @@ export function splitBusinessPrompt(prompt, maxSectionChars = 2200) {
 }
 
 /** Adds a compact navigation index while retaining every original instruction verbatim. */
-export function structureBusinessPrompt(prompt) {
+export function structureBusinessPrompt(prompt: unknown): string {
   const source = String(prompt ?? "").trim();
   if (!source) return source;
   const sections = splitBusinessPrompt(source);
@@ -71,7 +71,7 @@ export function structureBusinessPrompt(prompt) {
 }
 
 /** Resolve only the verified Instagram handle; never fabricate a display name. */
-export function personalizeBusinessPrompt(prompt, rawUsername) {
+export function personalizeBusinessPrompt(prompt: unknown, rawUsername: unknown): string {
   const username = String(rawUsername ?? "").trim().replace(/^@/, "").toLowerCase();
   const verified = /^[a-z0-9._]{1,30}$/.test(username) && !/^\d+$/.test(username) ? username : "";
   const replacement = verified ? `@${verified}` : "not available";
