@@ -88,7 +88,7 @@ export function businessPrompt(value:unknown, fallback='You are a helpful Instag
  const prompt=String(value||fallback).trim();
  const bytes=new TextEncoder().encode(prompt).length;
  if(prompt.length>MAX_BUSINESS_PROMPT_CHARS || bytes>MAX_BUSINESS_PROMPT_BYTES) {
-  throw Error('Business instructions are too large. Maximum: 120,000 characters and 180,000 UTF-8 bytes. Nothing is silently cut.');
+  throw Error('Business instructions are too large. Maximum: 180,000 characters and 240,000 UTF-8 bytes. Nothing is silently cut.');
  }
  return prompt;
 }
