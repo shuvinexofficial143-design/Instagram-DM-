@@ -1,6 +1,84 @@
 /** Shared provider contract for live DMs, preview, extraction and memory. */
-import { structureBusinessPrompt, personalizeBusinessPrompt } from './promptStructure.mjs';
-export { structureBusinessPrompt, personalizeBusinessPrompt, splitBusinessPrompt } from './promptStructure.mjs';
+const CATEGORY_RULES = [
+  ["ROLE & IDENTITY", /\b(?:you are|act as|assistant|agent|persona|role|identity)\b|आप कौन|भूमिका/iu],
+  ["BUSINESS KNOWLEDGE & OFFERS", /\b(?:business|brand|company|shop|product|service|price|pricing|offer|discount|catalog|stock|availability)\b|व्यापार|बिजनेस|प्रोडक्ट|कीमत|ऑफर/iu],
+  ["CUSTOMER JOURNEY & TASKS", /\b(?:customer|lead|sales|order|booking|purchase|checkout|payment|follow.?up|demo|onboard|support)\b|ग्राहक|ऑर्डर|खरीद|डेमो/iu],
+  ["RESPONSE STYLE & LANGUAGE", /\b(?:tone|style|language|reply|response|concise|short|friendly|professional|emoji|format)\b|भाषा|जवाब|इमोजी/iu],
+  ["CUSTOMER DATA & PERSONALIZATION", /\b(?:username|instagram handle|customer name|phone|mobile|email|address|city|collect|capture|personaliz)\b|यूजरनेम|नाम|फोन|पता/iu],
+  ["BUTTONS & INTERACTION", /\b(?:button|interactive|postback|quick repl|menu|option|cta|call.?to.?action)\b|बटन|विकल्प/iu],
+  ["POLICIES, LIMITS & GUARDRAILS", /\b(?:never|must not|do not|don't|avoid|policy|refund|return|delivery|shipping|privacy|handoff|human|staff|claim|promise)\b|नहीं करना|कभी न|नियम|रिफंड|डिलीवरी/iu],
+];
+
+function categoryFor(text) {
+  const heading = text.match(/^\s{0,3}#{1,4}\s+(.+)$/m)?.[1]?.trim();
+  if (heading) {
+    const matched = CATEGORY_RULES.find(([label, pattern]) => pattern.test(heading));
+    if (matched) return matched[0];
+  }
+  const matched = CATEGORY_RULES.find(([, pattern]) => pattern.test(text));
+  return matched?.[0] || "ADDITIONAL BUSINESS INSTRUCTIONS";
+}
+
+/** Split without summarizing, rewriting, reordering, or dropping any source text. */
+export function splitBusinessPrompt(prompt, maxSectionChars = 2200) {
+  const source = String(prompt ?? "");
+  const limit = Math.max(500, Math.min(4000, Number(maxSectionChars) || 2200));
+  const sections = [];
+  let current = "";
+  const flush = () => {
+    if (!current) return;
+    sections.push({ index: sections.length + 1, category: categoryFor(current), content: current });
+    current = "";
+  };
+  for (const line of source.match(/[^\n]*(?:\n|$)/g) || []) {
+    if (!line) continue;
+    if (current && current.length + line.length > limit) flush();
+    if (line.length > limit) {
+      let part = "";
+      for (const character of line) {
+        if (part.length + character.length > limit) {
+          current = part;
+          flush();
+          part = "";
+        }
+        part += character;
+      }
+      current = part;
+    } else {
+      current += line;
+    }
+  }
+  flush();
+  return sections;
+}
+
+/** Adds a compact navigation index while retaining every original instruction verbatim. */
+export function structureBusinessPrompt(prompt) {
+  const source = String(prompt ?? "").trim();
+  if (!source) return source;
+  const sections = splitBusinessPrompt(source);
+  const index = sections.map(section => `- Section ${section.index} — ${section.category}`).join("\n");
+  const body = sections.map(section => `## Section ${section.index} — ${section.category}\n${section.content}`).join("\n");
+  return [
+    "# SYSTEM PROMPT — NAVIGATION MAP",
+    "Read and follow every section. This map only organizes the business instructions; it does not replace, summarize, weaken, or override them.",
+    "Apply specific rules together. If two rules appear to conflict, follow the more specific rule for the current customer request while preserving safety, factual accuracy, and the business owner's explicit constraints.",
+    "# SECTION INDEX",
+    index,
+    "# COMPLETE BUSINESS INSTRUCTIONS — SOURCE TEXT PRESERVED",
+    body,
+  ].join("\n\n");
+}
+
+/** Resolve only the verified Instagram handle; never fabricate a display name. */
+export function personalizeBusinessPrompt(prompt, rawUsername) {
+  const username = String(rawUsername ?? "").trim().replace(/^@/, "").toLowerCase();
+  const verified = /^[a-z0-9._]{1,30}$/.test(username) && !/^\d+$/.test(username) ? username : "";
+  const replacement = verified ? `@${verified}` : "not available";
+  const source = String(prompt ?? "").replace(/\{\{\s*(?:customer_username|instagram_username|username)\s*\}\}/gi, replacement);
+  if (!verified) return source;
+  return `${source}\n\n# VERIFIED CUSTOMER PROFILE\nCustomer's Instagram username (verified from the connected Instagram conversation): @${verified}. Use their handle naturally when it helps the conversation; do not force it into every reply and do not mistake the numeric Instagram ID for a username.`;
+}
 
 export const DM_AI_MODEL = 'gpt-5.6-luna';
 export const MAX_BUSINESS_PROMPT_CHARS = 120000;
