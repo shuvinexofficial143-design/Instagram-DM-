@@ -358,8 +358,8 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ ok: false, error: 'Prompt is required.' });
   }
 
-  if (prompt.length > 120000 || new TextEncoder().encode(prompt).length > 180000) {
-    return res.status(413).json({ ok: false, error: 'Prompt exceeds 120,000 characters or 180,000 UTF-8 bytes.' });
+  if (prompt.length > 180000 || new TextEncoder().encode(prompt).length > 240000) {
+    return res.status(413).json({ ok: false, error: 'Prompt exceeds 180,000 characters or 240,000 UTF-8 bytes.' });
   }
 
   const fallback = localAnalyze(prompt);
