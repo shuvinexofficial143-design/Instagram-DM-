@@ -61,9 +61,10 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     try { return { text, buttons: normalizeInstagramButtons(JSON.parse(match[1])?.buttons) }; }
     catch { return { text, buttons: [] }; }
   }
+  const lines = raw.split(/\r?\n/);
   const candidates: string[] = [];
   const kept: string[] = [];
-  for (const line of raw.split(/\r?\n/)) {
+  for (const line of lines) {
     const item = line.trim().match(/^\[([^\]\r\n]{1,80})\]$/u);
     if (item) {
       if (candidates.length < 3) candidates.push(item[1].trim());
@@ -71,6 +72,34 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
       // labels instead of leaking fake, non-clickable button text to the customer.
     } else kept.push(line);
   }
+
+  // Some model responses ignore the machine-readable marker and emit a menu as
+  // plain, short lines (often separated by blank lines). Recover only a trailing
+  // group of 2-3 compact label-like lines; never scan or convert prose mid-reply.
+  if (!candidates.length) {
+    let end = lines.length - 1;
+    while (end >= 0 && !lines[end].trim()) end--;
+    let start = end;
+    const isLabel = (line: string) => {
+      const value = line.trim();
+      return !!value && Array.from(value).length <= 20 &&
+        !/^(?:[-*•]|\d+[.)])\s/u.test(value) &&
+        !/[.!?;:]$/.test(value) && !/^\[\[/.test(value);
+    };
+    while (start >= 0 && end - start < 8) {
+      if (!lines[start].trim()) { start--; continue; }
+      if (!isLabel(lines[start])) break;
+      start--;
+    }
+    const tail = lines.slice(start + 1, end + 1).filter(line => line.trim());
+    if (tail.length >= 2 && tail.length <= 3) {
+      candidates.push(...tail.map(line => line.trim()));
+      lines.splice(start + 1);
+      kept.length = 0;
+      kept.push(...lines);
+    }
+  }
+
   const buttons = candidates.map((title, index) => ({ type: 'postback' as const, title: validTitle(title), payload: buttonPayload(validTitle(title), index) })).filter(button => button.title);
   return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), buttons };
 }
