@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt } from '../supabase/functions/instagram-live-webhook/promptStructure.mjs';
+import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
 
 test('splits a long prompt into labeled sections without losing or reordering source text', () => {
   const source = '# ROLE\nYou are a sales assistant.\n\n# PRICING\nNever invent prices.\n'.repeat(90);
