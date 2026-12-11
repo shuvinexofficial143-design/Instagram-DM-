@@ -1412,7 +1412,12 @@ function extractAutomationEvents(event: any): any[] {
     const sharedMediaUnknown = (shared.hasSharedMedia||additional.hasSharedMedia)&&!sharedMediaRefs.length;
     const sharedCaption = extractSharedInstagramMediaContext(message);
     const additionalCaption = extractSharedInstagramMediaContext(value === message ? null : value);
-    const sharedMediaContext = sharedCaption.caption ? sharedCaption : additionalCaption;
+    const sharedMediaContext = {
+      caption: sharedCaption.caption || additionalCaption.caption,
+      permalink: sharedCaption.permalink || additionalCaption.permalink,
+      mediaType: sharedCaption.mediaType || additionalCaption.mediaType,
+      hashtags: [...new Set([...sharedCaption.hashtags,...additionalCaption.hashtags])].slice(0,40),
+    };
     const adSource = normalizeInstagramAdSource(value.referral || message.referral);
     const postback = value.postback || message.postback || {};
     const postbackText = postback.title ? `${asText(postback.title,120)}${postback.payload && postback.payload !== postback.title ? ` (${asText(postback.payload,500)})` : ''}` : asText(postback.payload,6000);
