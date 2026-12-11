@@ -6,6 +6,7 @@ import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagram
 import { memorySettings,memoryLogPreview } from './smartMemory.ts';
 import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryParts, catalogDeliveryStyle, extractImageAttachments, generateCatalogReply, loadWorkspaceCatalogs, resolveCatalogReference, selectProductPhotos } from "./catalogRuntime.ts";
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
+import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
 import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
@@ -1409,6 +1410,9 @@ function extractAutomationEvents(event: any): any[] {
     const additional = extractInstagramSharedMedia(value === message ? null : value);
     const sharedMediaRefs = [...new Set([...shared.references,...additional.references])].slice(0,8);
     const sharedMediaUnknown = (shared.hasSharedMedia||additional.hasSharedMedia)&&!sharedMediaRefs.length;
+    const sharedCaption = extractSharedInstagramMediaContext(message);
+    const additionalCaption = extractSharedInstagramMediaContext(value === message ? null : value);
+    const sharedMediaContext = sharedCaption.caption ? sharedCaption : additionalCaption;
     const adSource = normalizeInstagramAdSource(value.referral || message.referral);
     const postback = value.postback || message.postback || {};
     const postbackText = postback.title ? `${asText(postback.title,120)}${postback.payload && postback.payload !== postback.title ? ` (${asText(postback.payload,500)})` : ''}` : asText(postback.payload,6000);
@@ -1421,7 +1425,7 @@ function extractAutomationEvents(event: any): any[] {
     const senderUsername = String(value.from?.username || value.sender?.username || "").trim().toLowerCase();
     if (!text || !senderId || !recipientId || message.is_echo || value.is_echo || message.is_self || value.is_self || senderId === entryId) return;
     const timestamp = Number(value.timestamp || entry.time || Date.now());
-    items.push({ entryId, senderId, senderUsername, recipientId, text, timestamp, mediaId, images, adSource,sharedMediaRefs,sharedMediaUnknown, postId:String(value.referral?.media?.id||message.referral?.media?.id||message.reply_to?.media?.id||sharedMediaRefs[0]||''),
+    items.push({ entryId, senderId, senderUsername, recipientId, text, timestamp, mediaId, images, adSource,sharedMediaRefs,sharedMediaUnknown,sharedMediaContext, postId:String(value.referral?.media?.id||message.referral?.media?.id||message.reply_to?.media?.id||sharedMediaRefs[0]||''),
       triggerType: story || mediaId ? "story_reply" : "dm",
       messageId: String(message.mid || value.mid || `dm_${senderId}_${timestamp}_${text}`),
     });
@@ -2165,6 +2169,10 @@ Instagram DM style rules:
         // Follow rewards are gated by a fresh, real Meta API result, never a customer's claim.
         const followOfferEnabled=/(?:follow|फॉलो)[\s\S]{0,120}10\s*%|10\s*%[\s\S]{0,120}(?:follow|फॉलो)/iu.test(baseSystemPrompt);
         const verifiedFollowStatus=followOfferEnabled?await getVerifiedFollowStatus(item.senderId,accessToken):null;
+        const enrichedSharedMedia = (item.sharedMediaRefs?.length || item.sharedMediaUnknown)
+          ? await enrichSharedInstagramMediaContext(item.sharedMediaRefs||[],accessToken,item.sharedMediaContext||{caption:'',permalink:'',mediaType:'',hashtags:[]})
+          : (item.sharedMediaContext||{caption:'',permalink:'',mediaType:'',hashtags:[]});
+        const sharedMediaPromptContext = formatSharedInstagramMediaContext(enrichedSharedMedia);
         let generated:any;try{generated = await generateReply(
           openaiKey,
           model,
@@ -2174,7 +2182,7 @@ Instagram DM style rules:
           isGreeting,
           selectedCatalog ? {...selectedCatalog,onSelect:(chosen:any)=>{selectedCatalog=chosen;sendCatalog=true;}} : undefined,
           turnImages, catalogWarning, {
-            memory:context.memory,memorySettings:context.memory_settings,continuity:context.continuity,manualAnchorId:context.manual_context?.id,customerFacts:scannedCustomerFacts,signal:turnWatch?.signal,postId:item.postId,adSource:item.adSource,sharedMediaRefs:item.sharedMediaRefs||[],sharedMediaUnknown:Boolean(item.sharedMediaUnknown),recentPhotoUrls,previousCustomerImages,followStatus:verifiedFollowStatus,followDiscountPercent:followOfferEnabled?10:undefined,
+            memory:context.memory,memorySettings:context.memory_settings,continuity:context.continuity,manualAnchorId:context.manual_context?.id,customerFacts:scannedCustomerFacts,signal:turnWatch?.signal,postId:item.postId,adSource:item.adSource,sharedMediaRefs:item.sharedMediaRefs||[],sharedMediaUnknown:Boolean(item.sharedMediaUnknown),sharedMediaContext:sharedMediaPromptContext,recentPhotoUrls,previousCustomerImages,followStatus:verifiedFollowStatus,followDiscountPercent:followOfferEnabled?10:undefined,
             historySearch:async(query:string)=>{const {data,error}=await admin.rpc('autoreply_search_conversation',{p_workspace:workspaceId,p_sender:item.senderId,p_query:query});if(error)throw Error('Historical search unavailable');return data;},
             onUsage:(usage:any)=>{for(const key of ['input_tokens','output_tokens','cached_input_tokens','calls','provider_ms'])replyUsage[key]+=usage[key]||0;replyUsage.usage_available=replyUsage.usage_available||usage.usage_available;},
           }
