@@ -18,14 +18,16 @@ export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
 }
 
 /** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
+/** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
 export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const value = String(prompt || '');
   if (promptDisablesInteractiveButtons(value)) return false;
   const required = '(?:must|mandatory|required|compulsory|always|every time|each time|should always|जरूरी|अनिवार्य|आवश्यक|हमेशा|हर बार|बनाना जरूरी|बनाकर भेजना जरूरी|बनाना है|भेजना है|रखना है|होने चाहिए|रहने चाहिए)';
-  const explicit = new RegExp('(?:' + required + ')[^\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,100}(?:' + required + ')', 'iu').test(value);
-  const opening = /(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)[^\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,100}(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)/iu.test(value);
-  const action = /(?:send|show|create|make|include|add|provide|भेज|बन|दिखा|रख)[^\n]{0,80}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,80}(?:send|show|create|make|include|add|provide|भेज|बन|दिखा|रख)/iu.test(value);
-  return explicit || opening || (action && /(?:buttons?|बटन)/iu.test(value));
+  const explicit = new RegExp('(?:' + required + ')[^\\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,100}(?:' + required + ')', 'iu').test(value);
+  const notOmitted = /(?:do not|don't|never)\\s+(?:omit|skip|forget|leave out|exclude)[^\\n]{0,35}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,60}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(value);
+  const opening = /(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)[^\\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,100}(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)/iu.test(value);
+  const action = /(?:must|should|required|always|send|show|create|make|include|add|provide|have|contain|चाहिए|भेज|बन|दिखा|रख)[^\\n]{0,80}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,80}(?:must|should|required|always|send|show|create|make|include|add|provide|have|contain|चाहिए|भेज|बन|दिखा|रख)/iu.test(value);
+  return explicit || notOmitted || (opening && action);
 }
 
 export function customerRequestsInstagramButtons(message: unknown): boolean {
