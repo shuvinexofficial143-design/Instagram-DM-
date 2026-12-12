@@ -11,19 +11,19 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
 export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
   // "Do not omit/skip/forget buttons" is a requirement, not a prohibition.
   const value = String(prompt || '').replace(
-    /(?:do not|don't|never)\\s+(?:omit|skip|forget|leave out|exclude)[^\\n]{0,35}(?:buttons?|बटन)/giu,
+    /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(?:buttons?|बटन)/giu,
     ''
   );
-  return /(?:\\b(?:do not|don't|never|no|disable|disabled|avoid)\\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,60}(?:\\b(?:do not|don't|never|disabled|not allowed|avoid)\\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
+  return /(?:\b(?:do not|don't|never|no|disable|disabled|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:\b(?:do not|don't|never|disabled|not allowed|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
 }
 
 /** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
 export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const value = String(prompt || '');
   const required = '(?:must|mandatory|required|compulsory|always|every time|each time|should always|जरूरी|अनिवार्य|आवश्यक|हमेशा|हर बार|बनाना जरूरी|बनाकर भेजना जरूरी|बनाना है|भेजना है|रखना है|होने चाहिए|रहने चाहिए)';
-  const explicit = new RegExp('(?:' + required + ')[^\\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,100}(?:' + required + ')', 'iu').test(value);
-  const opening = /(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)[^\\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,100}(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)/iu.test(value);
-  const action = /(?:send|show|create|make|include|add|provide|भेज|बन|दिखा|रख)[^\\n]{0,80}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,80}(?:send|show|create|make|include|add|provide|भेज|बन|दिखा|रख)/iu.test(value);
+  const explicit = new RegExp('(?:' + required + ')[^\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,100}(?:' + required + ')', 'iu').test(value);
+  const opening = /(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)[^\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,100}(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)/iu.test(value);
+  const action = /(?:send|show|create|make|include|add|provide|भेज|बन|दिखा|रख)[^\n]{0,80}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,80}(?:send|show|create|make|include|add|provide|भेज|बन|दिखा|रख)/iu.test(value);
   return explicit || (opening && action);
 }
 
