@@ -6,7 +6,7 @@ import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagram
 import { memorySettings,memoryLogPreview } from './smartMemory.ts';
 import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryParts, catalogDeliveryStyle, extractImageAttachments, generateCatalogReply, loadWorkspaceCatalogs, resolveCatalogReference, selectProductPhotos } from "./catalogRuntime.ts";
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
-import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext} from './sharedReelContext.ts';
+import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
 import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
@@ -1421,9 +1421,9 @@ function extractAutomationEvents(event: any): any[] {
     const adSource = normalizeInstagramAdSource(value.referral || message.referral);
     const postback = value.postback || message.postback || {};
     const postbackText = postback.title ? `${asText(postback.title,120)}${postback.payload && postback.payload !== postback.title ? ` (${asText(postback.payload,500)})` : ''}` : asText(postback.payload,6000);
-    const text = asText(message.text || value.text, 6000) || postbackText || (images.length ? "[Customer sent an image]" :
-      (shared.hasSharedMedia||additional.hasSharedMedia ? ((sharedCaption.caption||additionalCaption.caption) ? "[Customer shared an Instagram Reel/Post]" : "Hi") :
-      (Array.isArray(message.attachments)&&message.attachments.some((a:any)=>a?.type==="image") ? "[Customer image unavailable. Ask for a new clear photo or product name.]" : "")));
+    const sharedMediaFallback = sharedMediaFallbackMessage(shared.hasSharedMedia||additional.hasSharedMedia,sharedCaption.caption||additionalCaption.caption,images.length>0);
+    const text = asText(message.text || value.text, 6000) || postbackText || sharedMediaFallback ||
+      (Array.isArray(message.attachments)&&message.attachments.some((a:any)=>a?.type==="image") ? "[Customer image unavailable. Ask for a new clear photo or product name.]" : "");
     const senderId = String(value.sender?.id || value.from?.id || "");
     const entryId = String(entry.id || "");
     const recipientId = String(value.recipient?.id || entryId);
