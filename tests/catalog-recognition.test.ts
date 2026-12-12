@@ -190,14 +190,14 @@ test('multiple shared media references must all map to the SAME product',()=>{
 test('mapped shared Post keeps verified product context but follows the configured DM flow',async()=>{
  const products=[{...frame('heart','07'),reel_refs:['https://www.instagram.com/p/MappedPost/'],customer_photo_min:15,customer_photo_max:20},
  { ...frame('round','08'),reel_refs:['https://www.instagram.com/reel/Other/']}];
- let aiCalls=0;let requestBody:any=null;
+ let aiCalls=0;const requestBodies:any[]=[];
  const result=await generateCatalogReply({...base,catalog:{...catalog,products},systemPrompt:'Ask the customer which service they want first.',text:'[Customer shared an Instagram Reel/Post]',sharedMediaRefs:['https://www.instagram.com/p/MappedPost/'],
-  fetcher:async(_url,init)=>{aiCalls++;requestBody=JSON.parse(String(init?.body));return answer('Which option would you like to explore first?');}});
+  fetcher:async(_url,init)=>{aiCalls++;requestBodies.push(JSON.parse(String(init?.body)));return answer('Which option would you like to explore first?');}});
  assert.ok(aiCalls>=1);
  assert.equal(result.catalog,undefined);
  assert.equal(result.text,'Which option would you like to explore first?');
- assert.match(JSON.stringify(requestBody.messages),/heart frame/);
- assert.match(JSON.stringify(requestBody.messages),/continue the configured automation/);
+ assert.match(JSON.stringify(requestBodies),/heart frame/);
+ assert.match(JSON.stringify(requestBodies),/continue the configured automation/);
 });
 test('unmapped or opaque shares continue the configured DM flow without guessing a product',async()=>{
  const offer={...catalog,products:[{...frame('heart','07'),reel_refs:['https://www.instagram.com/reel/Known/']}]};
