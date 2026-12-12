@@ -928,7 +928,7 @@ test('rapid separate image messages are coalesced and every pending image reache
  const messages=f.apiCalls.filter(c=>c.body.message);assert.equal(messages.length,1);assert.ok(messages[0].body.message.text);assert.equal(messages[0].body.message.attachment,undefined);
 });
 
-test('signed Instagram DM share attachment routes Reel to exact SKU image and price',async()=>{
+test('signed Instagram DM Reel share keeps verified context and follows the configured AI opening flow',async()=>{
  const rule={...ai,actions:ai.actions.map(a=>a.type==='ai_chatbot'?{...a,catalog_id:'products'}:a)};
  const products=[{id:'frame',catalog_id:'products',name:'Heart Frame',price:'₹299',description:'Personalized frame',active:true,images:['https://images.example/heart.jpg'],reel_refs:['https://www.instagram.com/reel/FrameAbC/'],customer_photo_min:15,customer_photo_max:20},
  {id:'pendant',catalog_id:'products',name:'Love Pair Necklace',price:'₹360',description:'White',active:true,images:['https://images.example/necklace.jpg'],reel_refs:['https://www.instagram.com/reel/PendantX/']}];
@@ -936,34 +936,39 @@ test('signed Instagram DM share attachment routes Reel to exact SKU image and pr
  const ev=dm('reel-share','',{attachments:[{type:'share',payload:{url:'https://www.instagram.com/reel/FrameAbC/?igsh=abc'}}]});
  const response=await f.direct(ev);
  assert.equal(response.body.sent,1);
- assert.equal(f.aiInputs.length,0);
+ assert.ok(f.aiInputs.length>=1);
  const inbound=f.writes.find(w=>w.collection==='inbox_messages'&&w.id==='reel-share');
  assert.deepEqual(Array.from(inbound.data.shared_media_refs),['https://www.instagram.com/reel/FrameAbC/?igsh=abc']);
- const sent=f.apiCalls.find(c=>c.body.message?.attachment?.payload?.template_type==='generic');
- assert.equal(sent.body.message.attachment.payload.elements[0].image_url,'https://images.example/heart.jpg');
- assert.match(sent.body.message.attachment.payload.elements[0].subtitle,/₹299/);
- assert.equal(sent.body.message.attachment.payload.elements.length,1);
+ assert.ok(f.aiInputs.some(messages=>messages.some(m=>String(m.content).includes('Heart Frame'))),'Verified product context was not passed to AI');
+ const sent=f.apiCalls.find(c=>c.body.message);
+ assert.ok(sent?.body.message.text);
+ assert.equal(sent.body.message.attachment,undefined,'Sharing a Reel alone must not auto-send product photos');
 });
-test('text Instagram Post links also route without Meta ad referral',async()=>{
+test('text Instagram Post links keep the link context but do not auto-send a product photo',async()=>{
  const rule={...ai,actions:ai.actions.map(a=>a.type==='ai_chatbot'?{...a,catalog_id:'products'}:a)};
  const f=fixture([rule],{catalogs:[{id:'products',name:'Store',active:true}],products:[
   {id:'frame',catalog_id:'products',name:'Photo Frame',price:'₹250',active:true,images:['https://images.example/f.jpg'],reel_refs:['https://www.instagram.com/p/PhotoPost1/']}
  ]});
  const r=await f.direct(dm('post-link','https://www.instagram.com/p/PhotoPost1/'));
  assert.equal(r.body.sent,1);
- assert.equal(f.apiCalls.filter(c=>c.body.message).length,1);
- assert.equal(f.apiCalls.find(c=>c.body.message)?.body.message.attachment.payload.elements[0].image_url,'https://images.example/f.jpg');
+ assert.equal(f.aiInputs.length,1);
+ const sent=f.apiCalls.find(c=>c.body.message);
+ assert.ok(sent?.body.message.text);
+ assert.equal(sent.body.message.attachment,undefined);
 });
-test('unmapped shared Reel does not borrow an old Ad ID or send an unrelated product image',async()=>{
+test('unmapped shared Reel continues the greeting flow without borrowing an old Ad ID or sending unrelated photos',async()=>{
  const rule={...ai,actions:ai.actions.map(a=>a.type==='ai_chatbot'?{...a,catalog_id:'products'}:a)};
  const f=fixture([rule],{catalogs:[{id:'products',name:'Store',active:true}],products:[
  {id:'necklace',catalog_id:'products',name:'Necklace',price:'₹360',active:true,images:['https://images.example/n.jpg'],ad_refs:['12022222'],reel_refs:['https://www.instagram.com/reel/Known/']}
  ]});
  const r=await f.direct(dm('unmapped-share','',{attachments:[{type:'share',payload:{url:'https://www.instagram.com/reel/OtherUnknown/'}}],referral:{ad_id:'12022222'}}));
  assert.equal(r.body.sent,1);
+ assert.ok(f.aiInputs.length>=1);
  assert.equal(f.apiCalls.some(c=>c.body.message?.attachment),false);
- const text=f.apiCalls.find(c=>c.body.message)?.body.message.text;
- assert.match(text,/catalog|Catalog|Style Number/);
+ const prompt=f.aiInputs.flat().map(m=>String(m.content||'')).join('\\n');
+ assert.match(prompt,/AI: Hi/);
+ assert.match(prompt,/https:\/\/www.instagram.com\/reel\/OtherUnknown\//);
+ assert.doesNotMatch(prompt,/12022222/);
 });
 
 
@@ -971,4 +976,14 @@ test('an Instagram button postback becomes a customer DM turn with the selected 
   const {helpers}=fixture();const {extractAutomationEvents}=helpers;
   const items=extractAutomationEvents({entry:[{id:'business',messaging:[{sender:{id:'123456789'},recipient:{id:'business'},timestamp:1765300000000,postback:{title:'Pricing',payload:'show_pricing'}}]}]});
   assert.equal(items.length,1);assert.equal(items[0].triggerType,'dm');assert.match(items[0].text,/Pricing/);assert.match(items[0].text,/show_pricing/);
+});
+test('tapping an Instagram button produces a follow-up AI reply for the selected option',async()=>{
+ const f=fixture([ai]);
+ const event=dm('button-postback','');
+ event.entry[0].messaging[0].postback={title:'Pricing',payload:'show_pricing'};
+ const result=await f.direct(event);
+ assert.equal(result.body.sent,1);
+ assert.ok(f.aiInputs.length>=1);
+ assert.ok(f.aiInputs.some(messages=>messages.some(m=>String(m.content).includes('Pricing (show_pricing)'))));
+ assert.ok(f.apiCalls.some(c=>c.body.message?.text));
 });
