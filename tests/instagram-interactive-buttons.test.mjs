@@ -84,3 +84,32 @@ test('button payloads remain postback actions that can carry a selected choice',
  assert.equal(r.buttons[0].payload,'services');
  assert.equal(r.buttons[1].payload,'pricing');
 });
+
+
+test('four long unnumbered choices under a heading become three short clickable buttons',()=>{
+ const r=mod.extractInstagramButtons(`Here are options:
+Start your free trial with us today
+View all subscription plans and pricing
+Complete the setup with our team
+Talk to our team for support`,true);
+ assert.deepEqual(r.buttons.map(button=>button.title),['Start Free Trial','View Plans','Complete Setup']);
+ assert.equal(r.text,'Here are options:');
+ assert.ok(r.buttons.every(button=>Array.from(button.title).length<=20));
+});
+
+test('button-only AI output still creates a real Instagram template payload',()=>{
+ const buttons=[{type:'postback',title:'View Plans',payload:'view_plans'}];
+ const message=mod.instagramButtonMessage('',buttons);
+ assert.equal(message.attachment.payload.template_type,'generic');
+ assert.equal(message.attachment.payload.elements[0].title,'कृपया नीचे दिए गए विकल्पों में से चुनें।');
+ assert.deepEqual(message.attachment.payload.elements[0].buttons,buttons);
+});
+
+test('long button labels are shortened to clear labels rather than cut mid-word',()=>{
+ const r=mod.normalizeInstagramButtons([
+  {type:'postback',title:'View all subscription plans and pricing details',payload:'view_plans'},
+  {type:'postback',title:'Complete the setup with our expert team',payload:'complete_setup'},
+  {type:'postback',title:'Talk to our customer support team',payload:'talk_to_team'}
+ ]);
+ assert.deepEqual(r.map(button=>button.title),['View Plans','Complete Setup','Talk to Team']);
+});
