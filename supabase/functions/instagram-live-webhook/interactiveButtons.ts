@@ -9,8 +9,25 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
 }
 
 export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
-  const value = String(prompt || '');
+  // "Do not omit/skip/forget buttons" is a requirement, not a prohibition.
+  const value = String(prompt || '').replace(
+    /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(buttons?|बटन)/giu,
+    '$1'
+  );
   return /(?:\b(?:do not|don't|never|no|disable|disabled|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:\b(?:do not|don't|never|disabled|not allowed|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
+}
+
+/** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
+/** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
+export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
+  const value = String(prompt || '');
+  if (promptDisablesInteractiveButtons(value)) return false;
+  const required = '(?:must|mandatory|required|compulsory|always|every time|each time|should always|जरूरी|अनिवार्य|आवश्यक|हमेशा|हर बार|बनाना जरूरी|बनाकर भेजना जरूरी|बनाना है|भेजना है|रखना है|होने चाहिए|रहने चाहिए)';
+  const explicit = new RegExp('(?:' + required + ')[^\\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,100}(?:' + required + ')', 'iu').test(value);
+  const notOmitted = /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(value);
+  const opening = /(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)[^\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,100}(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)/iu.test(value);
+  const action = /(?:must|should|required|always|send|show|create|make|include|add|provide|have|contain|चाहिए|भेज|बन|दिखा|रख)[^\n]{0,80}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,80}(?:must|should|required|always|send|show|create|make|include|add|provide|have|contain|चाहिए|भेज|बन|दिखा|रख)/iu.test(value);
+  return explicit || notOmitted || (opening && action);
 }
 
 export function customerRequestsInstagramButtons(message: unknown): boolean {
@@ -51,6 +68,14 @@ export function normalizeInstagramButtons(value: unknown): InstagramInteractiveB
   return result;
 }
 
+function menuLabel(line: string): string {
+  return line.trim()
+    .replace(/^(?:\d{1,2}[.)]|[-*•])\s*/u, '')
+    .replace(/^\*\*(.*?)\*\*$/u, '$1')
+    .replace(/^["'“”](.*)["'“”]$/u, '$1')
+    .trim();
+}
+
 export function extractInstagramButtons(response: unknown, enabled: boolean): { text: string; buttons: InstagramInteractiveButton[] } {
   const raw = String(response || '');
   const marker = /\[\[IG_BUTTONS\]\]([\s\S]*?)\[\[\/IG_BUTTONS\]\]/iu;
@@ -61,6 +86,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     try { return { text, buttons: normalizeInstagramButtons(JSON.parse(match[1])?.buttons) }; }
     catch { return { text, buttons: [] }; }
   }
+
   const lines = raw.split(/\r?\n/);
   const candidates: string[] = [];
   const kept: string[] = [];
@@ -68,50 +94,48 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     const item = line.trim().match(/^\[([^\]\r\n]{1,80})\]$/u);
     if (item) {
       if (candidates.length < 3) candidates.push(item[1].trim());
-      // Instagram supports at most three buttons. Drop any extra bracket-only
-      // labels instead of leaking fake, non-clickable button text to the customer.
     } else kept.push(line);
   }
 
-  // Some model responses ignore the machine-readable marker and emit a menu as
-  // plain, short lines (often separated by blank lines). Recover only a trailing
-  // group of 2-3 compact label-like lines; never scan or convert prose mid-reply.
+  // Recover a trailing 2-3 item menu even when the model emits a numbered or
+  // bulleted list instead of the required machine-readable button block.
   if (!candidates.length) {
     let end = lines.length - 1;
     while (end >= 0 && !lines[end].trim()) end--;
     let start = end;
-    const isLabel = (line: string) => {
-      const value = line.trim();
-      return !!value && Array.from(value).length <= 20 &&
-        !/^(?:[-*•]|\d+[.)])\s/u.test(value) &&
-        !/[.!?;:]$/.test(value) && !/^\[\[/.test(value);
-    };
     while (start >= 0 && end - start < 8) {
       if (!lines[start].trim()) { start--; continue; }
-      if (!isLabel(lines[start])) break;
+      const label = menuLabel(lines[start]);
+      const hasListPrefix = /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(lines[start].trim());
+      const isLabel = !!label && Array.from(label).length <= 80 &&
+        !/[.!?;:]$/.test(label) && !/^\[\[/.test(label) &&
+        (hasListPrefix || Array.from(label).length <= 40);
+      if (!isLabel) break;
       start--;
     }
     const tail = lines.slice(start + 1, end + 1).filter(line => line.trim());
     if (tail.length >= 2 && tail.length <= 3) {
-      candidates.push(...tail.map(line => line.trim()));
+      candidates.push(...tail.map(menuLabel));
       lines.splice(start + 1);
       kept.length = 0;
       kept.push(...lines);
     }
   }
 
-  const buttons = candidates.map((title, index) => ({ type: 'postback' as const, title: validTitle(title), payload: buttonPayload(validTitle(title), index) })).filter(button => button.title);
+  const buttons = candidates.slice(0, 3).map((title, index) => ({
+    type: 'postback' as const,
+    title: validTitle(title),
+    payload: buttonPayload(validTitle(title), index),
+  })).filter(button => button.title);
   return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), buttons };
 }
 
 export function instagramButtonMessage(text: string, buttons: unknown): any | null {
   const safeButtons = normalizeInstagramButtons(buttons);
-  const body = String(text || '').trim();
-  if (!safeButtons.length || !body || body.length > 640) return null;
+  let body = String(text || '').trim();
+  if (!safeButtons.length || !body) return null;
+  if (body.length > 640) body = body.slice(0, 637).trimEnd() + '…';
 
-  // A single Generic Template card gives Instagram a structured card surface
-  // around the copy and its actions. Keep the complete copy within Meta's
-  // title/subtitle limits; retain the Button Template for longer replies.
   if (body.length <= 160) {
     const title = body.slice(0, 80);
     const subtitle = body.slice(80, 160).trim();

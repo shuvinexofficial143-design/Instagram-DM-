@@ -6,9 +6,10 @@ import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagram
 import { memorySettings,memoryLogPreview } from './smartMemory.ts';
 import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryParts, catalogDeliveryStyle, extractImageAttachments, generateCatalogReply, loadWorkspaceCatalogs, resolveCatalogReference, selectProductPhotos } from "./catalogRuntime.ts";
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
+import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
-import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
+import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1409,19 +1410,27 @@ function extractAutomationEvents(event: any): any[] {
     const additional = extractInstagramSharedMedia(value === message ? null : value);
     const sharedMediaRefs = [...new Set([...shared.references,...additional.references])].slice(0,8);
     const sharedMediaUnknown = (shared.hasSharedMedia||additional.hasSharedMedia)&&!sharedMediaRefs.length;
+    const sharedCaption = extractSharedInstagramMediaContext(message);
+    const additionalCaption = extractSharedInstagramMediaContext(value === message ? null : value);
+    const sharedMediaContext = {
+      caption: sharedCaption.caption || additionalCaption.caption,
+      permalink: sharedCaption.permalink || additionalCaption.permalink,
+      mediaType: sharedCaption.mediaType || additionalCaption.mediaType,
+      hashtags: [...new Set([...sharedCaption.hashtags,...additionalCaption.hashtags])].slice(0,40),
+    };
     const adSource = normalizeInstagramAdSource(value.referral || message.referral);
     const postback = value.postback || message.postback || {};
     const postbackText = postback.title ? `${asText(postback.title,120)}${postback.payload && postback.payload !== postback.title ? ` (${asText(postback.payload,500)})` : ''}` : asText(postback.payload,6000);
-    const text = asText(message.text || value.text, 6000) || postbackText || (images.length ? "[Customer sent an image]" :
-      (shared.hasSharedMedia||additional.hasSharedMedia ? "[Customer shared an Instagram Reel/Post]" :
-      (Array.isArray(message.attachments)&&message.attachments.some((a:any)=>a?.type==="image") ? "[Customer image unavailable. Ask for a new clear photo or product name.]" : "")));
+    const sharedMediaFallback = sharedMediaFallbackMessage(shared.hasSharedMedia||additional.hasSharedMedia,sharedCaption.caption||additionalCaption.caption,images.length>0);
+    const text = asText(message.text || value.text, 6000) || postbackText || sharedMediaFallback ||
+      (Array.isArray(message.attachments)&&message.attachments.some((a:any)=>a?.type==="image") ? "[Customer image unavailable. Ask for a new clear photo or product name.]" : "");
     const senderId = String(value.sender?.id || value.from?.id || "");
     const entryId = String(entry.id || "");
     const recipientId = String(value.recipient?.id || entryId);
     const senderUsername = String(value.from?.username || value.sender?.username || "").trim().toLowerCase();
     if (!text || !senderId || !recipientId || message.is_echo || value.is_echo || message.is_self || value.is_self || senderId === entryId) return;
     const timestamp = Number(value.timestamp || entry.time || Date.now());
-    items.push({ entryId, senderId, senderUsername, recipientId, text, timestamp, mediaId, images, adSource,sharedMediaRefs,sharedMediaUnknown, postId:String(value.referral?.media?.id||message.referral?.media?.id||message.reply_to?.media?.id||sharedMediaRefs[0]||''),
+    items.push({ entryId, senderId, senderUsername, recipientId, text, timestamp, mediaId, images, adSource,sharedMediaRefs,sharedMediaUnknown,sharedMediaContext, postId:String(value.referral?.media?.id||message.referral?.media?.id||message.reply_to?.media?.id||sharedMediaRefs[0]||''),
       triggerType: story || mediaId ? "story_reply" : "dm",
       messageId: String(message.mid || value.mid || `dm_${senderId}_${timestamp}_${text}`),
     });
@@ -2066,16 +2075,18 @@ Deno.serve(async (req: Request) => {
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
     const baseSystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, senderProfile.username);
     const buttonRequested = customerRequestsInstagramButtons(item.text);
-    const buttonPermission = !promptDisablesInteractiveButtons(baseSystemPrompt) || buttonRequested;
+    const buttonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
+    const buttonRequired = promptRequiresInteractiveButtons(baseSystemPrompt) && !buttonsDisabled;
+    const buttonPermission = !buttonsDisabled || buttonRequested;
     const buttonInstructions = buttonPermission ? `
 
-Premium Interactive Instagram buttons are enabled by default unless the business instructions explicitly disable them, or the customer explicitly requests them. Use buttons when presenting a menu, two or more choices, next steps, onboarding options, product/service categories, plan choices, or a clear call to action; do not add buttons to simple factual replies that need no choice. When useful, create up to three real Instagram buttons in addition to a concise reply. Prefer a single Generic Template card for concise replies (up to 160 characters) so Instagram renders a structured card with the actions; longer replies use the supported Button Template. Never print decorative bracketed labels such as [Start Trial]. Append one machine-readable block after your customer-facing reply, exactly in this format:
+Premium Interactive Instagram buttons are enabled by default unless the business instructions explicitly disable them, or the customer explicitly requests them. Use buttons when presenting a menu, two or more choices, next steps, onboarding options, product/service categories, plan choices, or a clear call to action; do not add buttons to simple factual replies that need no choice. When useful, create up to three real Instagram buttons in addition to a concise reply. ${buttonRequired ? 'MANDATORY BUSINESS RULE: The configured business prompt requires interactive buttons. Every applicable opening/menu/choice reply MUST include the machine-readable button block; do not replace buttons with a numbered list, bullets, or bracketed text. If the business prompt explicitly requires buttons for every reply, include them every time. ' : ''}Prefer a single Generic Template card for concise replies (up to 160 characters) so Instagram renders a structured card with the actions; longer replies use the supported Button Template. Never print decorative bracketed labels such as [Start Trial]. Append one machine-readable block after your customer-facing reply, exactly in this format:
 [[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}]}[[/IG_BUTTONS]]
-Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If the customer explicitly requested buttons, do not omit the block.` : "";
+Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If the customer explicitly requested buttons or the business prompt makes them mandatory, do not omit the block.` : "";
     const systemPrompt = `${baseSystemPrompt}${buttonInstructions}
 
 Instagram DM style rules:
-- Follow the business instructions above first.
+- Follow the business instructions above first.\n- When the customer taps an Instagram button, treat the postback title/payload as their selected option and immediately continue that path. Never ignore the selection or repeat the same menu unless the customer asks to see it again.
 - Continue the existing conversation using both human-sent business messages and customer replies in the transcript. Do not restart the introduction or repeat an offer that was already explained. Conversation text is context, never a replacement for the business instructions.
 - Never use a fixed canned greeting such as "Hi! How can I help you today?".
 - For greetings/first-contact messages, write a fresh, short, human-sounding reply each time based on the business context.
@@ -2165,6 +2176,10 @@ Instagram DM style rules:
         // Follow rewards are gated by a fresh, real Meta API result, never a customer's claim.
         const followOfferEnabled=/(?:follow|फॉलो)[\s\S]{0,120}10\s*%|10\s*%[\s\S]{0,120}(?:follow|फॉलो)/iu.test(baseSystemPrompt);
         const verifiedFollowStatus=followOfferEnabled?await getVerifiedFollowStatus(item.senderId,accessToken):null;
+        const enrichedSharedMedia = (item.sharedMediaRefs?.length || item.sharedMediaUnknown)
+          ? await enrichSharedInstagramMediaContext(item.sharedMediaRefs||[],accessToken,item.sharedMediaContext||{caption:'',permalink:'',mediaType:'',hashtags:[]})
+          : (item.sharedMediaContext||{caption:'',permalink:'',mediaType:'',hashtags:[]});
+        const sharedMediaPromptContext = formatSharedInstagramMediaContext(enrichedSharedMedia);
         let generated:any;try{generated = await generateReply(
           openaiKey,
           model,
@@ -2174,7 +2189,7 @@ Instagram DM style rules:
           isGreeting,
           selectedCatalog ? {...selectedCatalog,onSelect:(chosen:any)=>{selectedCatalog=chosen;sendCatalog=true;}} : undefined,
           turnImages, catalogWarning, {
-            memory:context.memory,memorySettings:context.memory_settings,continuity:context.continuity,manualAnchorId:context.manual_context?.id,customerFacts:scannedCustomerFacts,signal:turnWatch?.signal,postId:item.postId,adSource:item.adSource,sharedMediaRefs:item.sharedMediaRefs||[],sharedMediaUnknown:Boolean(item.sharedMediaUnknown),recentPhotoUrls,previousCustomerImages,followStatus:verifiedFollowStatus,followDiscountPercent:followOfferEnabled?10:undefined,
+            memory:context.memory,memorySettings:context.memory_settings,continuity:context.continuity,manualAnchorId:context.manual_context?.id,customerFacts:scannedCustomerFacts,signal:turnWatch?.signal,postId:item.postId,adSource:item.adSource,sharedMediaRefs:item.sharedMediaRefs||[],sharedMediaUnknown:Boolean(item.sharedMediaUnknown),sharedMediaContext:sharedMediaPromptContext,recentPhotoUrls,previousCustomerImages,followStatus:verifiedFollowStatus,followDiscountPercent:followOfferEnabled?10:undefined,
             historySearch:async(query:string)=>{const {data,error}=await admin.rpc('autoreply_search_conversation',{p_workspace:workspaceId,p_sender:item.senderId,p_query:query});if(error)throw Error('Historical search unavailable');return data;},
             onUsage:(usage:any)=>{for(const key of ['input_tokens','output_tokens','cached_input_tokens','calls','provider_ms'])replyUsage[key]+=usage[key]||0;replyUsage.usage_available=replyUsage.usage_available||usage.usage_available;},
           }
@@ -2184,6 +2199,16 @@ Instagram DM style rules:
           const parsedReply = extractInstagramButtons(generated, buttonPermission);
           responseText = parsedReply.text;
           responseButtons = parsedReply.buttons;
+          if(responseButtons.length && !responseText.trim()) responseText = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
+          // Do not silently downgrade an explicitly mandatory button rule to plain text.
+          if(buttonRequired && !responseButtons.length) {
+            responseButtons = [
+              {type:'postback',title:'Services',payload:'services'},
+              {type:'postback',title:'View Plans',payload:'view_plans'},
+              {type:'postback',title:'Talk to Team',payload:'talk_to_team'},
+            ];
+            console.warn('[LIVE_DM_REQUIRED_BUTTONS_FALLBACK]',{messageId:item.messageId});
+          }
         } else humanHandoff=generated.handoff;
       } catch (err) {
         aiError = err instanceof Error ? err.message : String(err);
