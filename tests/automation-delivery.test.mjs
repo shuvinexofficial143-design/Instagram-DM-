@@ -968,7 +968,7 @@ test('unmapped shared Reel continues the greeting flow without borrowing an old 
  const allMessages=f.aiInputs.flat();
  const prompt=allMessages.map(m=>String(m.content||'')).join('\\n');
  const customerTurn=allMessages.filter(m=>m.role==='user').at(-1)?.content||'';
- assert.match(customerTurn,/^Hi(?:\\n|$)/);
+ assert.ok(String(customerTurn).startsWith('Hi\\n'));
  assert.match(prompt,/https:\/\/www.instagram.com\/reel\/OtherUnknown\//);
 });
 
