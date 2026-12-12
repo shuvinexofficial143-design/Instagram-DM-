@@ -2117,7 +2117,8 @@ Instagram DM style rules:
     const sharedReplyAllowed = false;
     const cachedReply = sharedReplyAllowed ? asText(context?.cached_reply, 1000) : "";
 
-    // A mandatory button prompt must go through the AI path; canned greeting fast replies bypass button generation.\n    if (instantReply && !buttonRequired && !buttonRequested) {
+    // A mandatory button prompt must go through the AI path; canned greeting fast replies bypass button generation.
+    if (instantReply && !buttonRequired && !buttonRequested) {
       responseText = instantReply;
       fastPath = "greeting";
       console.log("[LIVE_DM_FAST_PATH]", {
