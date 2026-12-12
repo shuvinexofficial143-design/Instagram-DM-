@@ -17,6 +17,7 @@ test('mandatory button rules are detected separately from optional suggestions',
  assert.equal(mod.promptRequiresInteractiveButtons('Always send buttons in the first reply.'),true);
  assert.equal(mod.promptRequiresInteractiveButtons('Buttons are mandatory for every menu.'),true);
  assert.equal(mod.promptRequiresInteractiveButtons('Buttons may be used when useful.'),false);
+ assert.equal(mod.promptRequiresInteractiveButtons('In the first reply, buttons are optional.'),false);
  assert.equal(mod.promptRequiresInteractiveButtons('First message should have three buttons.'),true);
  assert.equal(mod.promptRequiresInteractiveButtons('Do not omit buttons from the first reply.'),true);
  assert.equal(mod.promptRequiresInteractiveButtons('Do not use buttons in the first reply.'),false);
