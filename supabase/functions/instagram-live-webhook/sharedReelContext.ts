@@ -78,3 +78,13 @@ export function formatSharedInstagramMediaContext(value: SharedInstagramMediaCon
     value.mediaType ? "Media type: " + value.mediaType : "",
   ].filter(Boolean).join("\n").slice(0, 4200);
 }
+
+
+/** Convert a contextless shared Reel into a normal first-contact greeting. */
+export function sharedMediaFallbackMessage(hasSharedMedia: boolean, caption: string, hasImage: boolean): string {
+  if (hasImage) return "[Customer sent an image]";
+  if (!hasSharedMedia) return "";
+  return String(caption || "").trim()
+    ? "[Customer shared an Instagram Reel/Post]"
+    : "Hi";
+}
