@@ -2199,6 +2199,7 @@ Instagram DM style rules:
           const parsedReply = extractInstagramButtons(generated, buttonPermission);
           responseText = parsedReply.text;
           responseButtons = parsedReply.buttons;
+          if(responseButtons.length && !responseText.trim()) responseText = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
           // Do not silently downgrade an explicitly mandatory button rule to plain text.
           if(buttonRequired && !responseButtons.length) {
             responseButtons = [
