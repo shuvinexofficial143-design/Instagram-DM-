@@ -11,8 +11,8 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
 export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
   // "Do not omit/skip/forget buttons" is a requirement, not a prohibition.
   const value = String(prompt || '').replace(
-    /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(?:buttons?|बटन)/giu,
-    ''
+    /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(buttons?|बटन)/giu,
+    '$1'
   );
   return /(?:\b(?:do not|don't|never|no|disable|disabled|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:\b(?:do not|don't|never|disabled|not allowed|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
 }
