@@ -187,24 +187,29 @@ test('multiple shared media references must all map to the SAME product',()=>{
  assert.equal(matchSharedInstagramMedia(products,['180333','https://www.instagram.com/p/Unknown/']).status,'ambiguous');
  assert.equal(matchSharedInstagramMedia(products,['https://www.instagram.com/p/Unknown/']).status,'none');
 });
-test('exact shared Post opens correct product photos and saved price without AI guessing',async()=>{
+test('mapped shared Post keeps verified product context but follows the configured DM flow',async()=>{
  const products=[{...frame('heart','07'),reel_refs:['https://www.instagram.com/p/MappedPost/'],customer_photo_min:15,customer_photo_max:20},
  { ...frame('round','08'),reel_refs:['https://www.instagram.com/reel/Other/']}];
- let aiCalls=0;
- const result=await generateCatalogReply({...base,catalog:{...catalog,products},text:'[Customer shared an Instagram Reel/Post]',sharedMediaRefs:['https://www.instagram.com/p/MappedPost/'],
-  fetcher:async()=>{aiCalls++;throw Error('Explicit share must resolve deterministically');}});
- assert.equal(aiCalls,0);
- assert.equal(result.catalog?.products.length,1);
- assert.equal(result.catalog?.products[0].id,'heart');
- assert.equal(result.catalog?.elements?.[0]?.image_url,products[0].images[0]);
- assert.match(result.text||'',/₹250/);
- assert.match(result.text||'',/15–20/);
+ let aiCalls=0;let requestBody:any=null;
+ const result=await generateCatalogReply({...base,catalog:{...catalog,products},systemPrompt:'Ask the customer which service they want first.',text:'[Customer shared an Instagram Reel/Post]',sharedMediaRefs:['https://www.instagram.com/p/MappedPost/'],
+  fetcher:async(_url,init)=>{aiCalls++;requestBody=JSON.parse(String(init?.body));return answer('Which option would you like to explore first?');}});
+ assert.equal(aiCalls,1);
+ assert.equal(result.catalog,undefined);
+ assert.equal(result.text,'Which option would you like to explore first?');
+ assert.match(JSON.stringify(requestBody.messages),/heart frame/);
+ assert.match(JSON.stringify(requestBody.messages),/continue the configured automation/);
 });
-test('unmapped or opaque shares ask for clarification instead of guessing another product',async()=>{
+test('unmapped or opaque shares continue the configured DM flow without guessing a product',async()=>{
  const offer={...catalog,products:[{...frame('heart','07'),reel_refs:['https://www.instagram.com/reel/Known/']}]};
- const opts={...base,catalog:offer,text:'[Customer shared an Instagram Reel/Post]',fetcher:async()=>{throw Error('No guessing');}};
- assert.equal((await generateCatalogReply({...opts,sharedMediaUnknown:true})).catalog,undefined);
- assert.equal((await generateCatalogReply({...opts,sharedMediaRefs:['https://www.instagram.com/reel/Unknown/']})).catalog,undefined);
+ const requests:any[]=[];
+ const opts={...base,catalog:offer,systemPrompt:'Ask the customer which service they want first.',text:'[Customer shared an Instagram Reel/Post]',fetcher:async(_url,init)=>{requests.push(JSON.parse(String(init?.body)));return answer('Welcome! Which option would you like to explore?');}};
+ const unknown=await generateCatalogReply({...opts,sharedMediaUnknown:true});
+ const unmapped=await generateCatalogReply({...opts,sharedMediaRefs:['https://www.instagram.com/reel/Unknown/']});
+ assert.equal(unknown.catalog,undefined);
+ assert.equal(unmapped.catalog,undefined);
+ assert.equal(requests.length,2);
+ assert.match(JSON.stringify(requests),/Do not claim an exact SKU/);
+ assert.match(JSON.stringify(requests),/continue the configured automation flow/);
 });
 
 
