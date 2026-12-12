@@ -36,8 +36,25 @@ export function customerRequestsInstagramButtons(message: unknown): boolean {
 }
 
 function validTitle(value: unknown): string {
-  const title = String(value || '').trim().replace(/\s+/g, ' ');
-  return Array.from(title).slice(0, 20).join('');
+  let title = String(value || '').trim().replace(/\s+/g, ' ').replace(/^\[|\]$/g, '');
+  const shortcuts: Array<[RegExp, string]> = [
+    [/^(?:start|begin)(?: your)? free trial.*$/iu, 'Start Free Trial'],
+    [/^(?:view|see|check).*(?:subscription )?plans?.*$/iu, 'View Plans'],
+    [/^(?:complete|finish).*(?:setup|installation).*$/iu, 'Complete Setup'],
+    [/^(?:talk|speak|connect).*(?:our )?(?:team|human|support).*$/iu, 'Talk to Team'],
+    [/^(?:book|get|watch).*(?:a )?demo.*$/iu, 'Book Demo'],
+    [/^(?:ask|send).*(?:a )?(?:question|query).*$/iu, 'Ask Question'],
+    [/^instagram.*automation.*$/iu, 'Instagram DM'],
+    [/^whatsapp.*automation.*$/iu, 'WhatsApp DM'],
+  ];
+  for (const [pattern, replacement] of shortcuts) {
+    if (pattern.test(title)) { title = replacement; break; }
+  }
+  const chars = Array.from(title);
+  if (chars.length <= 20) return title;
+  const shortened = chars.slice(0, 20).join('');
+  const boundary = shortened.lastIndexOf(' ');
+  return (boundary >= 8 ? shortened.slice(0, boundary) : shortened).replace(/[\s|,;:.-]+$/u, '').trim();
 }
 
 function buttonPayload(title: string, index: number): string {
@@ -97,25 +114,29 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     } else kept.push(line);
   }
 
-  // Recover a trailing 2-3 item menu even when the model emits a numbered or
-  // bulleted list instead of the required machine-readable button block.
+  // Recover short option lists even when the model ignores the JSON marker.
+  // Accept up to 12 choices, then expose only the best three Instagram can show.
   if (!candidates.length) {
     let end = lines.length - 1;
     while (end >= 0 && !lines[end].trim()) end--;
     let start = end;
-    while (start >= 0 && end - start < 8) {
+    while (start >= 0 && end - start < 12) {
       if (!lines[start].trim()) { start--; continue; }
       const label = menuLabel(lines[start]);
       const hasListPrefix = /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(lines[start].trim());
-      const isLabel = !!label && Array.from(label).length <= 80 &&
-        !/[.!?;:]$/.test(label) && !/^\[\[/.test(label) &&
-        (hasListPrefix || Array.from(label).length <= 40);
+      const isLabel = !!label && Array.from(label).length <= 120 &&
+        !/[.!;:]$/.test(label) && !/^\[\[/.test(label) &&
+        (hasListPrefix || Array.from(label).length <= 80);
       if (!isLabel) break;
       start--;
     }
     const tail = lines.slice(start + 1, end + 1).filter(line => line.trim());
-    if (tail.length >= 2 && tail.length <= 3) {
-      candidates.push(...tail.map(menuLabel));
+    const separatedFromReply = start < 0 || !lines[start].trim();
+    const isExplicitList = tail.length > 0 && tail.every(line =>
+      /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(line.trim())
+    );
+    if (tail.length >= 2 && tail.length <= 12 && (separatedFromReply || isExplicitList)) {
+      candidates.push(...tail.slice(0, 3).map(menuLabel));
       lines.splice(start + 1);
       kept.length = 0;
       kept.push(...lines);
@@ -133,7 +154,9 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
 export function instagramButtonMessage(text: string, buttons: unknown): any | null {
   const safeButtons = normalizeInstagramButtons(buttons);
   let body = String(text || '').trim();
-  if (!safeButtons.length || !body) return null;
+  if (!safeButtons.length) return null;
+  // A button-only AI response is still a valid interactive message.
+  if (!body) body = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
   if (body.length > 640) body = body.slice(0, 637).trimEnd() + '…';
 
   if (body.length <= 160) {
