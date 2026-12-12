@@ -4,6 +4,7 @@ import {
   extractSharedInstagramMediaContext,
   enrichSharedInstagramMediaContext,
   formatSharedInstagramMediaContext,
+  sharedMediaFallbackMessage,
 } from '../supabase/functions/instagram-live-webhook/sharedReelContext.ts';
 
 test('extracts Reel caption, permalink and hashtags from a Meta share attachment', () => {
@@ -66,4 +67,11 @@ test('does not make Graph API calls when a caption is already present', async ()
   });
   assert.equal(called, false);
   assert.deepEqual(value, initial);
+});
+
+test('contextless Reel-only DMs enter the greeting flow instead of asking what to do with the Reel', () => {
+  assert.equal(sharedMediaFallbackMessage(true, '', false), 'Hi');
+  assert.equal(sharedMediaFallbackMessage(true, 'New summer collection #summer', false), '[Customer shared an Instagram Reel/Post]');
+  assert.equal(sharedMediaFallbackMessage(false, '', false), '');
+  assert.equal(sharedMediaFallbackMessage(true, '', true), '[Customer sent an image]');
 });
