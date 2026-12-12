@@ -118,3 +118,12 @@ test('long button labels are shortened to clear labels rather than cut mid-word'
 test('configured welcome flow makes the first greeting use real buttons',()=>{
  assert.equal(mod.promptRequiresInteractiveButtons('Welcome Message + Welcome Buttons भेजो।'),true);
 });
+
+
+test('real Instagram DM menu with a preceding question is converted into tappable buttons',()=>{
+ const message = 'Instagram DM Automation से आप DMs को automatically manage कर सकते हैं—AI customer questions का जवाब दे सकता है, product information share कर सकता है और enquiries ले सकता है। 🤖📩\\n\\nआप किस बारे में जानना चाहेंगे?\\n\\n1. 🤖 AI Chatbot / AI Replies\\n2. ⚡ DM & Auto Reply Automation\\n3. 🎬 Comment to DM / Reel Automation';
+ const r=mod.extractInstagramButtons(message,true);
+ assert.deepEqual(r.buttons.map(button=>button.title),['🤖 AI Chatbot / AI Replies','⚡ DM & Auto Reply','🎬 Comment to DM /']);
+ assert.ok(r.text.endsWith('आप किस बारे में जानना चाहेंगे?'));
+ assert.equal(mod.instagramButtonMessage(r.text,r.buttons).attachment.payload.template_type,'button');
+});
