@@ -125,7 +125,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
       const label = menuLabel(lines[start]);
       const hasListPrefix = /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(lines[start].trim());
       const isLabel = !!label && Array.from(label).length <= 120 &&
-        !/[.!;:]$/.test(label) && !/^\[\[/.test(label) &&
+        !/[.!;:?？।]$/.test(label) && !/^\[\[/.test(label) &&
         (hasListPrefix || Array.from(label).length <= 80);
       if (!isLabel) break;
       start--;
