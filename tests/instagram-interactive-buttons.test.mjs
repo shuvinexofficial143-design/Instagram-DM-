@@ -113,3 +113,8 @@ test('long button labels are shortened to clear labels rather than cut mid-word'
  ]);
  assert.deepEqual(r.map(button=>button.title),['View Plans','Complete Setup','Talk to Team']);
 });
+
+
+test('configured welcome flow makes the first greeting use real buttons',()=>{
+ assert.equal(mod.promptRequiresInteractiveButtons('Welcome Message + Welcome Buttons भेजो।'),true);
+});
