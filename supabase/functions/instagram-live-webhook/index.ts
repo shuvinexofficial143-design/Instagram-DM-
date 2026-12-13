@@ -9,7 +9,7 @@ import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttrib
 import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
-import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
+import {extractInstagramButtons,extractConfiguredInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2203,12 +2203,23 @@ Instagram DM style rules:
           if(responseButtons.length && !responseText.trim()) responseText = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
           // Do not silently downgrade an explicitly mandatory button rule to plain text.
           if(buttonRequired && !responseButtons.length) {
-            responseButtons = [
-              {type:'postback',title:'Services',payload:'services'},
-              {type:'postback',title:'View Plans',payload:'view_plans'},
-              {type:'postback',title:'Talk to Team',payload:'talk_to_team'},
-            ];
-            console.warn('[LIVE_DM_REQUIRED_BUTTONS_FALLBACK]',{messageId:item.messageId});
+            const normalizedInput = String(item.text || '').trim().toLowerCase();
+            const section = isGreeting || /^(?:hi|hey|hello|hii|नमस्ते|हाय)[!.\\s]*$/iu.test(normalizedInput)
+              ? 'welcome'
+              : /(?:yes|yeah|yep|haan|हाँ|हां|interested|confirm|talk to team|team se baat|बात करनी)/iu.test(normalizedInput)
+                ? 'final'
+                : /(?:demo|pricing|price|trial|setup|plan|service|interested|दाम|कीमत|डेमो|ट्रायल|सेटअप)/iu.test(responseText + ' ' + normalizedInput)
+                  ? 'interested'
+                  : 'welcome';
+            responseButtons = extractConfiguredInstagramButtons(baseSystemPrompt, section);
+            if(!responseButtons.length) {
+              responseButtons = [
+                {type:'postback',title:'Services',payload:'services'},
+                {type:'postback',title:'View Plans',payload:'view_plans'},
+                {type:'postback',title:'Talk to Team',payload:'talk_to_team'},
+              ];
+            }
+            console.warn('[LIVE_DM_REQUIRED_BUTTONS_FALLBACK]',{messageId:item.messageId,section,buttonCount:responseButtons.length});
           }
         } else humanHandoff=generated.handoff;
       } catch (err) {
