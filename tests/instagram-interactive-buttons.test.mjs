@@ -157,3 +157,17 @@ Interested Customer:
  assert.equal(payload.attachment.payload.template_type,'generic');
  assert.deepEqual(payload.attachment.payload.elements[0].buttons.map(b=>b.payload),['instagram_dm','whatsapp_dm','other_services']);
 });
+
+
+test('Aarvi rule against fake text buttons does not disable real interactive buttons',()=>{
+ const prompt=`केवल वास्तविक Interactive Buttons Supported होने पर ही Buttons भेजो।
+Text में Button का नाम लिखकर उसे Clickable मत बताओ।
+Welcome Buttons:
+1. 📸 Instagram Automation
+2. 💬 WhatsApp Automation
+3. 📢 Other Services
+हर Button का सही Callback और Backend Action होना चाहिए। यदि Interactive Buttons काम नहीं कर रहे हों तो उन्हें Text में नकली Buttons की तरह मत दिखाओ।`;
+ assert.equal(mod.promptDisablesInteractiveButtons(prompt),false);
+ assert.equal(mod.promptAllowsInteractiveButtons(prompt),true);
+ assert.equal(mod.promptRequiresInteractiveButtons(prompt),true);
+});
