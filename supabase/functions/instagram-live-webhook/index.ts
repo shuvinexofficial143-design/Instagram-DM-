@@ -9,7 +9,7 @@ import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttrib
 import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
-import {extractInstagramButtons,extractConfiguredInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,type InstagramInteractiveButton} from './interactiveButtons.ts';
+import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1281,7 +1281,8 @@ async function sendInstagramText(
   recipientId: string,
   accessToken: string,
   text: string,
-  buttons: InstagramInteractiveButton[] = []
+  buttons: InstagramInteractiveButton[] = [],
+  quickReplies: InstagramQuickReply[] = []
 ) {
   const response = await fetch(
     `https://graph.instagram.com/${GRAPH_VERSION}/${encodeURIComponent(
@@ -1295,7 +1296,7 @@ async function sendInstagramText(
       },
       body: JSON.stringify({
         recipient: { id: recipientId },
-        message: instagramButtonMessage(text, buttons) || { text: text.slice(0, 1000) },
+        message: instagramButtonMessage(text, buttons, quickReplies) || { text: text.slice(0, 1000) },
       }),
       // Never retry a Send API call: a timeout can follow a successful delivery.
       signal: AbortSignal.timeout(10000),
@@ -1374,6 +1375,7 @@ function conversationHistory(context:any):any[] {
   return messages.filter((_:any,i:number)=>chosen.has(i)).map((m:any)=>({...m,content:asText(m.content,6000)}));
 }
 
+
 /** Referral-only webhooks carry no customer message and must NEVER trigger a DM. */
 async function saveStandaloneAdReferrals(admin:any,event:any) {
   for(const entry of Array.isArray(event?.entry)?event.entry:[]){
@@ -1420,9 +1422,12 @@ function extractAutomationEvents(event: any): any[] {
     };
     const adSource = normalizeInstagramAdSource(value.referral || message.referral);
     const postback = value.postback || message.postback || {};
+    const quickReply = value.quick_reply || message.quick_reply || {};
+    const quickReplyText = quickReply.title ? asText(quickReply.title,120) + (quickReply.payload && quickReply.payload !== quickReply.title ? ' (' + asText(quickReply.payload,500) + ')' : '') : asText(quickReply.payload,6000);
     const postbackText = postback.title ? `${asText(postback.title,120)}${postback.payload && postback.payload !== postback.title ? ` (${asText(postback.payload,500)})` : ''}` : asText(postback.payload,6000);
     const sharedMediaFallback = sharedMediaFallbackMessage(shared.hasSharedMedia||additional.hasSharedMedia,sharedCaption.caption||additionalCaption.caption,images.length>0);
-    const text = asText(message.text || value.text, 6000) || postbackText || sharedMediaFallback ||
+    const rawText = asText(message.text || value.text, 6000);
+    const text = (quickReplyText && rawText === asText(quickReply.title,120) ? quickReplyText : rawText) || postbackText || sharedMediaFallback ||
       (Array.isArray(message.attachments)&&message.attachments.some((a:any)=>a?.type==="image") ? "[Customer image unavailable. Ask for a new clear photo or product name.]" : "");
     const senderId = String(value.sender?.id || value.from?.id || "");
     const entryId = String(entry.id || "");
@@ -2078,12 +2083,19 @@ Deno.serve(async (req: Request) => {
     const buttonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
     const buttonRequired = promptRequiresInteractiveButtons(baseSystemPrompt) && !buttonsDisabled;
     const buttonPermission = !buttonsDisabled || buttonRequested;
-    const buttonInstructions = buttonPermission ? `
-
-Premium Interactive Instagram buttons are enabled by default unless the business instructions explicitly disable them, or the customer explicitly requests them. Use buttons when presenting a menu, two or more choices, next steps, onboarding options, product/service categories, plan choices, or a clear call to action; do not add buttons to simple factual replies that need no choice. Whenever the reply offers a menu, choices, plans, services, onboarding steps, or a call to action, create 1–3 real Instagram buttons. If the business prompt lists button options, treat those as clickable choices, not plain-text list items. Never print the choices as bullets, numbers, or bracketed labels. Keep the customer-facing introduction to one short sentence (ideally under 120 characters). Keep each button title at 20 characters or fewer; automatically shorten long labels to clear names such as “Start Free Trial”, “View Plans”, “Complete Setup”, or “Talk to Team”. If there are more than three choices, select the three most relevant choices for this turn and continue with another menu after a tap. ${buttonRequired ? 'MANDATORY BUSINESS RULE: The configured business prompt requires interactive buttons. Every applicable opening/menu/choice reply MUST include the machine-readable button block; do not replace buttons with a numbered list, bullets, or bracketed text. If the business prompt explicitly requires buttons for every reply, include them every time. ' : ''}Prefer a single Generic Template card for concise replies (up to 160 characters) so Instagram renders a structured card with the actions; longer replies use the supported Button Template. Never print decorative bracketed labels such as [Start Trial]. Append one machine-readable block after your customer-facing reply, exactly in this format:
-[[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}]}[[/IG_BUTTONS]]
-Use only button types postback or web_url. Prefer postback with a short meaningful payload. Use web_url only when the exact HTTPS URL is explicitly supplied in the business instructions or conversation. Button titles must be 20 characters or fewer. Do not mention this block to the customer. If the customer explicitly requested buttons or the business prompt makes them mandatory, do not omit the block.` : "";
-    const systemPrompt = `${baseSystemPrompt}${buttonInstructions}
+    const buttonInstructions = buttonPermission ? `\n\nInteractive option rules:
+- Buttons are OPTIONAL. Decide independently on every turn; never attach buttons just because the business prompt contains button lists.
+- Use no buttons for direct answers, explanations, acknowledgements, or when asking the customer for one piece of information (such as their name, phone, or email).
+- If the next step genuinely offers choices, you may send 1, 2, or 3 real postback/web_url buttons. Do not pad the list to three.
+- If the customer needs more than 3 tap choices (up to 13), use quick_replies instead of buttons. Never send buttons and quick_replies together.
+- Use the configured Welcome Buttons only for the first greeting/menu, Interested Customer options only when the customer is exploring demo/pricing/setup, and Final Enquiry options only when a final choice is genuinely needed. Never repeat a menu after the customer selected an option.
+- When collecting a name, ask only for the name and send no menu. When the customer answers, acknowledge it and continue to the next genuinely missing detail or handoff.
+- Keep each option title within 20 characters. Output only the option type the customer actually needs in this exact machine-readable block after the reply:
+[[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}]}[[/IG_BUTTONS]] (For 4–13 choices, use {"quick_replies":[{"title":"Option 1","payload":"option_1"}]} instead; never include both.)
+- Omit the block entirely when no interactive options are useful. Do not create empty arrays or fake text buttons.\n` : "";
+    const pendingField = pendingCustomerField(conversationHistory(context));
+    const pendingFieldInstruction = pendingField ? `\n\nPENDING CUSTOMER INFORMATION: Your previous assistant message asked for the customer's ${pendingField}. Treat the next customer message as the answer to that question unless it clearly asks something else. Acknowledge/store the answer, do not restart the sales flow, do not repeat a menu, and do not send buttons while collecting this field.` : '';
+    const systemPrompt = `${baseSystemPrompt}${buttonInstructions}${pendingFieldInstruction}
 
 Instagram DM style rules:
 - Follow the business instructions above first.\n- When the customer taps an Instagram button, treat the postback title/payload as their selected option and immediately continue that path. Never ignore the selection or repeat the same menu unless the customer asks to see it again.
@@ -2107,6 +2119,7 @@ Instagram DM style rules:
     let catalogWarning="";
     let responseText = "";
     let responseButtons: InstagramInteractiveButton[] = [];
+    let responseQuickReplies: InstagramQuickReply[] = [];
     let humanHandoff:{reason:string;summary:string}|null=null;
     let aiError = "";
     let aiMs = 0;
@@ -2200,27 +2213,9 @@ Instagram DM style rules:
           const parsedReply = extractInstagramButtons(generated, buttonPermission);
           responseText = parsedReply.text;
           responseButtons = parsedReply.buttons;
+          responseQuickReplies = parsedReply.quickReplies;
           if(responseButtons.length && !responseText.trim()) responseText = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
-          // Do not silently downgrade an explicitly mandatory button rule to plain text.
-          if(buttonRequired && !responseButtons.length) {
-            const normalizedInput = String(item.text || '').trim().toLowerCase();
-            const section = isGreeting || /^(?:hi|hey|hello|hii|नमस्ते|हाय)[!.\\s]*$/iu.test(normalizedInput)
-              ? 'welcome'
-              : /(?:yes|yeah|yep|haan|हाँ|हां|interested|confirm|talk to team|team se baat|बात करनी)/iu.test(normalizedInput)
-                ? 'final'
-                : /(?:demo|pricing|price|trial|setup|plan|service|interested|दाम|कीमत|डेमो|ट्रायल|सेटअप)/iu.test(responseText + ' ' + normalizedInput)
-                  ? 'interested'
-                  : 'welcome';
-            responseButtons = extractConfiguredInstagramButtons(baseSystemPrompt, section);
-            if(!responseButtons.length) {
-              responseButtons = [
-                {type:'postback',title:'Services',payload:'services'},
-                {type:'postback',title:'View Plans',payload:'view_plans'},
-                {type:'postback',title:'Talk to Team',payload:'talk_to_team'},
-              ];
-            }
-            console.warn('[LIVE_DM_REQUIRED_BUTTONS_FALLBACK]',{messageId:item.messageId,section,buttonCount:responseButtons.length});
-          }
+
         } else humanHandoff=generated.handoff;
       } catch (err) {
         aiError = err instanceof Error ? err.message : String(err);
@@ -2336,7 +2331,8 @@ Instagram DM style rules:
         item.senderId,
         accessToken,
         responseText,
-        responseButtons
+        responseButtons,
+        responseQuickReplies
       );
 
       const sendMs = Math.round(performance.now() - sendStart);
