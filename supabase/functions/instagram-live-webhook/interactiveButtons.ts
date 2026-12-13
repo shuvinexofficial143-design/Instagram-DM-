@@ -163,7 +163,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
       start--;
     }
     const tail = lines.slice(start + 1, end + 1).filter(line => line.trim());
-    const separatedFromReply = start < 0 || !lines[start].trim() || !lines[start + 1]?.trim() || /[:?]$/.test(lines[start].trim());
+    const separatedFromReply = start < 0 || !lines[start].trim() || (start + 1 < lines.length && !lines[start + 1].trim()) || /[:?]$/.test(lines[start].trim());
     const isExplicitList = tail.length > 0 && tail.every(line =>
       /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(line.trim())
     );
