@@ -118,3 +118,42 @@ test('long button labels are shortened to clear labels rather than cut mid-word'
 test('configured welcome flow makes the first greeting use real buttons',()=>{
  assert.equal(mod.promptRequiresInteractiveButtons('Welcome Message + Welcome Buttons भेजो।'),true);
 });
+
+
+test('Aarvi prompt menu headings make configured buttons mandatory',()=>{
+ const prompt=`7. Button Rules
+केवल वास्तविक Interactive Buttons Supported होने पर ही Buttons भेजो।
+जहाँ जरूरत हो, अधिकतम 3 Buttons इस्तेमाल करो।
+Welcome Buttons:
+1. 📸 Instagram Automation
+2. 💬 WhatsApp Automation
+3. 📢 Other Services
+Interested Customer:
+1. 🎁 View Demo
+2. 💰 Pricing Information
+3. 📞 Talk to Our Team
+Final Enquiry:
+1. ✅ Yes, I'm Interested
+2. ❓ Ask a Question
+3. 👨‍💼 Talk to Our Team
+हर Button का सही Callback और Backend Action होना चाहिए।`;
+ assert.equal(mod.promptRequiresInteractiveButtons(prompt),true);
+ assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'welcome').map(b=>b.title),['Instagram DM','WhatsApp DM','Other Services']);
+ assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'interested').map(b=>b.title),['View Demo','Pricing Info','Talk to Team']);
+ assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'final').map(b=>b.title),['Yes, Interested','Ask Question','Talk to Team']);
+});
+
+test('Aarvi welcome menu produces real postback callbacks when model omits its marker',()=>{
+ const prompt=`Welcome Buttons:
+1. 📸 Instagram Automation
+2. 💬 WhatsApp Automation
+3. 📢 Other Services
+Interested Customer:
+1. 🎁 View Demo
+2. 💰 Pricing Information
+3. 📞 Talk to Our Team`;
+ const buttons=mod.extractConfiguredInstagramButtons(prompt,'welcome');
+ const payload=mod.instagramButtonMessage('Hi! 😊',buttons);
+ assert.equal(payload.attachment.payload.template_type,'generic');
+ assert.deepEqual(payload.attachment.payload.elements[0].buttons.map(b=>b.payload),['instagram_dm','whatsapp_dm','other_services']);
+});
