@@ -13,11 +13,10 @@ export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
   const value = String(prompt || '')
     .replace(/text में button का नाम लिखकर उसे clickable मत बताओ[।.!]?/giu, '')
     .replace(/यदि interactive buttons काम नहीं कर रहे हों तो उन्हें text में नकली buttons की तरह मत दिखाओ[।.!]?/giu, '')
-    .replace(/(?:do not|don't|never)\\s+(?:show|display|print|present)\\s+(?:fake|decorative|plain[- ]text|text-only)\\s+buttons?[^\\n]*/giu, '')
-    .replace(/(?:do not|don't|never)\\s+(?:omit|skip|forget|leave out|exclude)[^\\n]{0,35}(buttons?|बटन)/giu, '$1');
-  return /(?:\\b(?:do not|don't|never|no|disable|disabled|avoid)\\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\\n]{0,60}(?:\\b(?:do not|don't|never|disabled|not allowed|avoid)\\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
-}
-/** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
+    .replace(/(?:do not|don't|never)\s+(?:show|display|print|present)\s+(?:fake|decorative|plain[- ]text|text-only)\s+buttons?[^\n]*/giu, '')
+    .replace(/(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(buttons?|बटन)/giu, '$1');
+  return /(?:\b(?:do not|don't|never|no|disable|disabled|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:\b(?:do not|don't|never|disabled|not allowed|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
+}/** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
 /** Detect explicit business-prompt requirements, not ordinary optional button suggestions. */
 export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const value = String(prompt || '');
