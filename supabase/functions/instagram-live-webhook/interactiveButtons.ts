@@ -167,7 +167,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     const isExplicitList = tail.length > 0 && tail.every(line =>
       /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(line.trim())
     );
-    const hasMenuContext = /(?:options?|choose|select|menu|demo|available|विकल्प|चुनें|चुनिए)/iu.test(lines.slice(0, start + 1).join(' '));
+    const hasMenuContext = /(?:options?|choose|select|menu|demo|available|buttons?|बटन|विकल्प|चुनें|चुनिए)/iu.test(lines.slice(0, start + 1).join(' '));
     if (tail.length >= 2 && tail.length <= 12 && (isExplicitList || (separatedFromReply && hasMenuContext))) {
       candidates.push(...tail.slice(0, 3).map(menuLabel));
       lines.splice(start + 1);
