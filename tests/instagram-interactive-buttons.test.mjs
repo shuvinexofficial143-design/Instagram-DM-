@@ -57,10 +57,9 @@ test('Roman Hinglish button requests enable interactive buttons',()=>{
 });
 test('legacy bracket labels become real buttons and extra labels are removed',()=>{
  const r=mod.extractInstagramButtons(`Bilkul 😊\n\nAapke demo mein ye options rahenge:\n\n[🎁 Start Free Trial]\n[💳 View Subscription Plans]\n[💎 Complete Setup]\n[📞 Talk to Our Team]`,true);
- assert.equal(r.buttons.length,3);
- assert.equal(r.buttons[0].title,'🎁 Start Free Trial');
+ assert.equal(r.quickReplies.length,4);
+ assert.equal(r.quickReplies[0].title,'🎁 Start Free Trial');
  assert.equal(r.text,'Bilkul 😊\n\nAapke demo mein ye options rahenge:');
- assert.ok(!r.text.includes('[📞 Talk to Our Team]'));
 });
 test('plain stacked menu labels become actual Instagram postback buttons',()=>{
  const r=mod.extractInstagramButtons(`Bilkul, aapko koi follow karne ki zarurat nahi hai. Button yahin Instagram DM mein dikhega.\n\nDemo Flow\n\nTalk to Team`,true);
@@ -92,7 +91,8 @@ Start your free trial with us today
 View all subscription plans and pricing
 Complete the setup with our team
 Talk to our team for support`,true);
- assert.deepEqual(r.buttons.map(button=>button.title),['Start Free Trial','View Plans','Complete Setup']);
+ assert.equal(r.quickReplies.length,4);
+ assert.deepEqual(r.quickReplies.map(option=>option.title),['Start Free Trial','View Plans','Complete Setup','Talk to Team']);
  assert.equal(r.text,'Here are options:');
  assert.ok(r.buttons.every(button=>Array.from(button.title).length<=20));
 });
@@ -115,12 +115,12 @@ test('long button labels are shortened to clear labels rather than cut mid-word'
 });
 
 
-test('configured welcome flow makes the first greeting use real buttons',()=>{
- assert.equal(mod.promptRequiresInteractiveButtons('Welcome Message + Welcome Buttons भेजो।'),true);
+test('welcome button labels do not force every reply to include buttons',()=>{
+ assert.equal(mod.promptRequiresInteractiveButtons('Welcome Message + Welcome Buttons भेजो।'),false);
 });
 
 
-test('Aarvi prompt menu headings make configured buttons mandatory',()=>{
+test('Aarvi prompt menu headings remain optional per conversation turn',()=>{
  const prompt=`7. Button Rules
 केवल वास्तविक Interactive Buttons Supported होने पर ही Buttons भेजो।
 जहाँ जरूरत हो, अधिकतम 3 Buttons इस्तेमाल करो।
@@ -137,7 +137,7 @@ Final Enquiry:
 2. ❓ Ask a Question
 3. 👨‍💼 Talk to Our Team
 हर Button का सही Callback और Backend Action होना चाहिए।`;
- assert.equal(mod.promptRequiresInteractiveButtons(prompt),true);
+ assert.equal(mod.promptRequiresInteractiveButtons(prompt),false);
  assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'welcome').map(b=>b.title),['Instagram DM','WhatsApp DM','Other Services']);
  assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'interested').map(b=>b.title),['View Demo','Pricing Info','Talk to Team']);
  assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'final').map(b=>b.title),['Yes, Interested','Ask Question','Talk to Team']);
@@ -169,5 +169,45 @@ Welcome Buttons:
 हर Button का सही Callback और Backend Action होना चाहिए। यदि Interactive Buttons काम नहीं कर रहे हों तो उन्हें Text में नकली Buttons की तरह मत दिखाओ।`;
  assert.equal(mod.promptDisablesInteractiveButtons(prompt),false);
  assert.equal(mod.promptAllowsInteractiveButtons(prompt),true);
- assert.equal(mod.promptRequiresInteractiveButtons(prompt),true);
+ assert.equal(mod.promptRequiresInteractiveButtons(prompt),false);
+});
+
+test('configured menu sections do not force a menu on every conversational turn',()=>{
+ const prompt='Welcome Buttons:\n1. Services\n2. Pricing\nInterested Customer:\n1. Demo\n2. Talk to Team';
+ assert.equal(mod.promptRequiresInteractiveButtons(prompt),false);
+});
+test('AI may return one or two buttons without padding to three',()=>{
+ const r=mod.extractInstagramButtons('Pricing details.\n[[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"View Plans","payload":"plans"}]}[[/IG_BUTTONS]]',true);
+ assert.equal(r.buttons.length,1);
+ assert.equal(r.quickReplies.length,0);
+});
+test('AI may return up to 13 Instagram quick replies',()=>{
+ const options=Array.from({length:13},(_,i)=>({title:'Option '+(i+1),payload:'option_'+(i+1)}));
+ const r=mod.extractInstagramButtons('Choose one.\n[[IG_BUTTONS]]'+JSON.stringify({quick_replies:options})+'[[/IG_BUTTONS]]',true);
+ assert.equal(r.buttons.length,0);
+ assert.equal(r.quickReplies.length,13);
+ const message=mod.instagramButtonMessage(r.text,r.buttons,r.quickReplies);
+ assert.equal(message.quick_replies.length,13);
+ assert.equal(message.quick_replies[12].payload,'option_13');
+});
+test('four postback options are converted to quick replies instead of silently truncated',()=>{
+ const options=Array.from({length:4},(_,i)=>({type:'postback',title:'Choice '+(i+1),payload:'choice_'+(i+1)}));
+ const r=mod.extractInstagramButtons('Choose.\n[[IG_BUTTONS]]'+JSON.stringify({buttons:options})+'[[/IG_BUTTONS]]',true);
+ assert.equal(r.buttons.length,0);
+ assert.equal(r.quickReplies.length,4);
+});
+test('name collection replies can remain plain text with no repeated buttons',()=>{
+ const r=mod.extractInstagramButtons('Apna naam bata dijiye.',true);
+ assert.equal(r.text,'Apna naam bata dijiye.');
+ assert.equal(r.buttons.length,0);
+ assert.equal(r.quickReplies.length,0);
+});
+
+test('pending name capture suppresses menus until the customer supplies the requested name',()=>{
+ assert.equal(mod.pendingCustomerField([{role:'assistant',content:'Please share your name.'}]),'Name');
+ assert.equal(mod.pendingCustomerField([{role:'assistant',content:'Apna naam bataiye.'}]),'Name');
+ assert.equal(mod.pendingCustomerField([{role:'assistant',content:'कृपया अपना नाम बताइए।'}]),'Name');
+ assert.equal(mod.pendingCustomerField([{role:'assistant',content:'Please share your phone number.'}]),'Phone');
+ assert.equal(mod.pendingCustomerField([{role:'assistant',content:'What is your email address?'}]),'Email');
+ assert.equal(mod.pendingCustomerField([{role:'assistant',content:'Would you like a demo or pricing?'}]),'');
 });
