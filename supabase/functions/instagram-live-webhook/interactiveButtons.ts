@@ -27,7 +27,43 @@ export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const notOmitted = /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(value);
   const opening = /(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)[^\n]{0,100}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,100}(?:first|initial|opening|starting|welcome|पहले|शुरुआत|शुरू|स्टार्टिंग)/iu.test(value);
   const action = /(?:must|should|required|always|send|show|create|make|include|add|provide|have|contain|चाहिए|भेज|बन|दिखा|रख)[^\n]{0,80}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,80}(?:must|should|required|always|send|show|create|make|include|add|provide|have|contain|चाहिए|भेज|बन|दिखा|रख)/iu.test(value);
-  return explicit || notOmitted || (opening && action);
+  const configuredMenu = /(?:welcome\\s+buttons|interested\\s+customer|final\\s+enquiry)\\s*:/iu.test(value);
+  return explicit || notOmitted || (opening && action) || configuredMenu;
+}
+
+export type InstagramButtonSection = 'welcome' | 'interested' | 'final';
+
+export function extractConfiguredInstagramButtons(prompt: unknown, section: InstagramButtonSection): InstagramInteractiveButton[] {
+  const value = String(prompt || '');
+  const heading = section === 'welcome'
+    ? /(?:welcome\\s+buttons|welcome\\s+menu)\\s*:/iu
+    : section === 'interested'
+      ? /interested\\s+customer\\s*:/iu
+      : /final\\s+enquiry\\s*:/iu;
+  const match = value.match(heading);
+  if (!match || match.index === undefined) return [];
+  const start = match.index + match[0].length;
+  const tail = value.slice(start);
+  const nextHeading = tail.search(/\\n\\s*(?:\\d+\\.\\s*)?(?:interested\\s+customer|final\\s+enquiry|main\\s+goal|important\\s+rules|\\d+\\.\\s*[\\p{L}])/iu);
+  const sectionText = nextHeading >= 0 ? tail.slice(0, nextHeading) : tail;
+  const labels = sectionText.split(/\\r?\\n/u).map(line =>
+    line.trim().replace(/^\\d{1,2}[.)]\\s*/u, '').replace(/^[-*•]\\s*/u, '').trim()
+  ).filter(line => line.length > 0 && !/^\\d+\\./u.test(line)).slice(0, 3);
+  const aliases: Record<string, string> = {
+    '📸 Instagram Automation': 'Instagram DM',
+    '💬 WhatsApp Automation': 'WhatsApp DM',
+    '📢 Other Services': 'Other Services',
+    '🎁 View Demo': 'View Demo',
+    '💰 Pricing Information': 'Pricing Info',
+    '📞 Talk to Our Team': 'Talk to Team',
+    "✅ Yes, I'm Interested": 'Yes, Interested',
+    '❓ Ask a Question': 'Ask Question',
+    '👨‍💼 Talk to Our Team': 'Talk to Team',
+  };
+  return normalizeInstagramButtons(labels.map((label, index) => {
+    const title = aliases[label] || validTitle(label.replace(/^[^\\p{L}\\p{N}]+/u, ''));
+    return { type: 'postback' as const, title, payload: buttonPayload(title, index) };
+  }));
 }
 
 export function customerRequestsInstagramButtons(message: unknown): boolean {
