@@ -4,10 +4,8 @@ export type InstagramInteractiveButton =
 
 export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
   const value = String(prompt || '');
-  if (!/(?:buttons?|बटन)/iu.test(value)) return false;
-  return !/(?:\b(?:do not|don't|never|no)\b|मत|नहीं|(?:^|\s)ना(?=\s|$))[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,45}(?:\b(?:do not|don't|never|disabled|not allowed)\b|मत|नहीं|(?:^|\s)ना(?=\s|$))/iu.test(value);
+  return /(?:buttons?|बटन)/iu.test(value) && !promptDisablesInteractiveButtons(value);
 }
-
 export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
   // Rules against fake text labels are not a prohibition on real Instagram buttons.
   const value = String(prompt || '')
