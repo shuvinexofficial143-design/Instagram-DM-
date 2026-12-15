@@ -30,7 +30,15 @@ test('uses only a verified Instagram handle and resolves supported username plac
   assert.ok(!unsafe.includes('VERIFIED CUSTOMER PROFILE'));
 });
 
-test('classifies catalog priority, sales journey and button headings', () => {\n  const source = '# KNOWLEDGE & PRIORITY RULES\nUse the live catalog for prices.\n# CONVERSATION & SALES FLOW\nDo not collect address while browsing.\n# INTERACTIVE BUTTONS RULE\nButtons only for clear choices.';\n  const sections = splitBusinessPrompt(source);\n  assert.ok(sections.some(section => section.category === 'BUSINESS KNOWLEDGE & OFFERS'));\n  assert.ok(sections.some(section => section.category === 'CUSTOMER JOURNEY & TASKS'));\n  assert.ok(sections.some(section => section.category === 'BUTTONS & INTERACTION'));\n});\n\ntest('handles an empty prompt without creating an empty section', () => {
+test('classifies catalog priority, sales journey and button headings', () => {
+  const source = '# KNOWLEDGE & PRIORITY RULES\nUse the live catalog for prices.\n# CONVERSATION & SALES FLOW\nDo not collect address while browsing.\n# INTERACTIVE BUTTONS RULE\nButtons only for clear choices.';
+  const sections = splitBusinessPrompt(source);
+  assert.ok(sections.some(section => section.category === 'BUSINESS KNOWLEDGE & OFFERS'));
+  assert.ok(sections.some(section => section.category === 'CUSTOMER JOURNEY & TASKS'));
+  assert.ok(sections.some(section => section.category === 'BUTTONS & INTERACTION'));
+});
+
+test('handles an empty prompt without creating an empty section', () => {
   assert.deepEqual(splitBusinessPrompt(''), []);
   assert.equal(structureBusinessPrompt(''), '');
 });
