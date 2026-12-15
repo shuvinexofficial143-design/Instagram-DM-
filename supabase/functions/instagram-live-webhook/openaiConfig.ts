@@ -32,6 +32,8 @@ export function splitBusinessPrompt(prompt: unknown, maxSectionChars = 2200): Ar
   };
   for (const line of source.match(/[^\n]*(?:\n|$)/g) || []) {
     if (!line) continue;
+    // Headings start a new semantic section even when the prompt is short.
+    if (current && /^\s{0,3}#{1,4}\s+/.test(line)) flush();
     if (current && current.length + line.length > limit) flush();
     if (line.length > limit) {
       let part = "";
