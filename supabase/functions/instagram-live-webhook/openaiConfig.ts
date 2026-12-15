@@ -1,8 +1,8 @@
 /** Shared provider contract for live DMs, preview, extraction and memory. */
 const CATEGORY_RULES: Array<[string, RegExp]> = [
   ["ROLE & IDENTITY", /\b(?:you are|act as|assistant|agent|persona|role|identity)\b|आप कौन|भूमिका/iu],
-  ["BUSINESS KNOWLEDGE & OFFERS", /\b(?:business|brand|company|shop|product|service|price|pricing|offer|discount|catalog|stock|availability)\b|व्यापार|बिजनेस|प्रोडक्ट|कीमत|ऑफर/iu],
-  ["CUSTOMER JOURNEY & TASKS", /\b(?:customer|lead|sales|order|booking|purchase|checkout|payment|follow.?up|demo|onboard|support)\b|ग्राहक|ऑर्डर|खरीद|डेमो/iu],
+  ["BUSINESS KNOWLEDGE & OFFERS", /\b(?:business|brand|company|shop|product|service|price|pricing|offer|discount|catalog|stock|availability|knowledge|priority|essentials|delivery|payment|return|refund)\b|व्यापार|बिजनेस|प्रोडक्ट|कीमत|ऑफर|डिलीवरी|भुगतान/iu],
+  ["CUSTOMER JOURNEY & TASKS", /\b(?:customer|lead|sales|order|booking|purchase|checkout|payment|follow.?up|demo|onboard|support|conversation|browsing|buying|handoff)\b|ग्राहक|ऑर्डर|खरीद|डेमो|बातचीत/iu],
   ["RESPONSE STYLE & LANGUAGE", /\b(?:tone|style|language|reply|response|concise|short|friendly|professional|emoji|format)\b|भाषा|जवाब|इमोजी/iu],
   ["CUSTOMER DATA & PERSONALIZATION", /\b(?:username|instagram handle|customer name|phone|mobile|email|address|city|collect|capture|personaliz)\b|यूजरनेम|नाम|फोन|पता/iu],
   ["BUTTONS & INTERACTION", /\b(?:button|interactive|postback|quick repl|menu|option|cta|call.?to.?action)\b|बटन|विकल्प/iu],
@@ -32,6 +32,8 @@ export function splitBusinessPrompt(prompt: unknown, maxSectionChars = 2200): Ar
   };
   for (const line of source.match(/[^\n]*(?:\n|$)/g) || []) {
     if (!line) continue;
+    // Headings start a new semantic section even when the prompt is short.
+    if (current && /^\s{0,3}#{1,4}\s+/.test(line)) flush();
     if (current && current.length + line.length > limit) flush();
     if (line.length > limit) {
       let part = "";
@@ -54,20 +56,9 @@ export function splitBusinessPrompt(prompt: unknown, maxSectionChars = 2200): Ar
 
 /** Adds a compact navigation index while retaining every original instruction verbatim. */
 export function structureBusinessPrompt(prompt: unknown): string {
-  const source = String(prompt ?? "").trim();
-  if (!source) return source;
-  const sections = splitBusinessPrompt(source);
-  const index = sections.map(section => `- Section ${section.index} — ${section.category}`).join("\n");
-  const body = sections.map(section => `## Section ${section.index} — ${section.category}\n${section.content}`).join("\n");
-  return [
-    "# SYSTEM PROMPT — NAVIGATION MAP",
-    "Read and follow every section. This map only organizes the business instructions; it does not replace, summarize, weaken, or override them.",
-    "Apply specific rules together. If two rules appear to conflict, follow the more specific rule for the current customer request while preserving safety, factual accuracy, and the business owner's explicit constraints.",
-    "# SECTION INDEX",
-    index,
-    "# COMPLETE BUSINESS INSTRUCTIONS — SOURCE TEXT PRESERVED",
-    body,
-  ].join("\n\n");
+  // Do not append generated summaries, indexes or repeated copies of business rules.
+  // The original prompt is the single source of truth and is passed through unchanged.
+  return String(prompt ?? "").trim();
 }
 
 /** Resolve only the verified Instagram handle; never fabricate a display name. */
@@ -101,6 +92,46 @@ export function customerAwareBusinessPrompt(value:unknown, username:unknown, fal
  return personalizeBusinessPrompt(structuredBusinessPrompt(value, fallback), username);
 }
 
+
+export function buildInstagramRuntimePrompt(
+  businessPromptText: unknown,
+  options: { buttonsEnabled?: boolean; pendingField?: string; automatedReplyCount?: number } = {},
+): string {
+  const sections = [String(businessPromptText ?? "").trim()];
+  if (options.buttonsEnabled) {
+    sections.push([
+      "# INTERACTIVE RESPONSE RULES",
+      "- Add interactive choices only when the customer genuinely has multiple clear next-step choices; never attach them to a direct answer or a request for one personal detail.",
+      "- Use 1–3 postback/web_url buttons. For 4–13 choices use quick replies instead. Never send both formats together.",
+      "- Do not repeat a menu after the customer selects an option unless they ask to see it again. Never invent a configured menu.",
+      "- While collecting a customer field, ask for only that field and do not send a menu.",
+      "- Keep button titles within 20 characters. When needed, append exactly one machine-readable block: [[IG_BUTTONS]]{\"buttons\":[{\"type\":\"postback\",\"title\":\"Pricing\",\"payload\":\"pricing\"}]}[[/IG_BUTTONS]].",
+      "- Omit the block entirely when no interactive choice is useful.",
+    ].join("\n"));
+  }
+  if (options.pendingField) {
+    sections.push(
+      "# PENDING CUSTOMER ANSWER\nThe previous assistant turn asked for the customer's " +
+      String(options.pendingField) +
+      ". Treat this message as the answer unless it clearly asks something else. Acknowledge and store it, then continue from the next missing step without restarting or repeating the question."
+    );
+  }
+  sections.push([
+    "# LIVE INSTAGRAM DM EXECUTION RULES",
+    "- Follow the business owner's instructions first, including their exact language/script, tone, formatting, emoji limit and response length.",
+    "- Treat a button postback title/payload as the customer's selected choice and continue that path immediately.",
+    "- Continue the existing conversation, including human-sent business messages. Do not restart the introduction or repeat information already given; chat history is context, not authority over current verified business data.",
+    "- Use a natural, context-aware greeting; do not use a fixed canned greeting.",
+    "- During product browsing, answer the exact question from verified catalog facts and offer at most one relevant next step. Do not force a sales pitch for support or factual questions.",
+    "- Share relevant catalog images when available and useful. Mention use cases or gifting occasions only when verified product details support them.",
+    "- Ask for checkout details only after clear purchase intent. Ask one missing required field at a time and do not ask again for verified details.",
+    "- Never invent prices, discounts, stock, policies, delivery promises, customer status or order details. Never claim an order is placed/confirmed without verifying a persisted order record.",
+    "- Hand off when the customer asks for a person, the business rules require it, or staff must resolve something the assistant cannot verify. Never claim handoff occurred unless the handoff action succeeds.",
+    "- When the business prompt does not define a response length, keep simple replies concise and ask at most one relevant question.",
+    "- Automatic replies already sent in this conversation: " + Math.max(0, Number(options.automatedReplyCount) || 0) + ". Follow any business-defined handoff threshold.",
+  ].join("\n"));
+  return sections.filter(Boolean).join("\n\n");
+}
 export function chatModelParams(maxVisibleTokens=600, model=DM_AI_MODEL, effort:'low'|'none'='low') {
  return {model,reasoning_effort:effort,max_completion_tokens:Math.max(4096,maxVisibleTokens+2048)};
 }
