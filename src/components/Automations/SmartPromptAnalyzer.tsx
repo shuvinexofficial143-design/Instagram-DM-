@@ -40,7 +40,7 @@ export const SmartPromptAnalyzer: React.FC<Props> = ({ currentPrompt, onApplyStr
     <button type="button" onClick={analyze} disabled={loading||!currentPrompt.trim()} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white shadow-lg shadow-indigo-100 transition hover:bg-indigo-700 disabled:opacity-50">
       {loading?<><RefreshCw className="h-4 w-4 animate-spin"/>Analyzing your setup…</>:<><Sparkles className="h-4 w-4"/>Analyze AI Setup</>}
     </button>
-    <p className="mt-2 text-center text-xs font-semibold text-slate-400">AI checks behavior, business knowledge, missing details and customer data fields.</p>
+    <p className="mt-2 text-center text-xs font-semibold text-slate-400">AI checks sales flow, live-catalog priority, customer memory, handoff rules, button conditions, missing business details and customer data fields.</p>
     {error&&<div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-bold text-amber-800"><AlertCircle className="h-4 w-4"/>{error}</div>}
 
     {result&&<div className="fixed inset-0 z-[80] overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6">

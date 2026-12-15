@@ -92,6 +92,8 @@ function localAnalyze(prompt: string): Analysis {
     : 'Keep answers compact and easy to read in Instagram DMs.';
 
   const suggestions: string[] = [];
+  const placeholders = [...prompt.matchAll(/\\[([^\\]\\n]{2,80})\\]/g)].map((match) => match[1].trim()).filter((value) => /business|name|product|service|delivery|payment|return|support|time|policy|price|offer/i.test(value));
+  if (placeholders.length) suggestions.push(`Replace unresolved placeholders with verified business details: ${unique(placeholders).join(', ')}.`);
   if (!/business|store|brand|company|shop/i.test(text)) {
     suggestions.push('Add your business or brand name so the assistant knows exactly who it represents.');
   }
@@ -152,10 +154,23 @@ function localAnalyze(prompt: string): Analysis {
     '# PRIMARY OBJECTIVES',
     ...objectives.map((x) => `- ${x}`),
     '',
-    '# BUSINESS KNOWLEDGE',
+    '# BUSINESS KNOWLEDGE & SOURCE PRIORITY',
     ...(knowledgeLines.length ? knowledgeLines.map((x) => `- ${x}`) : [
       '- Use only business information provided in this prompt or connected knowledge.',
     ]),
+    '- Use connected live catalog data for current product prices, variants, availability and images when available.',
+    '- Use business instructions/settings for delivery, payment, returns and support policies.',
+    '- Use conversation history and verified customer facts to avoid repeated questions; current verified business data takes priority over stale chat claims.',
+    '',
+    '# CUSTOMER JOURNEY & ORDER SAFETY',
+    '- During browsing, answer product questions and do not request checkout details.',
+    '- After clear buying intent, confirm the selected product/variant and ask only for required details still missing.',
+    '- Never claim an order is confirmed without a verified saved order record.',
+    '',
+    '# INTERACTIVE BUTTON POLICY',
+    '- Generate real interactive buttons only when the customer is offered clear choices and the business prompt permits them.',
+    '- Do not attach buttons to direct answers or requests for one customer detail.',
+    '- Treat a JSON example as an output format, not a command to send those buttons every turn.',
     '',
     '# GUARDRAILS',
     ...guardrails.map((x) => `- ${x}`),
@@ -284,7 +299,7 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
           {
             role: 'system',
             content:
-              'You analyze Instagram DM assistant system prompts. Return ONLY valid JSON. Do not invent business facts. Separate the prompt into role, audience, tone, objectives, business knowledge, constraints, suggestions, and an improved structured prompt.',
+              'You are an expert analyzer for Instagram DM sales and support system prompts. Return ONLY valid JSON matching the requested schema. Analyze operational behavior, not just keywords: role, exact reply language/script, response length, one-question-per-turn, business facts, live-catalog authority, customer memory/history, browsing versus buying stages, required order fields, human handoff triggers, no-hallucination rules, order-confirmation safeguards, and interactive-button conditions/limits. Distinguish supplied facts from placeholders and missing facts. A button JSON example is a format, not an instruction to send buttons every turn; interpret its surrounding conditions. Never invent prices, products, policies, delivery promises, or business details. The enhanced prompt must preserve every original instruction and its meaning; organize only, never weaken or contradict an explicit rule.',
           },
           {
             role: 'user',
@@ -306,8 +321,12 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
 Rules:
 - Do not fabricate facts missing from the prompt.
 - enhanced_structured_prompt should be ready to paste as a system prompt.
-- missing_information must list important business facts that are absent and would improve reliability.
-- customer_data_fields must list only details the prompt explicitly asks the AI to collect from customers (for example Name, Phone, City, Product, Quantity, Date, Time, Budget).
+- missing_information must list important absent business facts and unresolved bracket placeholders such as [Business Name], [Delivery Time], or [Payment Options].
+- customer_data_fields must list only details the prompt explicitly asks the AI to collect, not facts it merely reads from a catalog or remembers.
+- Separate connected live-catalog facts from business policies. Use verified customer memory to avoid repeated questions, but never let stale chat claims override current verified catalog facts.
+- Identify browsing and buying intent separately; do not collect checkout details during browsing.
+- Identify button conditions separately from sample JSON. Buttons are only for clear choices when permitted, never for plain answers or collecting one customer field.
+- Never claim an order is confirmed without a verified saved order.
 - Keep analysis concise and practical for Instagram DM automation.
 
 PROMPT:
