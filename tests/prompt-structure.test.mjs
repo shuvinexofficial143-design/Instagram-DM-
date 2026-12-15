@@ -10,7 +10,7 @@ test('splits a long prompt into labeled sections without losing or reordering so
   assert.ok(sections.every(section => section.category));
 });
 
-test('adds a navigation index and preserves the complete original instructions', () => {
+test('passes the original instructions through without generated duplicate sections', () => {
   const source = 'Business: Acme\n\nNever invent delivery dates.\n\nUse a friendly tone.';
   const structured = structureBusinessPrompt(source);
   assert.equal(structured, source);
