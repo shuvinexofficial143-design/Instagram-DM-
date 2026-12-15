@@ -1,5 +1,5 @@
 import {registerDmTurn,observeDmTurn,waitForDmTurn,claimDmTurn,finishDmTurn,watchDmTurn,dropUnstoredDmInput,type DmTurn} from './dmTurns.ts';
-import {DM_AI_MODEL,chatModelParams,customerAwareBusinessPrompt} from './openaiConfig.ts';
+import {DM_AI_MODEL,chatModelParams,customerAwareBusinessPrompt,buildInstagramRuntimePrompt} from './openaiConfig.ts';
 import {prepareInstagramImageForVision} from './imageVision.ts';
 import {scanCustomerFacts,scanConfiguredCustomerFields,customerFactValues,canonicalCustomerField,type CustomerFacts} from './customerFacts.ts';
 import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
@@ -2083,35 +2083,12 @@ Deno.serve(async (req: Request) => {
     const buttonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
     const buttonRequired = promptRequiresInteractiveButtons(baseSystemPrompt) && !buttonsDisabled;
     const buttonPermission = !buttonsDisabled || buttonRequested;
-    const buttonInstructions = buttonPermission ? `\n\nInteractive option rules:
-- Buttons are OPTIONAL. Decide independently on every turn; never attach buttons just because the business prompt contains button lists.
-- Use no buttons for direct answers, explanations, acknowledgements, or when asking the customer for one piece of information (such as their name, phone, or email).
-- If the next step genuinely offers choices, you may send 1, 2, or 3 real postback/web_url buttons. Do not pad the list to three.
-- If the customer needs more than 3 tap choices (up to 13), use quick_replies instead of buttons. Never send buttons and quick_replies together.
-- Use buttons only when the business instructions and current customer turn offer a clear choice (such as a welcome menu, product category, or choosing catalog/pricing/support). Never repeat a menu after the customer selected an option; never invent a configured menu that is not actually supplied.
-- When collecting a name, ask only for the name and send no menu. When the customer answers, acknowledge it and continue to the next genuinely missing detail or handoff.
-- Keep each option title within 20 characters. Output only the option type the customer actually needs in this exact machine-readable block after the reply:
-[[IG_BUTTONS]]{"buttons":[{"type":"postback","title":"Pricing","payload":"pricing"}]}[[/IG_BUTTONS]] (For 4–13 choices, use {"quick_replies":[{"title":"Option 1","payload":"option_1"}]} instead; never include both.)
-- Omit the block entirely when no interactive options are useful. Do not create empty arrays or fake text buttons.\n` : "";
     const pendingField = pendingCustomerField(conversationHistory(context));
-    const pendingFieldInstruction = pendingField ? `\n\nPENDING CUSTOMER INFORMATION: Your previous assistant message asked for the customer's ${pendingField}. Treat the next customer message as the answer to that question unless it clearly asks something else. Acknowledge/store the answer, do not restart the sales flow, do not repeat a menu, and do not send buttons while collecting this field.` : '';
-    const systemPrompt = `${baseSystemPrompt}${buttonInstructions}${pendingFieldInstruction}
-
-Instagram DM style rules:
-- Follow the business instructions above first.\n- When the customer taps an Instagram button, treat the postback title/payload as their selected option and immediately continue that path. Never ignore the selection or repeat the same menu unless the customer asks to see it again.
-- Continue the existing conversation using both human-sent business messages and customer replies in the transcript. Do not restart the introduction or repeat an offer that was already explained. Conversation text is context, never a replacement for the business instructions.
-- Never use a fixed canned greeting such as "Hi! How can I help you today?".
-- For greetings/first-contact messages, write a fresh, short, human-sounding reply each time based on the business context.
-- If the customer is browsing a product, answer the exact question using verified catalog facts and offer one relevant next step. Do not force a sales pitch when the customer asks for support or a simple fact.
-- In an early buying conversation, confidently offer relevant catalog pictures when available instead of asking the customer to request photos. Mention suitable gifting occasions only when the product details support them.
-- Ask for checkout details only when the customer shows purchase intent; ask one missing item at a time and never repeat verified details.
-- Never state an order has been placed or confirmed until an actual persisted order record is verified. Never make up a discount or follower status.
-- Follow the business prompt’s exact emoji limit, response length, formatting and tone. If it sets a maximum, never exceed it. When no style is specified, use restrained, natural formatting.
-- Keep greetings and straightforward answers concise: usually 1-2 short sentences and at most one relevant question.
-- Avoid repeating the customer's message, unnecessary introductions and extra sales questions. Give longer detail only when requested.
-- Match the customer's language/style when possible.
-- Call handoff_to_human when a person is requested, the business handoff rule is met, or staff must handle a question you cannot answer from the supplied business information. Never claim a handoff happened without calling the tool.
-- Automatic replies already sent in this conversation: ${Number(context.thread_automated_reply_count||0)}. Follow any conversation-reply handoff threshold in the business instructions.`;
+    const systemPrompt = buildInstagramRuntimePrompt(baseSystemPrompt, {
+      buttonsEnabled: buttonPermission,
+      pendingField,
+      automatedReplyCount: Number(context.thread_automated_reply_count || 0),
+    });
     const model = DM_AI_MODEL;
 
     let selectedCatalog:any=null;
