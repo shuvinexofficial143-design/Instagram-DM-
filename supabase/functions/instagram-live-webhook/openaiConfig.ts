@@ -1,8 +1,8 @@
 /** Shared provider contract for live DMs, preview, extraction and memory. */
 const CATEGORY_RULES: Array<[string, RegExp]> = [
   ["ROLE & IDENTITY", /\b(?:you are|act as|assistant|agent|persona|role|identity)\b|आप कौन|भूमिका/iu],
-  ["BUSINESS KNOWLEDGE & OFFERS", /\b(?:business|brand|company|shop|product|service|price|pricing|offer|discount|catalog|stock|availability)\b|व्यापार|बिजनेस|प्रोडक्ट|कीमत|ऑफर/iu],
-  ["CUSTOMER JOURNEY & TASKS", /\b(?:customer|lead|sales|order|booking|purchase|checkout|payment|follow.?up|demo|onboard|support)\b|ग्राहक|ऑर्डर|खरीद|डेमो/iu],
+  ["BUSINESS KNOWLEDGE & OFFERS", /\b(?:business|brand|company|shop|product|service|price|pricing|offer|discount|catalog|stock|availability|knowledge|priority|essentials|delivery|payment|return|refund)\b|व्यापार|बिजनेस|प्रोडक्ट|कीमत|ऑफर|डिलीवरी|भुगतान/iu],
+  ["CUSTOMER JOURNEY & TASKS", /\b(?:customer|lead|sales|order|booking|purchase|checkout|payment|follow.?up|demo|onboard|support|conversation|browsing|buying|handoff)\b|ग्राहक|ऑर्डर|खरीद|डेमो|बातचीत/iu],
   ["RESPONSE STYLE & LANGUAGE", /\b(?:tone|style|language|reply|response|concise|short|friendly|professional|emoji|format)\b|भाषा|जवाब|इमोजी/iu],
   ["CUSTOMER DATA & PERSONALIZATION", /\b(?:username|instagram handle|customer name|phone|mobile|email|address|city|collect|capture|personaliz)\b|यूजरनेम|नाम|फोन|पता/iu],
   ["BUTTONS & INTERACTION", /\b(?:button|interactive|postback|quick repl|menu|option|cta|call.?to.?action)\b|बटन|विकल्प/iu],

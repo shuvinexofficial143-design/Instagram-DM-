@@ -92,7 +92,7 @@ function localAnalyze(prompt: string): Analysis {
     : 'Keep answers compact and easy to read in Instagram DMs.';
 
   const suggestions: string[] = [];
-  const placeholders = [...prompt.matchAll(/\\[([^\\]\\n]{2,80})\\]/g)].map((match) => match[1].trim()).filter((value) => /business|name|product|service|delivery|payment|return|support|time|policy|price|offer/i.test(value));
+  const placeholders = [...prompt.matchAll(/\[([^\]\n]{2,80})\]/g)].map((match) => match[1].trim()).filter((value) => /business|name|product|service|delivery|payment|return|support|time|policy|price|offer/i.test(value));
   if (placeholders.length) suggestions.push(`Replace unresolved placeholders with verified business details: ${unique(placeholders).join(', ')}.`);
   if (!/business|store|brand|company|shop/i.test(text)) {
     suggestions.push('Add your business or brand name so the assistant knows exactly who it represents.');
