@@ -61,3 +61,27 @@ test('omits button rules entirely when buttons are disabled', () => {
   assert.ok(!prompt.includes('# INTERACTIVE RESPONSE RULES'));
   assert.ok(!prompt.includes('[[IG_BUTTONS]]'));
 });
+
+
+test('parses owner-configured button groups and enforces exact configured choices', async () => {
+  const { extractConfiguredInstagramButtonGroups, applyConfiguredInstagramButtonGroup } = await import('../supabase/functions/instagram-live-webhook/interactiveButtons.ts');
+  const prompt = [
+    'Normal business rules.',
+    '[[BUTTON_GROUP]]{"id":"product_help","when":"Customer asks about product details, price or photos.","question":"What would you like to know about this product?","buttons":[{"title":"Price","payload":"price"},{"title":"Photos","payload":"photos"},{"title":"Details","payload":"details"}]}[[/BUTTON_GROUP]]',
+  ].join('\n');
+  const groups = extractConfiguredInstagramButtonGroups(prompt);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].id, 'product_help');
+  const applied = applyConfiguredInstagramButtonGroup('Here is the menu. [[IG_BUTTON_GROUP]]product_help[[/IG_BUTTON_GROUP]]', groups);
+  assert.equal(applied.text, 'What would you like to know about this product?');
+  assert.deepEqual(applied.buttons.map(button => button.title), ['Price', 'Photos', 'Details']);
+  assert.equal(applied.groupId, 'product_help');
+});
+
+test('ignores malformed configured button groups and unknown model group selections', async () => {
+  const { extractConfiguredInstagramButtonGroups, applyConfiguredInstagramButtonGroup } = await import('../supabase/functions/instagram-live-webhook/interactiveButtons.ts');
+  assert.deepEqual(extractConfiguredInstagramButtonGroups('[[BUTTON_GROUP]]not-json[[/BUTTON_GROUP]]'), []);
+  const result = applyConfiguredInstagramButtonGroup('Hello [[IG_BUTTON_GROUP]]missing[[/IG_BUTTON_GROUP]]', []);
+  assert.equal(result.groupId, '');
+  assert.equal(result.text, 'Hello');
+});
