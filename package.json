@@ -26,7 +26,8 @@
     "test:instagram-token-errors": "node --import tsx --test tests/instagram-api-error.test.mjs",
     "test:allowance-migration": "node --test tests/ai-allowance-expiry-migration.test.mjs",
     "test:catalog-migration": "node --test tests/catalog-standalone-migration.test.mjs",
-    "test:catalog-photos": "node --test tests/catalog-photo-limit.test.mjs"
+    "test:catalog-photos": "node --test tests/catalog-photo-limit.test.mjs",
+    "test:db-cleanup": "node --test tests/database-performance-cleanup.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
