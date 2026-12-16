@@ -90,8 +90,8 @@ export const CatalogPage: React.FC = () => {
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
     const images=(product.images||[]).filter(Boolean);
     if(images.length>5)throw Error('A product can have up to 5 photos.');
-    // Persist only the new simple product schema. Legacy variant/style metadata
-    // is intentionally not carried forward when a product is edited.
+    // Keep the simple product schema while preserving allowlisted hidden AI attribution
+    // metadata; obsolete nested variants are deliberately never written back.
     const saved:CatalogProduct = {
       ...catalogProductMetadata(product),
       id:String(product.id),
