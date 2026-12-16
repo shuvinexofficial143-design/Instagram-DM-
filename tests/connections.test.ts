@@ -108,6 +108,7 @@ test('OAuth URLs normalize pasted schemes and reject unsafe configuration', asyn
   // URL normalization validates and cleans syntax; production-host canonicalization
   // belongs to the Instagram OAuth handler, not this generic URL helper.
   assert.equal(normalizeAppUrl('autoreplys.vercel.app/api/auth/instagram/callback'), 'https://autoreplys.vercel.app/api/auth/instagram/callback');
+  globalThis.fetch = async () => json({ id: uid });
   const staleHostRequest = request('');
   staleHostRequest.headers.host = 'autoreplys.vercel.app';
   const staleHostResponse = response();
