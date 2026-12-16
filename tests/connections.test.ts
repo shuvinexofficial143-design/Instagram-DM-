@@ -103,7 +103,7 @@ test('ambiguous sheet creation is never blindly repeated',async()=>{
  const res=response();await sheets(request('create-sheet','POST',{automationId:'auto_pending',fields:['Name']}),res);assert.equal(res.statusCode,409);assert.equal(creates,0);
 });
 
-test('OAuth URLs normalize pasted schemes and reject unsafe configuration', () => {
+test('OAuth URLs normalize pasted schemes and reject unsafe configuration', async () => {
   assert.equal(normalizeAppUrl(' "autoreplys.vercel.app/" '), 'https://autoreplys.vercel.app');
   // URL normalization validates and cleans syntax; production-host canonicalization
   // belongs to the Instagram OAuth handler, not this generic URL helper.
