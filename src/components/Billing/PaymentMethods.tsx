@@ -298,7 +298,7 @@ export function PaymentMethods({
       if (method === "qr") {
         setSubmitting(true);
         try {
-          await payWithElement(sdk, payable, session, returnUrl);
+          await payWithElement(sdk, payable, session, returnUrl, method !== 'qr');
           if (live) await callbacks.current.check();
         } catch (e: any) {
           if (live) {
