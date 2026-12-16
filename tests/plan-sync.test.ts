@@ -44,3 +44,17 @@ test('an unverified administrator profile never grants unlimited access', () => 
   assert.equal(fallback.plan.id, 'free');
   assert.ok(Number.isFinite(fallback.messageLimit));
 });
+
+test('a server-verified customer trial is shown as its own seven-day plan', () => {
+  const trial = planFromEntitlement({
+    plan:'trial', planName:'7-day trial', priceInr:0, billingDays:7,
+    baseMessageLimit:5000, baseAiLimit:1000, accounts:1, automationLimit:5,
+    trialActive:true, trialStatus:'active',
+  }, catalog);
+  assert.equal(trial.id, 'trial');
+  assert.equal(trial.name, '7-day trial');
+  assert.equal(trial.price, '₹0');
+  assert.equal(trial.messages, 5000);
+  assert.equal(trial.ai, 1000);
+  assert.equal(trial.billingDays, 7);
+});

@@ -23,6 +23,12 @@ type ServerUsage = {
   baseAiLimit?: number;
   freeBonusMessages?: number;
   freeBonusAi?: number;
+  trialActive?: boolean;
+  trialStatus?: string;
+  trialStartedAt?: string | null;
+  trialExpiresAt?: string | null;
+  trialMessageLimit?: number | null;
+  trialAiLimit?: number | null;
 };
 
 // Briefly keep last verified response across route changes to avoid flashing
@@ -132,6 +138,9 @@ export const useWorkspaceUsage = () => {
     automationUsed: fallback.automationUsed,
     automationLimit: unlimited ? null : serverUsage?.automationLimit === null ? null : serverUsage?.automationLimit ?? plan.automations,
     expiresAt: serverUsage?.expiresAt,
+    trialActive: serverUsage?.trialActive===true,
+    trialStatus: serverUsage?.trialStatus,
+    trialExpiresAt: serverUsage?.trialExpiresAt,
     loading,error,
     retry:()=>setRetryTick(t=>t+1),
     source: serverUsage ? ('server' as const) : ('fallback' as const),

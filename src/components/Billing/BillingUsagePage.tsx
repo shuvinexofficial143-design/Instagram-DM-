@@ -65,12 +65,12 @@ export const BillingUsagePage:React.FC=()=>{
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {usageVerified
-                ? <><span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-violet-700">{plan.name} plan</span><span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><ShieldCheck className="h-3.5 w-3.5"/>Subscription verified</span></>
+                ? <><span className="rounded-full border border-violet-100 bg-violet-50 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-violet-700">{plan.name} plan</span><span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><ShieldCheck className="h-3.5 w-3.5"/>{plan.id==='trial'?'Trial verified':'Subscription verified'}</span></>
                 : <span className="h-7 w-36 animate-pulse rounded-full bg-slate-100" aria-hidden="true"/>}
             </div>
             <div className="mt-2 flex flex-wrap items-baseline gap-2">
               {usageVerified
-                ? <><span className="text-[34px] font-black tracking-tight text-slate-950 sm:text-[40px]">{plan.price}</span><span className="text-xs font-semibold text-slate-500">{plan.id==='free'?'Free plan':`one-time / ${plan.billingDays||30} days`}</span></>
+                ? <><span className="text-[34px] font-black tracking-tight text-slate-950 sm:text-[40px]">{plan.price}</span><span className="text-xs font-semibold text-slate-500">{plan.id==='free'?'Free plan':plan.id==='trial'?'7-day trial':`one-time / ${plan.billingDays||30} days`}</span></>
                 : <span className="mt-1 h-11 w-40 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"/>}
               {usageVerified&&usage.expiresAt&&<span className="text-xs text-slate-500">· Active until {new Date(usage.expiresAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span>}
             </div>
@@ -91,8 +91,8 @@ export const BillingUsagePage:React.FC=()=>{
       <section>
         <div className="mb-3"><h2 className="text-base font-bold text-slate-950">Monthly usage</h2><p className="mt-0.5 text-xs text-slate-500">Your current workspace limits and consumption.</p></div>
         {usageVerified ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Usage icon={BarChart3} label="Standard replies" used={usage.messageUsed} limit={usage.messageLimit} bonus={usage.freeBonusMessages} note={usage.source==='server'?"Monthly automation messages":"Monthly outgoing automation messages"}/>
-          <Usage icon={Bot} label="AI Replies" used={usage.aiUsed} limit={usage.aiLimit} unlimited={usage.aiLimit===Infinity} bonus={usage.aiAllowanceMode ? 0 : usage.freeBonusAi} note={usage.aiAllowanceMode === "once" ? "One-time AI reply allowance" : usage.aiAllowanceMode ? "Allowance set by admin" : "Independent AI allowance"}/>
+          <Usage icon={BarChart3} label="Standard replies" used={usage.messageUsed} limit={usage.messageLimit} bonus={usage.freeBonusMessages} note={usage.source==='server'?(plan.id==='trial'?"7-day trial message limit":"Monthly automation messages"):"Monthly outgoing automation messages"}/>
+          <Usage icon={Bot} label="AI Replies" used={usage.aiUsed} limit={usage.aiLimit} unlimited={usage.aiLimit===Infinity} bonus={usage.aiAllowanceMode ? 0 : usage.freeBonusAi} note={usage.aiAllowanceMode === "once" ? "One-time AI reply allowance" : usage.aiAllowanceMode ? "Allowance set by admin" : plan.id==='trial' ? "7-day trial AI reply limit" : "Independent AI allowance"}/>
           <Usage icon={Zap} label="Automations" used={usage.automationUsed} limit={autoLimit} note={usage.automationLimit===null?"Unlimited on this plan":"Workspace automations"}/>
           <Usage icon={Instagram} label="Instagram Accounts" used={Math.max(instagramAccounts.filter(({account})=>account?.status==='connected').length,instagramAccount?1:0)} limit={plan.accounts} note="Connected Instagram accounts"/>
         </div> : <div role="status" aria-label={usage.error?'Usage data is unavailable':'Loading your plan usage'} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

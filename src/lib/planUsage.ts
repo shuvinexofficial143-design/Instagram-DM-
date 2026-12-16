@@ -1,6 +1,6 @@
 import { Automation, InboxMessage, UserProfile } from '../types';
 
-export type PlanId = 'free' | 'starter' | 'pro' | 'business' | 'administrator';
+export type PlanId = 'free' | 'trial' | 'starter' | 'pro' | 'business' | 'administrator';
 
 export type PlanConfig = {
   id: PlanId;
@@ -19,15 +19,22 @@ export const ADMINISTRATOR_PLAN: PlanConfig = {
   ai: Infinity, accounts: Infinity, automations: null,
 };
 
+/** Temporary administrator-granted entitlement; limits and expiry are server verified. */
+export const TRIAL_PLAN: PlanConfig = {
+  id: 'trial', name: '7-day trial', price: '₹0', messages: 0,
+  ai: 0, accounts: 1, automations: 5, billingDays: 7,
+};
+
 /** No hardcoded prices or quotas: these values come from Supabase. */
 export const PLAN_CATALOG: PlanConfig[] = [];
 
 export const getPlanConfig = (value?: string | null, catalog: PlanConfig[] = []): PlanConfig => {
   const key = String(value || 'free').toLowerCase();
+  if (key === 'trial') return TRIAL_PLAN;
   const found = catalog.find((plan) => plan.id === key);
   if (found) return found;
   // Fail closed while the live catalog is unavailable, instead of showing stale prices.
-  const id = (['free', 'starter', 'pro', 'business'] as string[]).includes(key) ? key as PlanId : 'free';
+  const id = (['free', 'trial', 'starter', 'pro', 'business'] as string[]).includes(key) ? key as PlanId : 'free';
   return { id, name: 'Plan unavailable', price: '—', messages: 0, ai: 0, accounts: 0, automations: 0 };
 };
 
@@ -40,6 +47,11 @@ export type PlanEntitlement = {
   baseAiLimit?: number;
   accounts?: number | null;
   automationLimit?: number | null;
+  trialActive?: boolean;
+  trialStatus?: string;
+  trialExpiresAt?: string | null;
+  trialMessageLimit?: number | null;
+  trialAiLimit?: number | null;
 };
 
 /** An authenticated entitlement overrides stale public catalog data. */
