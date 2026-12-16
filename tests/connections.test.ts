@@ -105,7 +105,14 @@ test('ambiguous sheet creation is never blindly repeated',async()=>{
 
 test('OAuth URLs normalize pasted schemes and reject unsafe configuration', () => {
   assert.equal(normalizeAppUrl(' "autoreplys.vercel.app/" '), 'https://autoreplys.vercel.app');
-  assert.equal(normalizeAppUrl('autoreplys.vercel.app/api/auth/instagram/callback'), 'https://autoreplyio.vercel.app/api/auth/instagram/callback');
+  // URL normalization validates and cleans syntax; production-host canonicalization
+  // belongs to the Instagram OAuth handler, not this generic URL helper.
+  assert.equal(normalizeAppUrl('autoreplys.vercel.app/api/auth/instagram/callback'), 'https://autoreplys.vercel.app/api/auth/instagram/callback');
+  const staleHostRequest = request('');
+  staleHostRequest.headers.host = 'autoreplys.vercel.app';
+  const staleHostResponse = response();
+  await instagram(staleHostRequest, staleHostResponse);
+  assert.equal(staleHostResponse.body.redirectUri, 'https://autoreplyio.vercel.app/api/auth/instagram/callback');
   assert.throws(() => normalizeAppUrl('javascript:alert(1)'));
   assert.throws(() => normalizeAppUrl('https://user:password@example.com'));
 });
