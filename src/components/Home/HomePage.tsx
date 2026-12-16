@@ -13,7 +13,7 @@ type Period = 'today' | '7d' | '30d' | 'all';
 
 export const HomePage: React.FC = () => {
   const {
-    user, firebaseUser, workspaceId, isGuestMode, instagramAccount, automations, inboxMessages, contacts, workspaceDataError, workspaceSourceState,
+    user, firebaseUser, workspaceId, isGuestMode, instagramAccount, automations, inboxMessages, inboxUnreadCounts, contacts, workspaceDataError, workspaceSourceState,
     setActiveTab, startInstagramConnection, setIsBuilderOpen,
   } = useApp();
   // Default to verified lifetime totals; otherwise earlier successful AI replies
@@ -130,7 +130,9 @@ export const HomePage: React.FC = () => {
     return `${Math.floor(hr / 24)}d ago`;
   };
 
-  const unread = inboxMessages.filter(m=>m.direction==='in'&&!m.is_read).length;
+  // The inbox list is paginated; use the server-provided per-thread unread ledger
+  // so the dashboard never undercounts messages outside the currently loaded page.
+  const unread = Object.values(inboxUnreadCounts || {}).reduce((total,count)=>total+Math.max(0,Number(count)||0),0);
   const kpis = [
     { label:'Active Automations', value:workspaceSourceState.automations !== 'ready'?null:activeAutomations.length, icon:Zap, tone:'text-violet-600 bg-violet-50' },
     { label:'DMs Sent', value:currentMessageMetrics?.outgoing ?? null, icon:Send, tone:'text-blue-600 bg-blue-50' },
