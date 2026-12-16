@@ -71,7 +71,8 @@ export function personalizeBusinessPrompt(prompt: unknown, rawUsername: unknown)
   return `${source}\n\n# VERIFIED CUSTOMER PROFILE\nCustomer's Instagram username (verified from the connected Instagram conversation): @${verified}. Use their handle naturally when it helps the conversation; do not force it into every reply and do not mistake the numeric Instagram ID for a username.`;
 }
 
-export const DM_AI_MODEL = 'gpt-5.6-luna';
+// GPT-6 Luna is the low-cost, high-volume model used for customer-facing DM replies.
+export const DM_AI_MODEL = 'gpt-6-luna';
 export const MAX_BUSINESS_PROMPT_CHARS = 180000;
 export const MAX_BUSINESS_PROMPT_BYTES = 240000;
 
