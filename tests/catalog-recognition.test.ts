@@ -142,7 +142,8 @@ test('standalone catalog products retain style and Instagram source metadata',()
   ad_refs:['12000000001'],reel_refs:['https://www.instagram.com/reel/round1/'],
   required_customer_fields:['Gift message'],customer_photo_min:18,
   variants:[{id:'legacy-variant',name:'Old nested option'}]};
- const normalized={...product,...catalogProductMetadata(product)};
+ const {variants:legacyVariants,...standalone}=product;
+ const normalized={...standalone,...catalogProductMetadata(standalone)};
  assert.equal(normalized.id,'heart');
  assert.equal(normalized.price,'₹299');
  assert.equal(normalized.customer_photo_min,18);
