@@ -233,7 +233,7 @@ test('Hindi question followed by numbered Instagram options becomes a clean tapp
   '1. 🤖 AI Chatbot / AI Replies',
   '2. ⚡ DM & Auto Reply Automation',
   '3. 🎬 Comment to DM / Reel Automation'
- ].join('\\n');
+ ].join('\n');
  const result = mod.extractInstagramButtons(message,true);
  assert.equal(result.buttons.length,3);
  assert.equal(result.quickReplies.length,0);
