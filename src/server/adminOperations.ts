@@ -2,7 +2,7 @@ import {MAX_BUSINESS_PROMPT_CHARS} from '../../supabase/functions/instagram-live
 import {cleanEnvironment,SUPABASE_URL,upstreamFetch} from './supabaseConfig.js';
 export const adminOperationMethods:Record<string,string>={
  'admin-handoffs':'GET','admin-handoff-detail':'GET','admin-handoff-action':'POST','admin-handoff-reply':'POST',
- 'admin-support-inbox':'GET','admin-support-upload':'POST','admin-support-takeover':'POST','admin-catalog-save':'POST','admin-support-note':'POST','admin-ai-allowance':'POST','admin-workspaces':'GET','admin-workspace':'GET','admin-automation-save':'POST','admin-automation-status':'POST','admin-automation-delete':'POST','admin-automation-restore':'POST',
+ 'admin-support-inbox':'GET','admin-support-upload':'POST','admin-support-takeover':'POST','admin-catalog-save':'POST','admin-support-note':'POST','admin-ai-allowance':'POST','admin-trial':'POST','admin-workspaces':'GET','admin-workspace':'GET','admin-automation-save':'POST','admin-automation-status':'POST','admin-automation-delete':'POST','admin-automation-restore':'POST',
  'admin-campaign-preview':'POST','admin-campaign-create':'POST','admin-campaign-list':'GET','admin-campaign-detail':'GET','admin-campaign-action':'POST','admin-campaign-update':'POST',
  'admin-payments':'GET','admin-audit':'GET','admin-health-totals':'GET',
 };
@@ -120,6 +120,35 @@ export async function runAdminOperation(req:any,user:{id:string;email?:string}){
    }
   }else if(typeof b.note!=='string'||!b.note.trim()||b.note.length>1000)throw new AdminOperationError('Enter a note of 1–1000 characters.');
   return adminDb('rpc/autoreply_support_change','POST',{p_workspace:workspace,p_actor:user.id,p_email:user.email,p_collection:action==='admin-support-note'?'note':b.collection,p_record:action==='admin-support-note'?{note:b.note.trim()}:record});
+ }
+ if(action==='admin-trial'){
+  await workspaceExists(workspace);
+  const mode=String(b.mode||'');
+  const messageLimit=Number(b.messageLimit),aiLimit=Number(b.aiLimit);
+  if(!['grant','revoke'].includes(mode))throw new AdminOperationError('Choose a valid trial action.');
+  if(mode==='grant'&&(!Number.isSafeInteger(messageLimit)||messageLimit<0||messageLimit>2147483647||!Number.isSafeInteger(aiLimit)||aiLimit<0||aiLimit>2147483647))
+    throw new AdminOperationError('Enter valid standard-message and AI-reply limits.');
+  const before=await adminDb('rpc/autoreply_plan_entitlement','POST',{p_workspace_id:workspace});
+  const result=await adminDb('rpc/autoreply_admin_set_trial','POST',{
+    p_workspace:workspace,p_actor:user.id,p_mode:mode,
+    p_message_limit:mode==='grant'?messageLimit:null,
+    p_ai_limit:mode==='grant'?aiLimit:null
+  });
+  if(!result?.ok)throw new AdminOperationError('The customer trial change was not confirmed.',502);
+  const entitlement=await adminDb('rpc/autoreply_plan_entitlement','POST',{p_workspace_id:workspace});
+  if(mode==='grant'&&(entitlement?.trialActive!==true||Number(entitlement?.trialMessageLimit)!==messageLimit||Number(entitlement?.trialAiLimit)!==aiLimit))
+    throw new AdminOperationError('The seven-day trial limits could not be verified. Refresh before making another change.',409);
+  if(mode==='revoke'&&entitlement?.trialActive===true)
+    throw new AdminOperationError('The trial is still active in the database. Refresh before making another change.',409);
+  try{
+    await adminDb('autoreply_admin_audit_logs','POST',{
+      admin_user_id:user.id,admin_email:user.email||'Administrator',
+      action:'admin_trial_'+mode,entity_type:'customer_trial',entity_id:workspace,
+      before_data:{plan:before?.plan,trialActive:before?.trialActive,trialExpiresAt:before?.trialExpiresAt,messageLimit:before?.trialMessageLimit,aiLimit:before?.trialAiLimit},
+      after_data:{plan:entitlement?.plan,trialActive:entitlement?.trialActive,trialStatus:entitlement?.trialStatus,trialExpiresAt:entitlement?.trialExpiresAt,messageLimit:entitlement?.trialMessageLimit,aiLimit:entitlement?.trialAiLimit}
+    });
+  }catch(error){console.error('[ADMIN_TRIAL_AUDIT_FAILED]',error);}
+  return {ok:true,entitlement};
  }
  if(action==='admin-ai-allowance'){
   await workspaceExists(workspace);
