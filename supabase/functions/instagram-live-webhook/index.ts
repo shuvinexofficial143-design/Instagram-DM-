@@ -9,7 +9,7 @@ import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttrib
 import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
-import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
+import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField,extractConfiguredInstagramButtonGroups,applyConfiguredInstagramButtonGroup,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2080,12 +2080,16 @@ Deno.serve(async (req: Request) => {
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
     const baseSystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, senderProfile.username);
     const buttonRequested = customerRequestsInstagramButtons(item.text);
+    const configuredButtonGroups = extractConfiguredInstagramButtonGroups(baseSystemPrompt);
     const buttonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
-    const buttonRequired = promptRequiresInteractiveButtons(baseSystemPrompt) && !buttonsDisabled;
-    const buttonPermission = !buttonsDisabled || buttonRequested;
+    // A valid owner-configured group is an explicit button permission and must bypass
+    // canned greeting/cache paths so the model can detect and select a matching group.
+    const buttonRequired = (configuredButtonGroups.length > 0 || promptRequiresInteractiveButtons(baseSystemPrompt)) && !buttonsDisabled;
+    const buttonPermission = configuredButtonGroups.length > 0 ? !buttonsDisabled : (!buttonsDisabled || buttonRequested);
     const pendingField = pendingCustomerField(conversationHistory(context));
     const systemPrompt = buildInstagramRuntimePrompt(baseSystemPrompt, {
       buttonsEnabled: buttonPermission,
+      buttonGroups: configuredButtonGroups,
       pendingField,
       automatedReplyCount: Number(context.thread_automated_reply_count || 0),
     });
@@ -2188,9 +2192,15 @@ Deno.serve(async (req: Request) => {
         }finally{turnWatch?.stop();}
         if(typeof generated === "string") {
           const parsedReply = extractInstagramButtons(generated, buttonPermission);
-          responseText = parsedReply.text;
-          responseButtons = parsedReply.buttons;
-          responseQuickReplies = parsedReply.quickReplies;
+          const configuredReply = buttonPermission && configuredButtonGroups.length
+            ? applyConfiguredInstagramButtonGroup(generated, configuredButtonGroups)
+            : null;
+          responseText = configuredReply?.groupId ? configuredReply.text : parsedReply.text;
+          responseButtons = configuredReply?.groupId ? configuredReply.buttons : parsedReply.buttons;
+          responseQuickReplies = configuredReply?.groupId ? configuredReply.quickReplies : parsedReply.quickReplies;
+          if (configuredReply?.groupId) {
+            console.log("[LIVE_DM_CONFIGURED_BUTTON_GROUP]", { groupId: configuredReply.groupId, buttonCount: responseButtons.length, quickReplyCount: responseQuickReplies.length });
+          }
           if(responseButtons.length && !responseText.trim()) responseText = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
 
         } else humanHandoff=generated.handoff;
