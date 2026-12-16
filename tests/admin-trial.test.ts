@@ -41,6 +41,7 @@ function fixture(options:{
 }
 
 test('admin can grant a seven-day trial with separate message and AI limits',async()=>{
+  assert.equal(adminOperationMethods['admin-trial'],'POST');
   const calls=fixture({
     before:{plan:'free',trialActive:false},
     after:{plan:'trial',planName:'7-day trial',trialActive:true,trialMessageLimit:5000,trialAiLimit:1000}
@@ -92,6 +93,13 @@ test('an active paid plan conflict is surfaced and never written to audit as a g
   assert.equal(calls.filter(c=>c.url.includes('autoreply_admin_audit_logs')).length,0);
 });
 
+test('admin workspace exposes the seven-day trial and separate limit controls',async()=>{
+  const component=await readFile(new URL('../src/components/Admin/AdminTrialControl.tsx',import.meta.url),'utf8');
+  assert.match(component,/Start 7-day trial/);
+  assert.match(component,/Standard messages \/ chats for 7 days/);
+  assert.match(component,/AI replies for 7 days/);
+  assert.match(component,/End trial/);
+});
 test('trial is a protected seven-day entitlement with service-role-only storage',async()=>{
   const migration=await readFile(new URL('../supabase/migrations/20261216074103_add_admin_managed_seven_day_trials.sql',import.meta.url),'utf8');
   const ownerGuard=await readFile(new URL('../supabase/migrations/20261216074130_fix_admin_trial_owner_guard_schema.sql',import.meta.url),'utf8');
