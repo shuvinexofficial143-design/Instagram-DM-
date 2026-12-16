@@ -12,7 +12,8 @@ export const Sidebar = () => {
   const usage = useWorkspaceUsage();
   const [collapsed,setCollapsed] = useState(()=>{try{return localStorage.getItem('sidebar_collapsed')==='true';}catch{return false;}});
   const toggle = () => setCollapsed(old=>{const next=!old;try{localStorage.setItem('sidebar_collapsed',String(next));}catch{}return next;});
-  // The visible inbox is paginated; unread badges must use the complete server ledger.\n  const unread = Object.values(inboxUnreadCounts || {}).reduce((total,count)=>total+Math.max(0,Number(count)||0),0);
+  // The visible inbox is paginated; unread badges must use the complete server ledger.
+  const unread = Object.values(inboxUnreadCounts || {}).reduce((total,count)=>total+Math.max(0,Number(count)||0),0);
   const name = firebaseUser?.displayName || user.name || 'Your account';
   const pct = usagePercent(usage.messageUsed,usage.messageLimit);
   return <aside className={'workspace-sidebar '+(collapsed?'is-collapsed':'')} aria-label="Workspace navigation">
