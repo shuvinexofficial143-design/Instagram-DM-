@@ -85,3 +85,14 @@ test('ignores malformed configured button groups and unknown model group selecti
   assert.equal(result.groupId, '');
   assert.equal(result.text, 'Hello');
 });
+
+
+test('injects configured button groups as mandatory contextual rules in the live prompt', async () => {
+  const { buildInstagramRuntimePrompt } = await import('../supabase/functions/instagram-live-webhook/openaiConfig.ts');
+  const group = { id: 'order_start', when: 'Customer clearly wants to place an order.', question: 'Would you like to continue?', buttons: [{ type: 'postback', title: 'Yes, Order', payload: 'yes_order' }] };
+  const prompt = buildInstagramRuntimePrompt('Business rules.', { buttonsEnabled: true, buttonGroups: [group] });
+  assert.match(prompt, /OWNER-CONFIGURED BUTTON GROUPS — MANDATORY WHEN MATCHED/);
+  assert.match(prompt, /MUST select that exact group/);
+  assert.match(prompt, /order_start/);
+  assert.match(prompt, /Would you like to continue/);
+});
