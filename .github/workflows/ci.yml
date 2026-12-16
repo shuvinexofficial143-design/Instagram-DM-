@@ -71,6 +71,9 @@ jobs:
       - name: Catalog photo limit regression
         run: bun run test:catalog-photos
 
+      - name: Database cleanup regression
+        run: bun run test:db-cleanup
+
       - name: Invoice PDF and typography regressions
         run: bun run test:invoices
 
