@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, CheckCircle2, ChevronRight, Eye, ImageIcon, Package, Plus, Search, Settings2, Sparkles, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { auth, removeUserDocument, saveUserDocument, subscribeToUserCollection } from '../../lib/supabase';
-import { Catalog, CatalogProduct, catalogProblem, resolveCatalogs, safeCatalogUrl } from '../../lib/catalogs';
+import { Catalog, CatalogProduct, catalogProductMetadata, catalogProblem, resolveCatalogs, safeCatalogUrl } from '../../lib/catalogs';
 import { CatalogPreview } from './CatalogPicker';
 import { CatalogDialog } from './CatalogDialog';
 import { CatalogEditor, ProductEditor } from './CatalogEditors';
@@ -93,6 +93,7 @@ export const CatalogPage: React.FC = () => {
     // Persist only the new simple product schema. Legacy variant/style metadata
     // is intentionally not carried forward when a product is edited.
     const saved:CatalogProduct = {
+      ...catalogProductMetadata(product),
       id:String(product.id),
       name,
       price:String(product.price||'').trim(),
