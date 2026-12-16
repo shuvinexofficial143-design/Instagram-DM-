@@ -95,7 +95,7 @@ export function customerAwareBusinessPrompt(value:unknown, username:unknown, fal
 
 export function buildInstagramRuntimePrompt(
   businessPromptText: unknown,
-  options: { buttonsEnabled?: boolean; pendingField?: string; automatedReplyCount?: number } = {},
+  options: { buttonsEnabled?: boolean; pendingField?: string; automatedReplyCount?: number; buttonGroups?: unknown[] } = {},
 ): string {
   const sections = [String(businessPromptText ?? "").trim()];
   if (options.buttonsEnabled) {
@@ -107,6 +107,18 @@ export function buildInstagramRuntimePrompt(
       "- While collecting a customer field, ask for only that field and do not send a menu.",
       "- Keep button titles within 20 characters. When needed, append exactly one machine-readable block: [[IG_BUTTONS]]{\"buttons\":[{\"type\":\"postback\",\"title\":\"Pricing\",\"payload\":\"pricing\"}]}[[/IG_BUTTONS]].",
       "- Omit the block entirely when no interactive choice is useful.",
+    ].join("\n"));
+  }
+  if (Array.isArray(options.buttonGroups) && options.buttonGroups.length) {
+    sections.push([
+      "# OWNER-CONFIGURED BUTTON GROUPS — MANDATORY WHEN MATCHED",
+      "The following groups were explicitly configured by the business owner. Read every group's when condition and compare it with the customer's latest message AND conversation context.",
+      "If a group's condition matches, you MUST select that exact group, ask its exact configured question, and include its exact configured choices as real interactive buttons. Do not paraphrase, rename, remove, reorder, or replace its options. Do not answer with text-only when a group matches.",
+      "If more than one group appears relevant, choose the single most specific match. Do not select a group merely because a word overlaps when its intent/condition does not match.",
+      "If no group matches, do not emit a group marker and answer normally. Never invent a configured group.",
+      "For a selected group, append exactly this machine-readable marker after your customer-facing reply: [[IG_BUTTON_GROUP]]group_id[[/IG_BUTTON_GROUP]]. The server replaces any generated choices with the owner's exact configured question and button labels. Do not output [[IG_BUTTONS]] for that selected group.",
+      "Configured groups (JSON):",
+      JSON.stringify(options.buttonGroups),
     ].join("\n"));
   }
   if (options.pendingField) {
