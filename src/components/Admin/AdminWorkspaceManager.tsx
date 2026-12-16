@@ -23,7 +23,7 @@ export function AdminWorkspaceManager(){
  <p>Admin Support Mode · {directory.find(d=>d.workspace_id===selected)?.email} · @{workspace.membership.profile?.username} · <a href="/admin">Exit support</a></p>
  <AdminTrialControl workspaceId={selected} entitlement={workspace.planEntitlement} reload={()=>load(selected)}/>
  <section className="at-panel at-admin-ai-control" aria-label="Customer AI reply allowance">
- <div className="at-workspace-head"><div><span className="at-eyebrow">BILLING OVERRIDE</span><h3>AI Reply Limit Control</h3><p>ON: this customer uses the custom Admin limit. OFF: the current Free or paid Billing Plan limit applies automatically.</p></div><span className={'at-pill '+((workspace.entitlement?.aiAllowanceMode||'plan')!=='plan'?'at-active':'')}>{(workspace.entitlement?.aiAllowanceMode||'plan')!=='plan'?'Custom limit ON':'Billing plan mode'}</span></div>
+ <div className="at-workspace-head"><div><span className="at-eyebrow">BILLING OVERRIDE</span><h3>AI Reply Limit Control</h3><p>ON: this customer uses the custom Admin limit. OFF: the current trial, Free or paid plan limit applies automatically.</p></div><span className={'at-pill '+((workspace.entitlement?.aiAllowanceMode||'plan')!=='plan'?'at-active':'')}>{(workspace.entitlement?.aiAllowanceMode||'plan')!=='plan'?'Custom limit ON':'Billing plan mode'}</span></div>
  <AdminAiAllowance workspaceId={selected} entitlement={workspace.entitlement} planEntitlement={workspace.planEntitlement} history={workspace.allowances||[]} reload={()=>load(selected)}/>
  </section>
  <CustomerControls key={selected} workspaceId={selected} data={workspace} reload={()=>load(selected)}/>
