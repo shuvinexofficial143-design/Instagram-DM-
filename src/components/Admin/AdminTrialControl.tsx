@@ -26,6 +26,7 @@ export function AdminTrialControl({workspaceId,entitlement,reload}:Props){
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('');
   const active=entitlement.trialActive===true;
+  const trialExists=active||entitlement.trialStatus==='suspended';
   const paidPlan=['starter','pro','business','administrator'].includes(String(entitlement.plan||''));
   const status=active?'Active':entitlement.trialStatus==='expired'?'Expired':entitlement.trialStatus==='revoked'?'Ended':entitlement.trialStatus==='suspended'?'Paused by paid plan':'Not started';
 
@@ -70,7 +71,7 @@ export function AdminTrialControl({workspaceId,entitlement,reload}:Props){
     </div>
     <div className="at-actions">
       <button type="button" className="at-primary" disabled={busy||paidPlan} onClick={()=>void apply('grant')}>{busy?'Saving…':active?'Update & restart 7-day trial':'Start 7-day trial'}</button>
-      {active&&<button type="button" className="at-danger" disabled={busy} onClick={()=>void apply('revoke')}>End trial</button>}
+      {trialExists&&<button type="button" className="at-danger" disabled={busy} onClick={()=>void apply('revoke')}>End trial</button>}
     </div>
     {error&&<p className="at-error" role="alert">{error}</p>}
     {notice&&<p className="at-success" role="status">{notice}</p>}
