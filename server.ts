@@ -122,7 +122,7 @@ async function generateOpenAIDmReply(params: {
     }
 
     const reply = String(payload?.choices?.[0]?.message?.content || '').trim();
-    if (!reply) throw new Error('GPT-5.6 Luna returned an empty response');
+    if (!reply) throw new Error('AI model returned an empty response');
     return reply;
   } finally {
     clearTimeout(timeout);
@@ -151,7 +151,7 @@ async function startServer() {
       '',
     redirect_uri:
       process.env.REDIRECT_URI ||
-      `${process.env.APP_URL || (process.env.VERCEL ? 'https://autoreplys.vercel.app' : 'http://localhost:3000')}/api/auth/instagram/callback`,
+      `${process.env.APP_URL || (process.env.VERCEL ? 'https://autoreplyio.vercel.app' : 'http://localhost:3000')}/api/auth/instagram/callback`,
   };
 
   let connectedInstagramAccountMemory: InstagramAccount | null = null;
@@ -163,8 +163,8 @@ async function startServer() {
     const proto = String(req.get('x-forwarded-proto') || (req.secure ? 'https' : 'http')).split(',')[0].trim();
 
     // Production must always return to the live AutoReply deployment, never localhost.
-    if (host === 'autoreplys.vercel.app') {
-      return 'https://autoreplys.vercel.app/api/auth/instagram/callback';
+    if (host === 'autoreplyio.vercel.app' || host === 'autoreplys.vercel.app') {
+      return 'https://autoreplyio.vercel.app/api/auth/instagram/callback';
     }
 
     const autoRedirectUri = `${proto}://${host}/api/auth/instagram/callback`;
@@ -2169,7 +2169,7 @@ async function startServer() {
       }
     }
 
-    // Call the model selected on the automation. DM AI Conversation uses GPT-5.6 Luna.
+    // Call the model selected on the automation.
     if (!replyText && isExplicitAiConversation) {
       const ai_start = Date.now();
       const aiAction = matchedAutomation?.actions?.find((a) => a.type === 'ai_chatbot');
