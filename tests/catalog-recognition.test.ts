@@ -308,23 +308,18 @@ test('Style 08 and Style 03 printed on real product screenshots select only the 
  assert.equal(catalogStyleKey('FR-08'),catalogStyleKey('FR 8'));
 });
 
-test('if screenshot vision remains unavailable the bot sends a real labeled style gallery, not a guessed match',async()=>{
+test('if screenshot vision remains unavailable the bot asks for a clearer photo instead of guessing a product',async()=>{
  const frames=Array.from({length:8},(_,i)=>({...frame('frame'+(i+1),'Style '+(i+1)),catalog_name:'Photo Frame'}));
  const fr={...frame('fr04','FR-04'),catalog_name:'All products'};
  const all={...catalog,id:'workspace_active_catalogs',products:[...frames,fr],delivery_style:'premium_cards' as const};
  const result=await generateCatalogReply({...base,catalog:all,text:'[Customer sent an image]',images:['https://images.example/customer-screen.jpg'],
   fetcher:async()=>answer({styles:[]})});
- assert.equal(result.catalog?.products.length,8);
- assert.equal(result.catalog?.elements?.length,8);
- assert.deepEqual(result.catalog?.products.map(p=>p.id),frames.map(p=>p.id));
- const parts=catalogDeliveryParts(result.catalog!);
- assert.equal(parts[0].kind,'cards');
- assert.equal(parts[0].message.attachment.payload.elements.length,8);
- assert.ok(parts.slice(1).some(p=>p.kind==='text'));
+ assert.equal(result.catalog,undefined);
+ assert.match(result.text||'',/clearer photo|साफ़ फोटो/i);
+ assert.ok(result.warning);
  assert.equal((await generateCatalogReply({...base,catalog:all,text:'[Customer sent an image]',images:['https://images.example/customer-screen.jpg'],
   recentPhotoUrls:frames.map(p=>p.images[0]),fetcher:async()=>answer({styles:[]})})).catalog,undefined);
 });
-
 
 test('selecting 8 after an eight-card FR gallery sends exactly the real standalone FR-08 product without AI',async()=>{
   const products=Array.from({length:8},(_,i)=>({...frame('v'+(i+1),'FR-'+String(i+1).padStart(2,'0')),
