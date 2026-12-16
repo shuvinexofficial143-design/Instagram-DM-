@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [runtimeMigration, indexMigration] = await Promise.all([
+const [runtimeMigration, indexMigration, inboxPageMigration, backendGrantsMigration] = await Promise.all([
   readFile(new URL('../supabase/migrations/20261216054048_optimize_runtime_rls_memory_and_cleanup.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261216054252_index_billing_foreign_keys_and_expire_support_sessions.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261216072611_fix_inbox_page_unread_count_ambiguity.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261216072753_revoke_client_grants_on_backend_only_tables.sql', import.meta.url), 'utf8'),
 ]);
 
 test('RLS policies use one consolidated permissive policy per action and init-plan auth.uid', () => {
@@ -51,4 +53,29 @@ test('billing foreign-key columns receive covering indexes', () => {
   ]) assert.match(indexMigration, new RegExp('CREATE INDEX IF NOT EXISTS ' + name, 'i'));
   assert.match(indexMigration, /autoreply_admin_support_sessions WHERE expires_at < now\(\)/i);
   assert.doesNotMatch(indexMigration, /DROP TABLE|TRUNCATE|DROP INDEX/i);
+});
+
+test('inbox page pagination and unread aggregation use unambiguous identifiers', () => {
+  assert.match(inboxPageMigration, /CREATE OR REPLACE FUNCTION public\.autoreply_inbox_page/i);
+  assert.match(inboxPageMigration, /page_limit integer/i);
+  assert.match(inboxPageMigration, /count\(\*\) AS unread_count/i);
+  assert.match(inboxPageMigration, /jsonb_object_agg\(sender, unread_count\)/i);
+  assert.match(inboxPageMigration, /'unread_counts'/i);
+  assert.doesNotMatch(inboxPageMigration, /\bamount\b/i);
+});
+
+test('backend-only runtime, token, billing and audit tables revoke browser-role grants', () => {
+  for (const table of [
+    'autoreply_active_automations',
+    'autoreply_admin_audit_logs',
+    'autoreply_dm_history',
+    'autoreply_instagram_tokens',
+    'autoreply_message_claims',
+    'autoreply_pending_outbound',
+    'autoreply_plans',
+    'autoreply_reply_cache',
+    'autoreply_runtime_context',
+  ]) assert.match(backendGrantsMigration, new RegExp('public\\.' + table, 'i'));
+  assert.match(backendGrantsMigration, /FROM PUBLIC, anon, authenticated/i);
+  assert.doesNotMatch(backendGrantsMigration, /DROP TABLE|TRUNCATE|DELETE FROM/i);
 });
