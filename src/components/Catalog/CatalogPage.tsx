@@ -2,12 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, CheckCircle2, ChevronRight, Eye, ImageIcon, Package, Plus, Search, Settings2, Sparkles, Trash2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { auth, removeUserDocument, saveUserDocument, subscribeToUserCollection } from '../../lib/supabase';
-import { Catalog, CatalogProduct, catalogProblem, resolveCatalogs, safeCatalogUrl } from '../../lib/catalogs';
+import { Catalog, CatalogProduct, catalogProductMetadata, catalogProblem, resolveCatalogs, safeCatalogUrl } from '../../lib/catalogs';
 import { CatalogPreview } from './CatalogPicker';
 import { CatalogDialog } from './CatalogDialog';
 import { CatalogEditor, ProductEditor } from './CatalogEditors';
 import { CatalogDeleteDialog } from './CatalogDeleteDialog';
-import { catalogDeliveryStyles } from '../../lib/catalogState';
 import { deleteCatalogRecords } from '../../lib/catalogManagement';
 import './catalog.css';
 
@@ -90,10 +89,11 @@ export const CatalogPage: React.FC = () => {
     const catalogId = product.catalog_id || DEFAULT_ID;
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
     const images=(product.images||[]).filter(Boolean);
-    if(images.length>10)throw Error('A product can have up to 10 photos.');
-    // Persist only the new simple product schema. Legacy variant/style metadata
-    // is intentionally not carried forward when a product is edited.
+    if(images.length>5)throw Error('A product can have up to 5 photos.');
+    // Keep the simple product schema while preserving allowlisted hidden AI attribution
+    // metadata; obsolete nested variants are deliberately never written back.
     const saved:CatalogProduct = {
+      ...catalogProductMetadata(product),
       id:String(product.id),
       name,
       price:String(product.price||'').trim(),
@@ -148,7 +148,6 @@ export const CatalogPage: React.FC = () => {
           <div className="catalog-collection-bottom"><span>{items.length} product{items.length === 1 ? '' : 's'}{!c.active && ' · Paused'}</span><span className="catalog-photo-stack" aria-hidden="true">{photos.map((url, i) => <img key={i} src={url} alt="" loading="lazy" />)}</span></div>
         </button>;
       })}</nav>
-      {current && <div className="catalog-delivery-setting"><div><Sparkles size={18}/><span><strong>Sending style</strong><span>{catalogDeliveryStyles.find(style=>style.value===(current.delivery_style||'cards'))?.label||'Product cards'}</span></span></div><button className="catalog-button catalog-secondary" disabled={!ready} onClick={()=>setPanel({type:'settings'})}>Change style</button></div>}
       {current ? <section className="catalog-products" aria-label={`Products in ${current.name}`}>
         <div className="catalog-products-heading">
           <div className="catalog-products-title"><h2>Products <span>{visible.length}</span></h2><div className="catalog-management-actions"><button className="catalog-icon-button" aria-label="Catalog settings" title="Catalog settings" disabled={!ready} onClick={() => setPanel({ type: 'settings' })}><Settings2 size={18} /></button><button className="catalog-button catalog-delete-button" disabled={!ready} onClick={() => setPanel({type:'delete'})}><Trash2 size={15}/>Delete catalog</button></div></div>

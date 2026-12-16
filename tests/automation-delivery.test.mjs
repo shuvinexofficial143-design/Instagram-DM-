@@ -848,9 +848,9 @@ test('typing stays off while the separate information message is still pending',
 });
 test('partial collection failure saves the accepted group and never sends the final summary',async()=>{
  const rule={...ai,actions:[{type:'ai_chatbot',catalog_id:'watches',ai_system_instruction:'Sell watches'}]};
- const products=Array.from({length:2},(_,n)=>({...photoProducts[0],id:'watch-'+n,images:Array.from({length:8},(_,i)=>'https://img.example/'+(n*8+i)+'.jpg')}));
+ const products=Array.from({length:3},(_,n)=>({...photoProducts[0],id:'watch-'+n,images:Array.from({length:5},(_,i)=>'https://img.example/'+(n*5+i)+'.jpg')}));
  const f=fixture([rule],{catalogs:[{...photoCatalog[0],delivery_style:'photos_details'}],products,chooseCatalog:true,failMessageAt:2});await f.post(dm('partial-gallery','Show catalog'));
- const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,2);assert.equal(sent[0].body.message.attachments.length,10,JSON.stringify(sent.map(c=>c.body.message)));assert.equal(sent[1].body.message.attachments.length,6);assert.equal(f.apiCalls.some(c=>c.body.message?.text),false);
+ const sent=f.apiCalls.filter(c=>c.body.message);assert.equal(sent.length,2);assert.equal(sent[0].body.message.attachments.length,10,JSON.stringify(sent.map(c=>c.body.message)));assert.equal(sent[1].body.message.attachments.length,5);assert.equal(f.apiCalls.some(c=>c.body.message?.text),false);
  const inbox=f.writes.filter(w=>w.collection==='inbox_messages'&&w.data.direction==='out');assert.equal(inbox.length,1);assert.equal(inbox[0].data.image_urls.length,10);assert.equal(f.rpcCalls.some(c=>c.name==='autoreply_finish_delivery_quota'&&c.args.p_sent===false),false);
  assert.ok(f.apiCalls.some(c=>c.body.sender_action==='typing_off'));
 });
