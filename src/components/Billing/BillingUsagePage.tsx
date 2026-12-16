@@ -70,7 +70,7 @@ export const BillingUsagePage:React.FC=()=>{
             </div>
             <div className="mt-2 flex flex-wrap items-baseline gap-2">
               {usageVerified
-                ? <><span className="text-[34px] font-black tracking-tight text-slate-950 sm:text-[40px]">{plan.price}</span><span className="text-xs font-semibold text-slate-500">{plan.id==='free'?'Free plan':`one-time / ${plan.billingDays||30} days`}</span></>
+                ? <><span className="text-[34px] font-black tracking-tight text-slate-950 sm:text-[40px]">{plan.price}</span><span className="text-xs font-semibold text-slate-500">{plan.id==='free'?'Free plan':plan.id==='trial'?'7-day trial':`one-time / ${plan.billingDays||30} days`}</span></>
                 : <span className="mt-1 h-11 w-40 animate-pulse rounded-xl bg-slate-100" aria-hidden="true"/>}
               {usageVerified&&usage.expiresAt&&<span className="text-xs text-slate-500">· Active until {new Date(usage.expiresAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span>}
             </div>
