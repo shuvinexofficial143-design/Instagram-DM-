@@ -223,3 +223,22 @@ test('question-ended prompt stays separate from the following numbered menu',()=
  assert.equal(result.text,'Which option would you like to know about?');
  assert.equal(mod.instagramButtonMessage(result.text,result.buttons).attachment.payload.template_type,'generic');
 });
+
+test('Hindi question followed by numbered Instagram options becomes a clean tappable menu',()=>{
+ const message = [
+  'Instagram DM Automation से आप DMs को automatically manage कर सकते हैं—AI customer questions का जवाब दे सकता है, product information share कर सकता है और enquiries ले सकता है। 🤖📩',
+  '',
+  'आप किस बारे में जानना चाहेंगे?',
+  '',
+  '1. 🤖 AI Chatbot / AI Replies',
+  '2. ⚡ DM & Auto Reply Automation',
+  '3. 🎬 Comment to DM / Reel Automation'
+ ].join('\\n');
+ const result = mod.extractInstagramButtons(message,true);
+ assert.equal(result.buttons.length,3);
+ assert.equal(result.quickReplies.length,0);
+ assert.ok(result.text.endsWith('आप किस बारे में जानना चाहेंगे?'));
+ assert.doesNotMatch(result.text,/AI Chatbot|DM & Auto Reply|Comment to DM/);
+ assert.ok(result.buttons.every(button=>button.title.length<=20));
+ assert.equal(mod.instagramButtonMessage(result.text,result.buttons).attachment.payload.template_type,'button');
+});
