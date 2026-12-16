@@ -211,3 +211,15 @@ test('pending name capture suppresses menus until the customer supplies the requ
  assert.equal(mod.pendingCustomerField([{role:'assistant',content:'What is your email address?'}]),'Email');
  assert.equal(mod.pendingCustomerField([{role:'assistant',content:'Would you like a demo or pricing?'}]),'');
 });
+
+test('question-ended prompt stays separate from the following numbered menu',()=>{
+ const message = `Which option would you like to know about?
+
+1. AI Chatbot
+2. DM Automation
+3. Reel Automation`;
+ const result = mod.extractInstagramButtons(message,true);
+ assert.deepEqual(result.buttons.map(button=>button.title),['AI Chatbot','DM Automation','Reel Automation']);
+ assert.equal(result.text,'Which option would you like to know about?');
+ assert.equal(mod.instagramButtonMessage(result.text,result.buttons).attachment.payload.template_type,'button');
+});
