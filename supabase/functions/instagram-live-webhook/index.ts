@@ -2264,7 +2264,8 @@ Deno.serve(async (req: Request) => {
         console.warn('[LIVE_DM_CATALOG_SENTINEL_BLOCKED]',{reason:'missing_unique_photo_match'});
       }
     }
-    if(!sendCatalog)responseText=formatConversationalSalesText(responseText);
+    // Preserve owner-authored button-group questions verbatim; only ordinary prose is sales-formatted.
+    if(!sendCatalog&&!responseButtons.length&&!responseQuickReplies.length)responseText=formatConversationalSalesText(responseText);
     const outgoingTextKey = normalizeReplyCacheKey(responseText);
     const outgoingMemoryKey = `${igUserId}:${outgoingTextKey}`;
     pendingOutboundMemory.set(outgoingMemoryKey, {
