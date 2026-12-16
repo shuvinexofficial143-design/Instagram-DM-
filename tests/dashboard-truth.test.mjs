@@ -163,3 +163,11 @@ test('Handoff and automation edit failures are visible rather than false success
  assert.match(manager,/Promise<boolean>/);
  assert.match(manager,/Change saved, but workspace refresh failed/);
 });
+
+
+test('dashboard unread count uses complete server unread ledger, not the paginated inbox slice',()=>{
+ const home=read('src/components/Home/HomePage.tsx');
+ assert.match(home,/inboxUnreadCounts/);
+ assert.match(home,/Object\.values\(inboxUnreadCounts \|\| \{\}\)\.reduce/);
+ assert.doesNotMatch(home,/inboxMessages\.filter\(m=>m\.direction==='in'&&!m\.is_read\)/);
+});
