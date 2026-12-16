@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [runtimeMigration, indexMigration, inboxPageMigration, backendGrantsMigration] = await Promise.all([
+const [runtimeMigration, indexMigration, inboxPageMigration, backendGrantsMigration, supportRefundIndexMigration, runtimeContextIndexMigration] = await Promise.all([
   readFile(new URL('../supabase/migrations/20261216054048_optimize_runtime_rls_memory_and_cleanup.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261216054252_index_billing_foreign_keys_and_expire_support_sessions.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261216072611_fix_inbox_page_unread_count_ambiguity.sql', import.meta.url), 'utf8'),
   readFile(new URL('../supabase/migrations/20261216072753_revoke_client_grants_on_backend_only_tables.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261216073215_drop_duplicate_support_refunds_order_index.sql', import.meta.url), 'utf8'),
+  readFile(new URL('../supabase/migrations/20261216073236_drop_duplicate_runtime_context_user_index.sql', import.meta.url), 'utf8'),
 ]);
 
 test('RLS policies use one consolidated permissive policy per action and init-plan auth.uid', () => {
@@ -78,4 +80,10 @@ test('backend-only runtime, token, billing and audit tables revoke browser-role 
   ]) assert.match(backendGrantsMigration, new RegExp('public\\.' + table, 'i'));
   assert.match(backendGrantsMigration, /FROM PUBLIC, anon, authenticated/i);
   assert.doesNotMatch(backendGrantsMigration, /DROP TABLE|TRUNCATE|DELETE FROM/i);
+});
+
+test('duplicate non-unique indexes are removed while unique constraints remain', () => {
+  assert.match(supportRefundIndexMigration, /DROP INDEX IF EXISTS public\.autoreply_support_refunds_order_idx/i);
+  assert.match(runtimeContextIndexMigration, /DROP INDEX IF EXISTS public\.autoreply_runtime_context_user_idx/i);
+  assert.doesNotMatch(supportRefundIndexMigration + runtimeContextIndexMigration, /DROP CONSTRAINT|DROP TABLE|TRUNCATE/i);
 });
