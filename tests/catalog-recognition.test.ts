@@ -309,8 +309,8 @@ test('Style 08 and Style 03 printed on real product screenshots select only the 
 });
 
 test('if screenshot vision remains unavailable the bot sends a real labeled style gallery, not a guessed match',async()=>{
- const frames=Array.from({length:8},(_,i)=>({...frame('frame'+(i+1),'Style '+(i+1)),collection_name:'Photo Frame'}));
- const fr={...frame('fr04','FR-04'),collection_name:'All products'};
+ const frames=Array.from({length:8},(_,i)=>({...frame('frame'+(i+1),'Style '+(i+1)),catalog_name:'Photo Frame'}));
+ const fr={...frame('fr04','FR-04'),catalog_name:'All products'};
  const all={...catalog,id:'workspace_active_catalogs',products:[...frames,fr],delivery_style:'premium_cards' as const};
  const result=await generateCatalogReply({...base,catalog:all,text:'[Customer sent an image]',images:['https://images.example/customer-screen.jpg'],
   fetcher:async()=>answer({styles:[]})});
