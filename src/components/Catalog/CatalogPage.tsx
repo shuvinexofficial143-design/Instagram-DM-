@@ -89,7 +89,7 @@ export const CatalogPage: React.FC = () => {
     const catalogId = product.catalog_id || DEFAULT_ID;
     if (!allCatalogs.some(c => c.id === catalogId)) throw Error('This catalog was removed. Close this form and choose another catalog.');
     const images=(product.images||[]).filter(Boolean);
-    if(images.length>10)throw Error('A product can have up to 10 photos.');
+    if(images.length>5)throw Error('A product can have up to 5 photos.');
     // Persist only the new simple product schema. Legacy variant/style metadata
     // is intentionally not carried forward when a product is edited.
     const saved:CatalogProduct = {
