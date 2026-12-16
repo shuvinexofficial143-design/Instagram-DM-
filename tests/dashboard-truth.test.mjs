@@ -171,3 +171,10 @@ test('dashboard unread count uses complete server unread ledger, not the paginat
  assert.match(home,/Object\.values\(inboxUnreadCounts \|\| \{\}\)\.reduce/);
  assert.doesNotMatch(home,/inboxMessages\.filter\(m=>m\.direction==='in'&&!m\.is_read\)/);
 });
+
+test('sidebar unread badge uses the complete server ledger, not the paginated inbox slice',()=>{
+ const sidebar=read('src/components/Sidebar.tsx');
+ assert.match(sidebar,/inboxUnreadCounts/);
+ assert.match(sidebar,/Object\.values\(inboxUnreadCounts \|\| \{\}\)\.reduce/);
+ assert.doesNotMatch(sidebar,/inboxMessages\.filter\(m=>m\.direction==='in'&&!m\.is_read\)/);
+});
