@@ -221,5 +221,5 @@ test('question-ended prompt stays separate from the following numbered menu',()=
  const result = mod.extractInstagramButtons(message,true);
  assert.deepEqual(result.buttons.map(button=>button.title),['AI Chatbot','DM Automation','Reel Automation']);
  assert.equal(result.text,'Which option would you like to know about?');
- assert.equal(mod.instagramButtonMessage(result.text,result.buttons).attachment.payload.template_type,'button');
+ assert.equal(mod.instagramButtonMessage(result.text,result.buttons).attachment.payload.template_type,'generic');
 });
