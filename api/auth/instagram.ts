@@ -3,8 +3,13 @@ import { authenticatedUser, authenticatedWorkspace, cleanEnvironment, normalizeA
 import { createInstagramOAuthState, type InstagramReconnectTarget } from '../../src/server/instagramOAuthState.js';
 import { isConfiguredAdmin, synchronizeAdminPolicy } from '../../src/server/adminPolicy.js';
 
-const PROD_ORIGIN = normalizeAppUrl(process.env.APP_URL || 'https://autoreplys.vercel.app');
-const PROD_HOST = (() => { try { return new URL(PROD_ORIGIN).host.toLowerCase(); } catch { return 'autoreplys.vercel.app'; } })();
+const LEGACY_PROD_HOST = 'autoreplys.vercel.app';
+const DEFAULT_PROD_ORIGIN = 'https://autoreplyio.vercel.app';
+const PROD_ORIGIN = (() => {
+  const configured = normalizeAppUrl(process.env.APP_URL || DEFAULT_PROD_ORIGIN);
+  return new URL(configured).hostname.toLowerCase() === LEGACY_PROD_HOST ? DEFAULT_PROD_ORIGIN : configured;
+})();
+const PROD_HOST = new URL(PROD_ORIGIN).host.toLowerCase();
 const GUEST_COOKIE = 'autoreply_guest_workspace';
 
 function cleanEnv(name: string): string {
@@ -16,12 +21,15 @@ function getRedirectUri(req: any): string {
   const host = String(req?.headers?.host || '').trim().toLowerCase();
   const proto = String(req?.headers?.['x-forwarded-proto'] || 'https').split(',')[0].trim();
 
-  if (host === PROD_HOST) {
+  if (host === PROD_HOST || host === LEGACY_PROD_HOST) {
     return `${PROD_ORIGIN}/api/auth/instagram/callback`;
   }
 
   if (configured && !configured.includes('localhost')) {
-    return normalizeAppUrl(configured);
+    const normalized = normalizeAppUrl(configured);
+    return new URL(normalized).hostname.toLowerCase() === LEGACY_PROD_HOST
+      ? `${PROD_ORIGIN}/api/auth/instagram/callback`
+      : normalized;
   }
 
   if (host) {

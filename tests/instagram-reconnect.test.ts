@@ -4,6 +4,9 @@ import { createHmac } from 'node:crypto';
 process.env.INSTAGRAM_APP_ID = 'test-app';
 process.env.INSTAGRAM_APP_SECRET = 'test-secret';
 process.env.AUTH_SESSION_SECRET = 'test-state-secret';
+// Legacy production settings are normalized to the current canonical deployment domain.
+process.env.APP_URL = 'https://autoreplys.vercel.app';
+process.env.REDIRECT_URI = 'https://autoreplys.vercel.app/api/auth/instagram/callback';
 const { default: start } = await import('../api/auth/instagram');
 const { default: callback } = await import('../api/auth/instagram/callback');
 const { createInstagramOAuthState: sign, verifyInstagramOAuthState: verify } = await import('../src/server/instagramOAuthState');
@@ -37,7 +40,7 @@ function oauthFixture(profile = { id: target.ids[1], user_id: target.ids[0], use
   };
   return { writes, get metaCalls() { return metaCalls; }, get subscriptions() { return subscriptions; } };
 }
-const req = (state: string) => ({ method: 'GET', query: { code: 'one-time-code', state }, headers: { host: 'autoreplys.vercel.app' } });
+const req = (state: string) => ({ method: 'GET', query: { code: 'one-time-code', state }, headers: { host: 'autoreplyio.vercel.app' } });
 
 test('reconnect state signs account IDs, username, workspace and owner together', () => {
   const raw = sign(workspace, owner, secret, target);
