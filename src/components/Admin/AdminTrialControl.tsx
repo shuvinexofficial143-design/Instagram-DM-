@@ -40,7 +40,7 @@ export function AdminTrialControl({workspaceId,entitlement,reload}:Props){
     try{
       if(mode==='grant'){
         const messages=Number(messageLimit),ai=Number(aiLimit);
-        if(!Number.isSafeInteger(messages)||messages<0||messages>2147483647||!Number.isSafeInteger(ai)||ai<0||ai>2147483647)
+        if(!messageLimit.trim()||!aiLimit.trim()||!Number.isSafeInteger(messages)||messages<0||messages>2147483647||!Number.isSafeInteger(ai)||ai<0||ai>2147483647)
           throw new Error('Enter valid whole-number message and AI reply limits.');
         if(active&&!window.confirm('Restart this customer’s 7-day trial from today and replace both limits?'))return;
         await request('admin-trial',{workspaceId,mode,messageLimit:messages,aiLimit:ai});
