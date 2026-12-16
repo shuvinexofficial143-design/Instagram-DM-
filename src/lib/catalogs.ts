@@ -1,4 +1,5 @@
-import { safeImageUrl, cleanCatalogDisplayName } from '../../supabase/functions/instagram-live-webhook/catalogRuntime';
+import { safeImageUrl, cleanCatalogDisplayName, catalogProductMetadata } from '../../supabase/functions/instagram-live-webhook/catalogRuntime';
+export { catalogProductMetadata };
 export { safeImageUrl as safeCatalogUrl };
 import { useCallback, useEffect, useState } from 'react';
 import { auth, supabase, subscribeToUserCollection } from './supabase';
