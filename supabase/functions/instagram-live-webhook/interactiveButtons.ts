@@ -183,3 +183,75 @@ export function instagramButtonMessage(text: string, buttons: unknown, quickRepl
   }
   return { attachment: { type: 'template', payload: { template_type: 'button', text: body, buttons: safeButtons } } };
 }
+
+
+export type ConfiguredInstagramButtonGroup = {
+  id: string;
+  when: string;
+  question: string;
+  buttons: InstagramInteractiveButton[];
+  quickReplies: InstagramQuickReply[];
+};
+
+/**
+ * Owner-authored deterministic button definitions.
+ * Each group is declared as:
+ * [[BUTTON_GROUP]]{"id":"...","when":"...","question":"...","buttons":[{"title":"...","payload":"..."}]}[[/BUTTON_GROUP]]
+ */
+export function extractConfiguredInstagramButtonGroups(prompt: unknown): ConfiguredInstagramButtonGroup[] {
+  const source = String(prompt || "");
+  const groups: ConfiguredInstagramButtonGroup[] = [];
+  const marker = /\[\[BUTTON_GROUP\]\]([\s\S]*?)\[\[\/BUTTON_GROUP\]\]/giu;
+  for (const match of source.matchAll(marker)) {
+    if (groups.length >= 20) break;
+    try {
+      const raw = JSON.parse(match[1].trim());
+      const id = String(raw?.id || "").trim();
+      const when = String(raw?.when || "").trim().slice(0, 1200);
+      const question = String(raw?.question || "").trim().slice(0, 1000);
+      if (!/^[a-z0-9_-]{1,48}$/iu.test(id) || !when || !question) continue;
+      if (groups.some(group => group.id.toLowerCase() === id.toLowerCase())) continue;
+      const rawButtons = Array.isArray(raw.buttons) ? raw.buttons : [];
+      const rawQuickReplies = Array.isArray(raw.quick_replies) ? raw.quick_replies : [];
+      const buttonItems = rawButtons.map((item: any, index: number) => ({
+        type: item?.type === "web_url" ? "web_url" : "postback",
+        title: item?.title || item,
+        ...(item?.type === "web_url" ? { url: item.url } : { payload: item?.payload || buttonPayload(String(item?.title || item), index) }),
+      }));
+      const safeButtons = rawButtons.length > 3 || rawQuickReplies.length
+        ? []
+        : normalizeInstagramButtons(buttonItems);
+      const quickReplyItems = rawQuickReplies.length
+        ? rawQuickReplies
+        : (rawButtons.length > 3 ? rawButtons.map((item: any, index: number) => ({
+            title: item?.title || item,
+            payload: item?.payload || buttonPayload(String(item?.title || item), index),
+          })) : []);
+      const safeQuickReplies = normalizeInstagramQuickReplies(quickReplyItems);
+      if (!safeButtons.length && !safeQuickReplies.length) continue;
+      groups.push({ id, when, question, buttons: safeButtons, quickReplies: safeQuickReplies });
+    } catch {
+      // Invalid owner-authored blocks are ignored safely; no malformed payload reaches Meta.
+    }
+  }
+  return groups;
+}
+
+/** Apply the model's selected group using the owner's exact question and button labels. */
+export function applyConfiguredInstagramButtonGroup(
+  response: unknown,
+  groups: ConfiguredInstagramButtonGroup[],
+): { text: string; buttons: InstagramInteractiveButton[]; quickReplies: InstagramQuickReply[]; groupId: string } {
+  const raw = String(response || "");
+  const match = raw.match(/\[\[IG_BUTTON_GROUP\]\]\s*([a-z0-9_-]{1,48})\s*\[\[\/IG_BUTTON_GROUP\]\]/iu);
+  const clean = raw.replace(/\[\[IG_BUTTON_GROUP\]\][\s\S]*?\[\[\/IG_BUTTON_GROUP\]\]/giu, "").trim();
+  if (!match) return { text: clean, buttons: [], quickReplies: [], groupId: "" };
+  const group = groups.find(item => item.id.toLowerCase() === match[1].toLowerCase());
+  if (!group) return { text: clean, buttons: [], quickReplies: [], groupId: "" };
+  return {
+    text: group.question || clean,
+    buttons: group.buttons,
+    quickReplies: group.quickReplies,
+    groupId: group.id,
+  };
+}
