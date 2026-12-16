@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/migrations/20261208091000_catalog_flatten_variants.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261216054020_flatten_legacy_catalog_variants.sql', import.meta.url), 'utf8');
 
 test('legacy nested variants are removed without deleting standalone product rows', () => {
   assert.match(migration, /data\s*=\s*data\s*-\s*'variants'\s*-\s*'parent_product_id'\s*-\s*'variant_id'/i);
