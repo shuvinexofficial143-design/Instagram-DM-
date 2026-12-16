@@ -56,12 +56,12 @@ test('billing foreign-key columns receive covering indexes', () => {
 });
 
 test('inbox page pagination and unread aggregation use unambiguous identifiers', () => {
-  assert.match(inboxPageMigration, /CREATE OR REPLACE FUNCTION public\\.autoreply_inbox_page/i);
+  assert.match(inboxPageMigration, /CREATE OR REPLACE FUNCTION public\.autoreply_inbox_page/i);
   assert.match(inboxPageMigration, /page_limit integer/i);
-  assert.match(inboxPageMigration, /count\\(\\*\\) AS unread_count/i);
-  assert.match(inboxPageMigration, /jsonb_object_agg\\(sender, unread_count\\)/i);
+  assert.match(inboxPageMigration, /count\(\*\) AS unread_count/i);
+  assert.match(inboxPageMigration, /jsonb_object_agg\(sender, unread_count\)/i);
   assert.match(inboxPageMigration, /'unread_counts'/i);
-  assert.doesNotMatch(inboxPageMigration, /\\bamount\\b/i);
+  assert.doesNotMatch(inboxPageMigration, /\bamount\b/i);
 });
 
 test('backend-only runtime, token, billing and audit tables revoke browser-role grants', () => {
@@ -75,7 +75,7 @@ test('backend-only runtime, token, billing and audit tables revoke browser-role 
     'autoreply_plans',
     'autoreply_reply_cache',
     'autoreply_runtime_context',
-  ]) assert.match(backendGrantsMigration, new RegExp('public\\\\.' + table, 'i'));
+  ]) assert.match(backendGrantsMigration, new RegExp('public\\.' + table, 'i'));
   assert.match(backendGrantsMigration, /FROM PUBLIC, anon, authenticated/i);
   assert.doesNotMatch(backendGrantsMigration, /DROP TABLE|TRUNCATE|DELETE FROM/i);
 });
