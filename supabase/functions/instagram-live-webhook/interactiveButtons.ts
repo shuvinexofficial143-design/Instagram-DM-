@@ -210,19 +210,25 @@ export function extractConfiguredInstagramButtonGroups(prompt: unknown): Configu
       const when = String(raw?.when || "").trim().slice(0, 1200);
       const question = String(raw?.question || "").trim().slice(0, 1000);
       if (!/^[a-z0-9_-]{1,48}$/iu.test(id) || !when || !question) continue;
+      if (groups.some(group => group.id.toLowerCase() === id.toLowerCase())) continue;
       const rawButtons = Array.isArray(raw.buttons) ? raw.buttons : [];
       const rawQuickReplies = Array.isArray(raw.quick_replies) ? raw.quick_replies : [];
-      let safeButtons = normalizeInstagramButtons(rawButtons.map((item: any, index: number) => ({
+      const buttonItems = rawButtons.map((item: any, index: number) => ({
         type: item?.type === "web_url" ? "web_url" : "postback",
         title: item?.title || item,
         ...(item?.type === "web_url" ? { url: item.url } : { payload: item?.payload || buttonPayload(String(item?.title || item), index) }),
-      })));
-      let safeQuickReplies = normalizeInstagramQuickReplies(rawQuickReplies.length ? rawQuickReplies : (rawButtons.length > 3 ? rawButtons.map((item: any, index: number) => ({
-        title: item?.title || item,
-        payload: item?.payload || buttonPayload(String(item?.title || item), index),
-      })) : []));
+      }));
+      const safeButtons = rawButtons.length > 3 || rawQuickReplies.length
+        ? []
+        : normalizeInstagramButtons(buttonItems);
+      const quickReplyItems = rawQuickReplies.length
+        ? rawQuickReplies
+        : (rawButtons.length > 3 ? rawButtons.map((item: any, index: number) => ({
+            title: item?.title || item,
+            payload: item?.payload || buttonPayload(String(item?.title || item), index),
+          })) : []);
+      const safeQuickReplies = normalizeInstagramQuickReplies(quickReplyItems);
       if (!safeButtons.length && !safeQuickReplies.length) continue;
-      if (safeButtons.length && safeQuickReplies.length) safeQuickReplies = [];
       groups.push({ id, when, question, buttons: safeButtons, quickReplies: safeQuickReplies });
     } catch {
       // Invalid owner-authored blocks are ignored safely; no malformed payload reaches Meta.
