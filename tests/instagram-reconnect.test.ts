@@ -37,7 +37,7 @@ function oauthFixture(profile = { id: target.ids[1], user_id: target.ids[0], use
   };
   return { writes, get metaCalls() { return metaCalls; }, get subscriptions() { return subscriptions; } };
 }
-const req = (state: string) => ({ method: 'GET', query: { code: 'one-time-code', state }, headers: { host: 'autoreplys.vercel.app' } });
+const req = (state: string) => ({ method: 'GET', query: { code: 'one-time-code', state }, headers: { host: 'autoreplyio.vercel.app' } });
 
 test('reconnect state signs account IDs, username, workspace and owner together', () => {
   const raw = sign(workspace, owner, secret, target);
