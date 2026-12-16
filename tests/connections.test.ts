@@ -7,6 +7,9 @@ process.env.GOOGLE_SHEETS_CLIENT_ID = 'test-google-app';
 process.env.GOOGLE_SHEETS_CLIENT_SECRET = 'test-google-secret';
 process.env.GOOGLE_SHEETS_STATE_SECRET = 'test-state-secret';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-only-key';
+// A stale legacy APP_URL/REDIRECT_URI must never send Meta OAuth to the retired hostname.
+process.env.APP_URL = 'https://autoreplys.vercel.app';
+process.env.REDIRECT_URI = 'https://autoreplys.vercel.app/api/auth/instagram/callback';
 const { normalizeAppUrl, normalizeSupabaseUrl, upstreamFetch } = await import('../src/server/supabaseConfig');
 const { default: instagram } = await import('../api/auth/instagram');
 const { legacyGoogleSheetsHandler: sheets } = await import('../api/google-sheets');
