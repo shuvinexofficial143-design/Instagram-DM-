@@ -68,6 +68,9 @@ jobs:
       - name: Standalone catalog product migration regression
         run: bun run test:catalog-migration
 
+      - name: Catalog photo limit regression
+        run: bun run test:catalog-photos
+
       - name: Invoice PDF and typography regressions
         run: bun run test:invoices
 
