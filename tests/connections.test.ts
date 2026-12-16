@@ -19,7 +19,7 @@ function response() {
     json(body: any) { this.body = body; return this; },
     redirect(code: number, location: string) { this.statusCode = code; this.location = location; return this; } };
 }
-const request = (action: string, method = 'GET', body: any = {}) => ({ method, query: { action, format: 'json' }, headers: { authorization: 'Bearer test-session', host: 'autoreplys.vercel.app' }, body });
+const request = (action: string, method = 'GET', body: any = {}) => ({ method, query: { action, format: 'json' }, headers: { authorization: 'Bearer test-session', host: 'autoreplyio.vercel.app' }, body });
 const json = (body: any, status = 200) => new Response(JSON.stringify(body), { status });
 test.afterEach(() => { globalThis.fetch = originalFetch; });
 test('normalizes pasted quotes, whitespace and Supabase service URLs', () => {
@@ -53,7 +53,7 @@ test('Instagram recovers transient auth failure and signs the verified user', as
   const url = new URL(res.body.url);
   const state=JSON.parse(url.searchParams.get('state')!);
   assert.equal(state.ownerId,uid);assert.notEqual(state.workspaceId,uid);assert.equal(state.target,undefined);
-  assert.equal(url.searchParams.get('redirect_uri'), 'https://autoreplys.vercel.app/api/auth/instagram/callback');
+  assert.equal(url.searchParams.get('redirect_uri'), 'https://autoreplyio.vercel.app/api/auth/instagram/callback');
 });
 test('Sheets network failures return actionable JSON with 503', async () => {
   globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
@@ -102,7 +102,7 @@ test('ambiguous sheet creation is never blindly repeated',async()=>{
 
 test('OAuth URLs normalize pasted schemes and reject unsafe configuration', () => {
   assert.equal(normalizeAppUrl(' "autoreplys.vercel.app/" '), 'https://autoreplys.vercel.app');
-  assert.equal(normalizeAppUrl('autoreplys.vercel.app/api/auth/instagram/callback'), 'https://autoreplys.vercel.app/api/auth/instagram/callback');
+  assert.equal(normalizeAppUrl('autoreplys.vercel.app/api/auth/instagram/callback'), 'https://autoreplyio.vercel.app/api/auth/instagram/callback');
   assert.throws(() => normalizeAppUrl('javascript:alert(1)'));
   assert.throws(() => normalizeAppUrl('https://user:password@example.com'));
 });
