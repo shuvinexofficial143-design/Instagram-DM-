@@ -8,11 +8,11 @@ import { UserAvatar } from './Common/UserAvatar';
 import { workspaceNavigation } from './WorkspaceNavigation';
 
 export const Sidebar = () => {
-  const {activeTab,setActiveTab,user,firebaseUser,logout,instagramAccount,instagramAccounts,workspaceId,accountSwitching,switchInstagramAccount,inboxMessages,startInstagramConnection,isAdmin} = useApp();
+  const {activeTab,setActiveTab,user,firebaseUser,logout,instagramAccount,instagramAccounts,workspaceId,accountSwitching,switchInstagramAccount,inboxUnreadCounts,startInstagramConnection,isAdmin} = useApp();
   const usage = useWorkspaceUsage();
   const [collapsed,setCollapsed] = useState(()=>{try{return localStorage.getItem('sidebar_collapsed')==='true';}catch{return false;}});
   const toggle = () => setCollapsed(old=>{const next=!old;try{localStorage.setItem('sidebar_collapsed',String(next));}catch{}return next;});
-  const unread = inboxMessages.filter(m=>m.direction==='in'&&!m.is_read).length;
+  // The visible inbox is paginated; unread badges must use the complete server ledger.\n  const unread = Object.values(inboxUnreadCounts || {}).reduce((total,count)=>total+Math.max(0,Number(count)||0),0);
   const name = firebaseUser?.displayName || user.name || 'Your account';
   const pct = usagePercent(usage.messageUsed,usage.messageLimit);
   return <aside className={'workspace-sidebar '+(collapsed?'is-collapsed':'')} aria-label="Workspace navigation">
