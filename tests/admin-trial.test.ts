@@ -94,11 +94,11 @@ test('an active paid plan conflict is surfaced and never written to audit as a g
 
 test('trial is a protected seven-day entitlement with service-role-only storage',async()=>{
   const migration=await readFile(new URL('../supabase/migrations/20261216074103_add_admin_managed_seven_day_trials.sql',import.meta.url),'utf8');
-  assert.match(migration,/CREATE TABLE public\\.autoreply_trial_entitlements/i);
+  assert.match(migration,/CREATE TABLE public\.autoreply_trial_entitlements/i);
   assert.match(migration,/ENABLE ROW LEVEL SECURITY/i);
   assert.match(migration,/FROM PUBLIC, anon, authenticated/i);
-  assert.match(migration,/GRANT ALL PRIVILEGES ON TABLE public\\.autoreply_trial_entitlements TO service_role/i);
-  assert.match(migration,/now\\(\\) \\+ interval '7 days'/i);
-  assert.match(migration,/plan_id IN \\('starter','pro','business'\\)/i);
+  assert.match(migration,/GRANT ALL PRIVILEGES ON TABLE public\.autoreply_trial_entitlements TO service_role/i);
+  assert.match(migration,/now\(\) \+ interval '7 days'/i);
+  assert.match(migration,/plan_id IN \('starter','pro','business'\)/i);
   assert.match(migration,/trialActive',true/i);
 });
