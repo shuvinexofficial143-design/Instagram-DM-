@@ -38,7 +38,7 @@ const billingUsageCache=new Map<string,{value:ServerUsage;at:number}>();
 const FRESH_CACHE_MS=2*60*1000;
 
 export const useWorkspaceUsage = () => {
-  const { user, automations, inboxMessages } = useApp();
+  const { user, automations, inboxMessages, supportSession, workspaceId } = useApp();
   const catalog=usePlanCatalog();
   const fallback = useMemo(
     () => getFallbackWorkspaceUsage(user, automations || [], inboxMessages || [], catalog.plans),
@@ -53,49 +53,63 @@ export const useWorkspaceUsage = () => {
     ]
   );
 
-  const [record,setRecord] = useState<{ownerId:string;data:ServerUsage}|null>(null);
+  const [record,setRecord] = useState<{ownerId:string;scopeKey:string;data:ServerUsage}|null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [retryTick,setRetryTick] = useState(0);
   const userId=user?.id;
-  const cached=userId?billingUsageCache.get(userId):null;
-  const serverUsage=record?.ownerId===userId
+  // Support sessions can switch customers without changing the administrator's login.
+  const scopeKey=userId?JSON.stringify([userId,supportSession?.ownerId||'',supportSession?workspaceId:'']):'';
+  const cached=scopeKey?billingUsageCache.get(scopeKey):null;
+  const serverUsage=record?.ownerId===userId&&record?.scopeKey===scopeKey
     ? record.data
     : cached&&Date.now()-cached.at<FRESH_CACHE_MS?cached.value:null;
 
   useEffect(() => {
     let cancelled = false;
+    let latestRequest = 0;
+    let controller: AbortController | undefined;
     const load = async () => {
+      const requestId = ++latestRequest;
+      controller?.abort();
+      const requestController = new AbortController();
+      controller = requestController;
+      const isCurrent = () => !cancelled && requestId === latestRequest;
       const current = auth.currentUser;
       if (!current || !userId) {
-        if(!cancelled){setRecord(null);setLoading(false);}
+        if(isCurrent()){setRecord(null);setLoading(false);}
         return;
       }
-      if(!cancelled){setLoading(true);setError(false);}
+      if(isCurrent()){setLoading(true);setError(false);}
       try {
         const token = await current.getIdToken();
+        if (!isCurrent()) return;
         const response = await fetch('/api/usage', {
           method: 'GET',
-          headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+          headers: {
+            ...(token ? { Authorization: 'Bearer ' + token } : {}),
+            ...(supportSession && workspaceId ? { 'x-autoreply-workspace': workspaceId } : {}),
+          },
           credentials: 'same-origin',
           cache: 'no-store',
+          signal: requestController.signal,
         });
         const payload: ServerUsage = await response.json().catch(() => ({}));
         if (!response.ok || !payload?.ok) throw new Error('usage_unavailable');
-        if (!cancelled){
-          billingUsageCache.set(userId,{value:payload,at:Date.now()});
-          setRecord({ownerId:userId,data:payload});
+        if (isCurrent()){
+          billingUsageCache.set(scopeKey,{value:payload,at:Date.now()});
+          setRecord({ownerId:userId,scopeKey,data:payload});
           setError(false);
         }
       } catch {
-        if (!cancelled) {
+        if (isCurrent()) {
           // An expired cached response is never promoted into verified data.
           // Leave any already displayed verified response intact on a transient
           // network failure, instead of flashing false zeros or a new plan.
           setError(true);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (isCurrent()) setLoading(false);
       }
     };
 
@@ -104,7 +118,7 @@ export const useWorkspaceUsage = () => {
     const onFocus = () => void load();
     const onVisible = () => { if (!document.hidden) void load(); };
     const onPlanUpdated = () => {
-      billingUsageCache.delete(userId || '');
+      billingUsageCache.delete(scopeKey);
       setRecord(null);
       void load();
     };
@@ -113,12 +127,13 @@ export const useWorkspaceUsage = () => {
     window.addEventListener('autoreply:plan-updated', onPlanUpdated);
     return () => {
       cancelled = true;
+      controller?.abort();
       window.clearInterval(timer);
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('autoreply:plan-updated', onPlanUpdated);
     };
-  }, [userId, user?.plan, retryTick]);
+  }, [userId, scopeKey, user?.plan, retryTick]);
 
   const unlimited = serverUsage?.unlimited === true;
   const plan = unlimited ? ADMINISTRATOR_PLAN : serverUsage

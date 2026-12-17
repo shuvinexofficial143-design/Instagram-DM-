@@ -178,3 +178,24 @@ test('sidebar unread badge uses the complete server ledger, not the paginated in
  assert.match(sidebar,/Object\.values\(inboxUnreadCounts \|\| \{\}\)\.reduce/);
  assert.doesNotMatch(sidebar,/inboxMessages\.filter\(m=>m\.direction==='in'&&!m\.is_read\)/);
 });
+
+test('usage requests reject superseded responses and isolate support workspace cache',()=>{
+ const hook=read('src/hooks/useWorkspaceUsage.ts');
+ assert.match(hook,/JSON\.stringify\(\[userId,supportSession\?\.ownerId/);
+ assert.match(hook,/record\?\.scopeKey===scopeKey/);
+ assert.match(hook,/billingUsageCache\.set\(scopeKey/);
+ assert.match(hook,/billingUsageCache\.delete\(scopeKey/);
+ assert.match(hook,/requestId === latestRequest/);
+ assert.match(hook,/controller\?\.abort\(\)/);
+ assert.match(hook,/signal: requestController\.signal/);
+ assert.match(hook,/'x-autoreply-workspace': workspaceId/);
+ assert.match(hook,/if \(!isCurrent\(\)\) return/);
+});
+test('same-workspace admin reload preserves notices and old workspace callbacks cannot replace a new selection',()=>{
+ const manager=read('src/components/Admin/AdminWorkspaceManager.tsx');
+ assert.match(manager,/if\(selectedRef\.current!==id\)return false/);
+ assert.match(manager,/version===sequence\.current&&selectedRef\.current===id/);
+ assert.match(manager,/loading&&\(!workspace\|\|loadedFor!==selected\)/);
+ assert.match(manager,/key=\{'trial:'\+selected\}/);
+ assert.match(manager,/key=\{'allowance:'\+selected\}/);
+});
