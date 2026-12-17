@@ -84,7 +84,7 @@ function validTitle(value: unknown): string {
   return (boundary >= 8 ? shortened.slice(0, boundary) : shortened).replace(/[\s|,;:.-]+$/u, '').trim();
 }
 function buttonPayload(title: string, index: number): string {
-  const slug = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+  const slug = title.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 60);
   return slug || ('option_' + (index + 1));
 }
 export function normalizeInstagramButtons(value: unknown): InstagramInteractiveButton[] {
@@ -106,7 +106,7 @@ export function normalizeInstagramButtons(value: unknown): InstagramInteractiveB
 }
 export function normalizeInstagramQuickReplies(value: unknown): InstagramQuickReply[] {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 13).map((item: any) => {
+  return value.slice(0, 3).map((item: any) => {
     const title = validTitle(item?.title);
     const payload = String(item?.payload || item?.title || '').trim();
     return title && payload && payload.length <= 1000 ? { title, payload } : null;
@@ -157,7 +157,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     const separated = start < 0 || !lines[start].trim() || (start + 1 < lines.length && !lines[start + 1].trim()) || /[:?]$/.test(lines[start].trim());
     const explicitList = tail.length > 0 && tail.every(line => /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(line.trim()));
     const hasMenuContext = /(?:options?|choose|select|menu|demo|available|buttons?|बटन|विकल्प|चुनें|चुनिए)/iu.test(lines.slice(0, start + 1).join(' '));
-    if (tail.length >= 2 && tail.length <= 13 && (explicitList || (separated && hasMenuContext))) {
+    if (tail.length >= 2 && tail.length <= 13 && (hasMenuContext && (explicitList || separated))) {
       candidates.push(...tail.slice(0, 13).map(menuLabel));
       lines.splice(start + 1);
       kept.length = 0;
