@@ -80,13 +80,16 @@ export const useWorkspaceUsage = () => {
         if(isCurrent()){setRecord(null);setLoading(false);}
         return;
       }
-      if(!cancelled){setLoading(true);setError(false);}
+      if(isCurrent()){setLoading(true);setError(false);}
       try {
         const token = await current.getIdToken();
         if (!isCurrent()) return;
         const response = await fetch('/api/usage', {
           method: 'GET',
-          headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+          headers: {
+            ...(token ? { Authorization: 'Bearer ' + token } : {}),
+            ...(supportSession && workspaceId ? { 'x-autoreply-workspace': workspaceId } : {}),
+          },
           credentials: 'same-origin',
           cache: 'no-store',
           signal: requestController.signal,
