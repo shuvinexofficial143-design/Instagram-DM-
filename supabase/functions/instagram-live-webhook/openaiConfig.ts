@@ -103,7 +103,7 @@ export function buildInstagramRuntimePrompt(
     sections.push([
       "# INTERACTIVE RESPONSE RULES",
       "- Add interactive choices only when the customer genuinely has multiple clear next-step choices; never attach them to a direct answer or a request for one personal detail.",
-      "- Use 1–3 postback/web_url buttons. For 4–13 choices use quick replies instead. Never send both formats together.",
+      "- Use at most 3 interactive choices, either postback/web_url buttons or quick replies. Never send both formats together.",
       "- Do not repeat a menu after the customer selects an option unless they ask to see it again. Never invent a configured menu.",
       "- While collecting a customer field, ask for only that field and do not send a menu.",
       "- Keep button titles within 20 characters. When needed, append exactly one machine-readable block: [[IG_BUTTONS]]{\"buttons\":[{\"type\":\"postback\",\"title\":\"Pricing\",\"payload\":\"pricing\"}]}[[/IG_BUTTONS]].",
