@@ -2138,7 +2138,7 @@ Deno.serve(async (req: Request) => {
     // A valid owner-configured group is an explicit button permission and must bypass
     // canned greeting/cache paths so the model can detect and select a matching group.
     const buttonRequired = (configuredButtonGroups.length > 0 || promptRequiresInteractiveButtons(baseSystemPrompt)) && !buttonsDisabled;
-    const buttonPermission = configuredButtonGroups.length > 0 ? !buttonsDisabled : (!buttonsDisabled || buttonRequested);
+    const buttonPermission = !buttonsDisabled;
     const pendingField = pendingCustomerField(conversationHistory(context));
     const systemPrompt = buildInstagramRuntimePrompt(baseSystemPrompt, {
       buttonsEnabled: buttonPermission,
@@ -2163,7 +2163,7 @@ Deno.serve(async (req: Request) => {
     let fastPath: string | null = null;
     const sharedReplyAllowed = false;
     const cachedReply = sharedReplyAllowed ? asText(context?.cached_reply, 1000) : "";
-    const configuredGroupId = buttonPermission && configuredButtonGroups.length
+    const configuredGroupId = buttonPermission && !pendingField && configuredButtonGroups.length
       ? await detectConfiguredInstagramButtonGroup(openaiKey, configuredButtonGroups, history, item.text)
       : "";
     const selectedConfiguredGroup = configuredButtonGroups.find(group => group.id === configuredGroupId) || null;
@@ -2256,7 +2256,7 @@ Deno.serve(async (req: Request) => {
         }finally{turnWatch?.stop();}
         if(typeof generated === "string") {
           const parsedReply = extractInstagramButtons(generated, buttonPermission);
-          const configuredReply = buttonPermission && configuredButtonGroups.length
+          const configuredReply = buttonPermission && !pendingField && configuredButtonGroups.length
             ? applyConfiguredInstagramButtonGroup(generated, configuredButtonGroups)
             : null;
           responseText = configuredReply?.groupId ? configuredReply.text : parsedReply.text;
