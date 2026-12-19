@@ -28,8 +28,41 @@ type Analysis = {
   suggestions: string[];
   missing_information: string[];
   customer_data_fields: string[];
+  button_groups: Array<{
+    id: string;
+    when: string;
+    question: string;
+    buttons: Array<{ title: string; payload: string }>;
+  }>;
   enhanced_structured_prompt: string;
 };
+
+function normalizeButtonGroups(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  const used = new Set<string>();
+  return value.slice(0, 20).flatMap((item: any, groupIndex: number) => {
+    const fallbackId = `prompt_group_${groupIndex + 1}`;
+    const id = String(item?.id || fallbackId).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || fallbackId;
+    const when = String(item?.when || '').trim().slice(0, 1200);
+    const question = String(item?.question || '').trim().slice(0, 1000);
+    if (!when || !question || used.has(id)) return [];
+    const buttons = (Array.isArray(item?.buttons) ? item.buttons : []).slice(0, 3).flatMap((button: any, buttonIndex: number) => {
+      const title = String(button?.title || button || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+      if (!title) return [];
+      const payload = String(button?.payload || title).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || `${id}_${buttonIndex + 1}`;
+      return [{ title, payload }];
+    });
+    if (!buttons.length) return [];
+    used.add(id);
+    return [{ id, when, question, buttons }];
+  });
+}
+
+function compiledPrompt(sourcePrompt: string, groups: ReturnType<typeof normalizeButtonGroups>) {
+  if (!groups.length) return sourcePrompt;
+  const blocks = groups.map(group => `[[BUTTON_GROUP]]${JSON.stringify(group)}[[/BUTTON_GROUP]]`).join('\n');
+  return `${sourcePrompt}\n\n# COMPILED INTERACTIVE BUTTON RULES\n${blocks}`;
+}
 
 function unique(items: string[]) {
   return [...new Set(items.map((v) => v.trim()).filter(Boolean))];
@@ -174,6 +207,7 @@ function localAnalyze(prompt: string): Analysis {
       : ['The prompt is already well structured. Keep business facts current and specific.'],
     missing_information: missingInformation,
     customer_data_fields: customerDataFields,
+    button_groups: [],
     enhanced_structured_prompt: structured,
   };
 }
@@ -231,12 +265,10 @@ function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string)
     customer_data_fields: Array.isArray(obj?.customer_data_fields)
       ? obj.customer_data_fields.map(String).slice(0, 12)
       : fallback.customer_data_fields,
-    enhanced_structured_prompt: (() => {
-      const generated = String(obj?.enhanced_structured_prompt || '');
-      // Accept AI restructuring only when the complete source is present verbatim.
-      // Otherwise use the concise fallback, which preserves the source exactly once.
-      return generated.includes(sourcePrompt) ? generated : fallback.enhanced_structured_prompt;
-    })(),
+    button_groups: normalizeButtonGroups(obj?.button_groups),
+    // Owner text remains byte-for-byte authoritative. The analyzer only appends
+    // validated machine-readable groups; it never rewrites or summarizes rules.
+    enhanced_structured_prompt: compiledPrompt(sourcePrompt, normalizeButtonGroups(obj?.button_groups)),
   };
 }
 
@@ -276,6 +308,7 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
   "suggestions": [],
   "missing_information": [],
   "customer_data_fields": [],
+  "button_groups": [{"id":"", "when":"", "question":"", "buttons":[{"title":"", "payload":""}]}],
   "enhanced_structured_prompt": ""
 }
 
@@ -287,6 +320,8 @@ Rules:
 - Separate connected live-catalog facts from business policies. Use verified customer memory to avoid repeated questions, but never let stale chat claims override current verified catalog facts.
 - Identify browsing and buying intent separately; do not collect checkout details during browsing.
 - Identify button conditions separately from sample JSON. Buttons are only for clear choices when permitted, never for plain answers or collecting one customer field.
+- Convert every explicit owner-defined conditional button flow into button_groups. Preserve the exact condition, question and option meaning. Use at most 3 buttons per group. Do not create a group from an example unless the owner clearly instructs that it should run.
+- For an opening/welcome group, state in the when field that it applies only to the first customer turn. For later groups, include the prior selected option or customer intent needed to match, so menus do not repeat.
 - Never claim an order is confirmed without a verified saved order.
 - Keep analysis concise and practical for Instagram DM automation.
 

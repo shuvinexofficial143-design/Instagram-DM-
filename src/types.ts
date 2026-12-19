@@ -234,6 +234,7 @@ export interface PromptAnalysisResult {
   suggestions: string[];
   missing_information: string[];
   customer_data_fields: string[];
+  button_groups?: Array<{id:string;when:string;question:string;buttons:Array<{title:string;payload:string}>}>;
   enhanced_structured_prompt: string;
 }
 

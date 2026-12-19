@@ -66,6 +66,7 @@ export function customerRequestsInstagramButtons(message: unknown): boolean {
 }
 function validTitle(value: unknown): string {
   let title = String(value || '').trim().replace(/\s+/g, ' ').replace(/^\[|\]$/g, '');
+  const semanticTitle = title.replace(/^[^\p{L}\p{N}]+/u, '').trim();
   const shortcuts: Array<[RegExp, string]> = [
     [/^(?:start|begin)(?: your)? free trial.*$/iu, 'Start Free Trial'],
     [/^(?:view|see|check).*(?:subscription )?plans?.*$/iu, 'View Plans'],
@@ -76,7 +77,7 @@ function validTitle(value: unknown): string {
     [/^instagram.*automation.*$/iu, 'Instagram DM'],
     [/^whatsapp.*automation.*$/iu, 'WhatsApp DM'],
   ];
-  for (const [pattern, replacement] of shortcuts) if (pattern.test(title)) { title = replacement; break; }
+  for (const [pattern, replacement] of shortcuts) if (pattern.test(semanticTitle)) { title = replacement; break; }
   const chars = Array.from(title);
   if (chars.length <= 20) return title;
   const shortened = chars.slice(0, 20).join('');
@@ -106,7 +107,9 @@ export function normalizeInstagramButtons(value: unknown): InstagramInteractiveB
 }
 export function normalizeInstagramQuickReplies(value: unknown): InstagramQuickReply[] {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 13).map((item: any) => {
+  // This product intentionally supports a single consistent maximum of three
+  // customer choices, regardless of the Meta payload presentation.
+  return value.slice(0, 3).map((item: any) => {
     const title = validTitle(item?.title);
     const payload = String(item?.payload || item?.title || '').trim();
     return title && payload && payload.length <= 1000 ? { title, payload } : null;
@@ -126,7 +129,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
       const parsed = JSON.parse(match[1]) || {};
       let buttons = normalizeInstagramButtons(parsed.buttons);
       let quickReplies = normalizeInstagramQuickReplies(parsed.quick_replies);
-      if (!quickReplies.length && Array.isArray(parsed.buttons) && parsed.buttons.length > 3 && parsed.buttons.every((item: any) => item?.type === 'postback')) {
+      if (Array.isArray(parsed.buttons) && parsed.buttons.length > 3) {
         quickReplies = normalizeInstagramQuickReplies(parsed.buttons);
         buttons = [];
       }
@@ -138,7 +141,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
   const kept: string[] = [];
   for (const line of lines) {
     const item = line.trim().match(/^\[([^\]\r\n]{1,80})\]$/u);
-    if (item) { if (candidates.length < 13) candidates.push(item[1].trim()); }
+    if (item) { if (candidates.length < 3) candidates.push(item[1].trim()); }
     else kept.push(line);
   }
   if (!candidates.length) {
@@ -158,7 +161,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     const explicitList = tail.length > 0 && tail.every(line => /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(line.trim()));
     const hasMenuContext = /(?:options?|choose|select|menu|demo|available|buttons?|बटन|विकल्प|चुनें|चुनिए)/iu.test(lines.slice(0, start + 1).join(' '));
     if (tail.length >= 2 && tail.length <= 13 && (explicitList || (separated && hasMenuContext))) {
-      candidates.push(...tail.slice(0, 13).map(menuLabel));
+      candidates.push(...tail.slice(0, 3).map(menuLabel));
       lines.splice(start + 1);
       kept.length = 0;
       kept.push(...lines);

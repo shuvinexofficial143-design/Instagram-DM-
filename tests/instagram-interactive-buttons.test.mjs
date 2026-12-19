@@ -57,8 +57,7 @@ test('Roman Hinglish button requests enable interactive buttons',()=>{
 });
 test('legacy bracket labels become real buttons and extra labels are removed',()=>{
  const r=mod.extractInstagramButtons(`Bilkul 😊\n\nAapke demo mein ye options rahenge:\n\n[🎁 Start Free Trial]\n[💳 View Subscription Plans]\n[💎 Complete Setup]\n[📞 Talk to Our Team]`,true);
- assert.equal(r.quickReplies.length,4);
- assert.equal(r.quickReplies[0].title,'🎁 Start Free Trial');
+ assert.deepEqual(r.buttons.map(button=>button.title),['Start Free Trial','View Plans','Complete Setup']);
  assert.equal(r.text,'Bilkul 😊\n\nAapke demo mein ye options rahenge:');
 });
 test('plain stacked menu labels become actual Instagram postback buttons',()=>{
@@ -91,8 +90,7 @@ Start your free trial with us today
 View all subscription plans and pricing
 Complete the setup with our team
 Talk to our team for support`,true);
- assert.equal(r.quickReplies.length,4);
- assert.deepEqual(r.quickReplies.map(option=>option.title),['Start Free Trial','View Plans','Complete Setup','Talk to Team']);
+ assert.deepEqual(r.buttons.map(option=>option.title),['Start Free Trial','View Plans','Complete Setup']);
  assert.equal(r.text,'Here are options:');
  assert.ok(r.buttons.every(button=>Array.from(button.title).length<=20));
 });
@@ -181,20 +179,20 @@ test('AI may return one or two buttons without padding to three',()=>{
  assert.equal(r.buttons.length,1);
  assert.equal(r.quickReplies.length,0);
 });
-test('AI may return up to 13 Instagram quick replies',()=>{
+test('AI caps Instagram quick replies at three choices',()=>{
  const options=Array.from({length:13},(_,i)=>({title:'Option '+(i+1),payload:'option_'+(i+1)}));
  const r=mod.extractInstagramButtons('Choose one.\n[[IG_BUTTONS]]'+JSON.stringify({quick_replies:options})+'[[/IG_BUTTONS]]',true);
  assert.equal(r.buttons.length,0);
- assert.equal(r.quickReplies.length,13);
+ assert.equal(r.quickReplies.length,3);
  const message=mod.instagramButtonMessage(r.text,r.buttons,r.quickReplies);
- assert.equal(message.quick_replies.length,13);
- assert.equal(message.quick_replies[12].payload,'option_13');
+ assert.equal(message.quick_replies.length,3);
+ assert.equal(message.quick_replies[2].payload,'option_3');
 });
-test('four postback options are converted to quick replies instead of silently truncated',()=>{
+test('four postback options are converted to at most three quick replies',()=>{
  const options=Array.from({length:4},(_,i)=>({type:'postback',title:'Choice '+(i+1),payload:'choice_'+(i+1)}));
  const r=mod.extractInstagramButtons('Choose.\n[[IG_BUTTONS]]'+JSON.stringify({buttons:options})+'[[/IG_BUTTONS]]',true);
  assert.equal(r.buttons.length,0);
- assert.equal(r.quickReplies.length,4);
+ assert.equal(r.quickReplies.length,3);
 });
 test('name collection replies can remain plain text with no repeated buttons',()=>{
  const r=mod.extractInstagramButtons('Apna naam bata dijiye.',true);

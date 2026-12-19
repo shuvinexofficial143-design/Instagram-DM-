@@ -96,3 +96,16 @@ test('injects configured button groups as mandatory contextual rules in the live
   assert.match(prompt, /order_start/);
   assert.match(prompt, /Would you like to continue/);
 });
+
+test('button permission is explicit and a disable rule wins', async () => {
+  const { promptAllowsInteractiveButtons, promptDisablesInteractiveButtons } = await import('../supabase/functions/instagram-live-webhook/interactiveButtons.ts');
+  assert.equal(promptAllowsInteractiveButtons('Use buttons for clear choices.'), true);
+  assert.equal(promptDisablesInteractiveButtons('Never use buttons.'), true);
+  assert.equal(promptAllowsInteractiveButtons('Never use buttons.'), false);
+});
+
+test('caps generated quick replies at three choices', async () => {
+  const { normalizeInstagramQuickReplies } = await import('../supabase/functions/instagram-live-webhook/interactiveButtons.ts');
+  const result = normalizeInstagramQuickReplies(['One','Two','Three','Four'].map(title=>({title,payload:title.toLowerCase()})));
+  assert.deepEqual(result.map(item=>item.title), ['One','Two','Three']);
+});

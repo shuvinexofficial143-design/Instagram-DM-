@@ -9,7 +9,7 @@ import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttrib
 import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
-import {extractInstagramButtons,instagramButtonMessage,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField,extractConfiguredInstagramButtonGroups,applyConfiguredInstagramButtonGroup,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
+import {extractInstagramButtons,instagramButtonMessage,promptAllowsInteractiveButtons,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField,extractConfiguredInstagramButtonGroups,applyConfiguredInstagramButtonGroup,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -2138,7 +2138,13 @@ Deno.serve(async (req: Request) => {
     // A valid owner-configured group is an explicit button permission and must bypass
     // canned greeting/cache paths so the model can detect and select a matching group.
     const buttonRequired = (configuredButtonGroups.length > 0 || promptRequiresInteractiveButtons(baseSystemPrompt)) && !buttonsDisabled;
-    const buttonPermission = configuredButtonGroups.length > 0 ? !buttonsDisabled : (!buttonsDisabled || buttonRequested);
+    // Buttons are opt-in: owner configuration, explicit owner permission, or an
+    // explicit customer request. A disable rule always wins.
+    const buttonPermission = !buttonsDisabled && (
+      configuredButtonGroups.length > 0 ||
+      promptAllowsInteractiveButtons(baseSystemPrompt) ||
+      buttonRequested
+    );
     const pendingField = pendingCustomerField(conversationHistory(context));
     const systemPrompt = buildInstagramRuntimePrompt(baseSystemPrompt, {
       buttonsEnabled: buttonPermission,
@@ -2163,7 +2169,7 @@ Deno.serve(async (req: Request) => {
     let fastPath: string | null = null;
     const sharedReplyAllowed = false;
     const cachedReply = sharedReplyAllowed ? asText(context?.cached_reply, 1000) : "";
-    const configuredGroupId = buttonPermission && configuredButtonGroups.length
+    const configuredGroupId = buttonPermission && configuredButtonGroups.length && !pendingField
       ? await detectConfiguredInstagramButtonGroup(openaiKey, configuredButtonGroups, history, item.text)
       : "";
     const selectedConfiguredGroup = configuredButtonGroups.find(group => group.id === configuredGroupId) || null;

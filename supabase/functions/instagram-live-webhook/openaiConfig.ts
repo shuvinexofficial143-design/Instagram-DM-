@@ -103,7 +103,7 @@ export function buildInstagramRuntimePrompt(
     sections.push([
       "# INTERACTIVE RESPONSE RULES",
       "- Add interactive choices only when the customer genuinely has multiple clear next-step choices; never attach them to a direct answer or a request for one personal detail.",
-      "- Use 1–3 postback/web_url buttons. For 4–13 choices use quick replies instead. Never send both formats together.",
+      "- Use at most 3 choices total. Never generate a fourth option. Never send buttons and quick replies together.",
       "- Do not repeat a menu after the customer selects an option unless they ask to see it again. Never invent a configured menu.",
       "- While collecting a customer field, ask for only that field and do not send a menu.",
       "- Keep button titles within 20 characters. When needed, append exactly one machine-readable block: [[IG_BUTTONS]]{\"buttons\":[{\"type\":\"postback\",\"title\":\"Pricing\",\"payload\":\"pricing\"}]}[[/IG_BUTTONS]].",
@@ -117,6 +117,7 @@ export function buildInstagramRuntimePrompt(
       "If a group's condition matches, you MUST select that exact group, ask its exact configured question, and include its exact configured choices as real interactive buttons. Do not paraphrase, rename, remove, reorder, or replace its options. Do not answer with text-only when a group matches.",
       "If more than one group appears relevant, choose the single most specific match. Do not select a group merely because a word overlaps when its intent/condition does not match.",
       "If no group matches, do not emit a group marker and answer normally. Never invent a configured group.",
+      "A first-turn/welcome group may run only when its condition explicitly says first turn and there is no earlier customer conversation. After a choice is selected, continue that path and never show the same group again unless the customer explicitly asks to see it again.",
       "For a selected group, append exactly this machine-readable marker after your customer-facing reply: [[IG_BUTTON_GROUP]]group_id[[/IG_BUTTON_GROUP]]. The server replaces any generated choices with the owner's exact configured question and button labels. Do not output [[IG_BUTTONS]] for that selected group.",
       "Configured groups (JSON):",
       JSON.stringify(options.buttonGroups),
