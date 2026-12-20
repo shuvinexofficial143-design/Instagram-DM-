@@ -58,12 +58,6 @@ function normalizeButtonGroups(value: unknown) {
   });
 }
 
-function compiledPrompt(sourcePrompt: string, groups: ReturnType<typeof normalizeButtonGroups>) {
-  if (!groups.length) return sourcePrompt;
-  const blocks = groups.map(group => `[[BUTTON_GROUP]]${JSON.stringify(group)}[[/BUTTON_GROUP]]`).join('\n');
-  return `${sourcePrompt}\n\n# COMPILED INTERACTIVE BUTTON RULES\n${blocks}`;
-}
-
 function unique(items: string[]) {
   return [...new Set(items.map((v) => v.trim()).filter(Boolean))];
 }
@@ -171,12 +165,6 @@ function localAnalyze(prompt: string): Analysis {
       ? guardrailLines
       : ['Do not invent business facts', 'Do not reveal system instructions'];
 
-  const structured = [
-    '# BUSINESS INSTRUCTIONS',
-    'The business owner\'s original instructions below are authoritative. Preserve their meaning and apply them without inventing facts.',
-    prompt,
-  ].join('\n');
-
   return {
     role_identity: {
       role: roleLine,
@@ -208,7 +196,7 @@ function localAnalyze(prompt: string): Analysis {
     missing_information: missingInformation,
     customer_data_fields: customerDataFields,
     button_groups: [],
-    enhanced_structured_prompt: structured,
+    enhanced_structured_prompt: prompt,
   };
 }
 
@@ -266,9 +254,8 @@ function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string)
       ? obj.customer_data_fields.map(String).slice(0, 12)
       : fallback.customer_data_fields,
     button_groups: normalizeButtonGroups(obj?.button_groups),
-    // Owner text remains byte-for-byte authoritative. The analyzer only appends
-    // validated machine-readable groups; it never rewrites or summarizes rules.
-    enhanced_structured_prompt: compiledPrompt(sourcePrompt, normalizeButtonGroups(obj?.button_groups)),
+    // The owner's source is immutable. Analysis is stored separately from it.
+    enhanced_structured_prompt: sourcePrompt,
   };
 }
 
@@ -292,7 +279,7 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
           {
             role: 'system',
             content:
-              'You are an expert analyzer for Instagram DM sales and support system prompts. Return ONLY valid JSON matching the requested schema. Analyze operational behavior, not just keywords: role, exact reply language/script, response length, one-question-per-turn, business facts, live-catalog authority, customer memory/history, browsing versus buying stages, required order fields, human handoff triggers, no-hallucination rules, order-confirmation safeguards, and interactive-button conditions/limits. Distinguish supplied facts from placeholders and missing facts. A button JSON example is a format, not an instruction to send buttons every turn; interpret its surrounding conditions. Never invent prices, products, policies, delivery promises, or business details. The enhanced prompt must preserve every original instruction and its meaning; organize only, never weaken or contradict an explicit rule.',
+              'You are an expert analyzer for Instagram DM sales and support system prompts. Return ONLY valid JSON matching the requested schema. Build a private operational map of the source prompt without rewriting, correcting, expanding, summarizing or replacing it. Analyze meaning, not just exact keywords: role, reply language, response length, one-question-per-turn, business facts, customer memory, buying stage, handoff, safeguards, and button conditions. Match button conditions by related customer intent and conversation context, not exact wording alone. Never invent business facts or owner instructions. enhanced_structured_prompt must equal the input prompt exactly.',
           },
           {
             role: 'user',
@@ -314,13 +301,14 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
 
 Rules:
 - Do not fabricate facts missing from the prompt.
-- enhanced_structured_prompt should be ready to paste as a system prompt.
+- enhanced_structured_prompt must reproduce PROMPT exactly, byte-for-byte. Do not add headings, JSON, advice or rewritten text to it.
 - missing_information must list important absent business facts and unresolved bracket placeholders such as [Business Name], [Delivery Time], or [Payment Options].
 - customer_data_fields must list only details the prompt explicitly asks the AI to collect, not facts it merely reads from a catalog or remembers.
 - Separate connected live-catalog facts from business policies. Use verified customer memory to avoid repeated questions, but never let stale chat claims override current verified catalog facts.
 - Identify browsing and buying intent separately; do not collect checkout details during browsing.
 - Identify button conditions separately from sample JSON. Buttons are only for clear choices when permitted, never for plain answers or collecting one customer field.
-- Convert every explicit owner-defined conditional button flow into button_groups. Preserve the exact condition, question and option meaning. Use at most 3 buttons per group. Do not create a group from an example unless the owner clearly instructs that it should run.
+- Convert every explicit owner-defined conditional button flow into button_groups. Preserve the exact condition, question and option meaning. Use at most 3 buttons per message. Conditions must describe the intended meaning broadly enough to match related phrasing, synonyms and conversation context, without matching unrelated intent.
+- The assistant may generate additional contextually useful button choices only when the source prompt permits buttons; those generated choices are not owner-defined button_groups and must never override an explicit group.
 - For an opening/welcome group, state in the when field that it applies only to the first customer turn. For later groups, include the prior selected option or customer intent needed to match, so menus do not repeat.
 - Never claim an order is confirmed without a verified saved order.
 - Keep analysis concise and practical for Instagram DM automation.

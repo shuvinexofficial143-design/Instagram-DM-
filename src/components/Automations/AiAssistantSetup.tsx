@@ -85,8 +85,7 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
             </label>
             <p id="ai-prompt-hint">
               Add your business details, reply rules and the information
-              customers should share. Long instructions are automatically organized into labeled sections without dropping your original rules. Use {"{{customer_username}}"} wherever you want the verified Instagram handle. To enable automatic clickable buttons,
-              write each condition, question and up to three button labels in this prompt, then use “Analyze AI Setup” and “Use this setup”. The analyzer preserves your original prompt and compiles those exact flows into reliable clickable-button rules.
+              customers should share. Use {"{{customer_username}}"} wherever you want the verified Instagram handle. Add button conditions and labels inside this prompt, then select “Use this setup”. Your original prompt stays unchanged while AI privately builds a structured reply and related-intent button flow from it.
             </p>
             <textarea
               id="ai-system-prompt"

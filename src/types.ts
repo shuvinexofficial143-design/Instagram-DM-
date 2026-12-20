@@ -88,6 +88,17 @@ export interface ActionItem {
   comment_reply_text?: string;
   tag_name?: string;
   ai_system_instruction?: string;
+  ai_button_groups?: Array<{
+    id: string;
+    when: string;
+    question: string;
+    buttons: Array<{ title: string; payload: string }>;
+  }>;
+  ai_reply_settings?: {
+    tone: string;
+    language: string;
+    human_handoff: boolean;
+  };
   ai_model?: 'gpt-5.6-luna' | string;
   followup_enabled?: boolean;
   followup_delay_minutes?: number;

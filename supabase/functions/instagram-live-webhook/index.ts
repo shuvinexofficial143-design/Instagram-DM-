@@ -2131,7 +2131,28 @@ Deno.serve(async (req: Request) => {
 
     const scannedCustomerFacts=await customerScan;
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
-    const baseSystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, senderProfile.username);
+    const legacySystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, senderProfile.username);
+    const legacyButtonGroups = extractConfiguredInstagramButtonGroups(legacySystemPrompt);
+    const compiledMarker = '\n\n# COMPILED INTERACTIVE BUTTON RULES';
+    const ownerSystemPrompt = legacySystemPrompt.includes(compiledMarker)
+      ? legacySystemPrompt.slice(0, legacySystemPrompt.indexOf(compiledMarker))
+      : legacySystemPrompt;
+    const replySettings = aiAction?.ai_reply_settings && typeof aiAction.ai_reply_settings === 'object'
+      ? aiAction.ai_reply_settings
+      : null;
+    const replySettingsPrompt = replySettings
+      ? `\n\n# REPLY SETTINGS\nTone: ${asText(replySettings.tone, 80) || 'Friendly'}. Language: ${asText(replySettings.language, 80) || 'Auto detect'}. Human handoff: ${replySettings.human_handoff === false ? 'disabled' : 'enabled'}.`
+      : '';
+    // The owner's prompt is never rewritten. Its analyzed button map and UI
+    // settings are persisted separately and combined only for this runtime call.
+    const storedButtonGroups = Array.isArray(aiAction?.ai_button_groups)
+      ? aiAction.ai_button_groups
+      : legacyButtonGroups;
+    const configuredButtonMetadata = storedButtonGroups
+      .slice(0, 20)
+      .map((group: any) => `[[BUTTON_GROUP]]${JSON.stringify(group)}[[/BUTTON_GROUP]]`)
+      .join('\n');
+    const baseSystemPrompt = [ownerSystemPrompt, configuredButtonMetadata, replySettingsPrompt].filter(Boolean).join('\n');
     const buttonRequested = customerRequestsInstagramButtons(item.text);
     const configuredButtonGroups = extractConfiguredInstagramButtonGroups(baseSystemPrompt);
     const buttonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
