@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {DM_AI_MODEL,chatModelParams} from '../../supabase/functions/instagram-live-webhook/openaiConfig.js';
 import { typedFetch as httpFetch } from '../../src/server/typedFetch.js';
 import { enforceRateLimit, resolveAiIdentity } from '../_auth.js';
@@ -35,6 +36,7 @@ type Analysis = {
     buttons: Array<{ title: string; payload: string }>;
   }>;
   enhanced_structured_prompt: string;
+  detected_language: 'Hindi' | 'English' | 'Hinglish' | 'Mixed' | 'Unknown';
 };
 
 function normalizeButtonGroups(value: unknown) {
@@ -69,36 +71,40 @@ function localAnalyze(prompt: string): Analysis {
     .filter(Boolean);
 
   const text = prompt.toLowerCase();
+  const hasDevanagari = /[\\u0900-\\u097f]/u.test(prompt);
+  const hasLatin = /[a-z]/iu.test(prompt);
+  const hasRomanHindi = /\\b(?:aap|apka|apni|apna|hai|hain|karo|karein|batao|bataye|bhejo|chahiye|mat|nahi|kyu|kaise|mera|mujhe|karna|hoga|hogi|mein|ke|ki|ko)\\b/iu.test(prompt);
+  const detectedLanguage = hasDevanagari && hasLatin ? 'Mixed' : hasDevanagari ? 'Hindi' : hasRomanHindi ? 'Hinglish' : hasLatin ? 'English' : 'Unknown';
 
   const roleLine =
-    lines.find((l) => /you are|act as|assistant|agent|support|sales/i.test(l)) ||
+    lines.find((l) => /you are|act as|assistant|agent|support|sales|आप हैं|सहायक|ग्राहकों की मदद|आपका काम|जवाब दें|बिजनेस असिस्टेंट|customer ki help|aapka kaam/i.test(l)) ||
     'Instagram DM assistant';
 
   const audienceLine =
-    lines.find((l) => /customer|user|buyer|lead|audience|client|visitor/i.test(l)) ||
+    lines.find((l) => /customer|user|buyer|lead|audience|client|visitor|ग्राहक|यूजर|खरीदार|लीड|कस्टमर|logon|users ko/i.test(l)) ||
     'Instagram customers and leads';
 
   const styleLines = unique(
     lines.filter((l) =>
-      /short|concise|friendly|professional|human|natural|polite|helpful|tone|emoji|language/i.test(l)
+      /short|concise|friendly|professional|human|natural|polite|helpful|tone|emoji|language|छोटा|संक्षिप्त|दोस्ताना|प्रोफेशनल|विनम्र|प्राकृतिक|भाषा|इमोजी|अच्छे से|short reply|simple jawab/i.test(l)
     )
   ).slice(0, 6);
 
   const objectiveLines = unique(
     lines.filter((l) =>
-      /help|answer|guide|sell|purchase|book|order|support|recommend|share|provide|convert|assist/i.test(l)
+      /help|answer|guide|sell|purchase|book|order|support|recommend|share|provide|convert|assist|मदद|जवाब|बताएं|बेच|खरीद|ऑर्डर|सपोर्ट|सुझाव|शेयर|दें|करें|samjhao|batao|madad|order lena/i.test(l)
     )
   ).slice(0, 8);
 
   const guardrailLines = unique(
     lines.filter((l) =>
-      /never|do not|don't|avoid|only|must not|should not|cannot|can't|reveal|private|sensitive/i.test(l)
+      /never|do not|don't|avoid|only|must not|should not|cannot|can't|reveal|private|sensitive|कभी नहीं|मत करें|नहीं करना|न बताएं|नहीं बताना|सिर्फ|केवल|गोपनीय|प्राइवेट|झूठा|गलत दावा|kabhi nahi|mat karo|nahi karna|sirf|galat claim/i.test(l)
     )
   ).slice(0, 8);
 
   const knowledgeLines = unique(
     lines.filter((l) =>
-      /product|price|pricing|delivery|shipping|return|refund|policy|hours|location|service|faq|store|business/i.test(l)
+      /product|price|pricing|delivery|shipping|return|refund|policy|hours|location|service|faq|store|business|प्रोडक्ट|उत्पाद|कीमत|दाम|डिलीवरी|शिपिंग|वापसी|रिफंड|नीति|समय|लोकेशन|सेवा|दुकान|व्यवसाय|मूल्य|payment|भुगतान/i.test(l)
     )
   ).slice(0, 10);
 
@@ -197,6 +203,7 @@ function localAnalyze(prompt: string): Analysis {
     customer_data_fields: customerDataFields,
     button_groups: [],
     enhanced_structured_prompt: prompt,
+    detected_language: detectedLanguage,
   };
 }
 
@@ -256,6 +263,7 @@ function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string)
     button_groups: normalizeButtonGroups(obj?.button_groups),
     // The owner's source is immutable. Analysis is stored separately from it.
     enhanced_structured_prompt: sourcePrompt,
+    detected_language: ['Hindi','English','Hinglish','Mixed','Unknown'].includes(obj?.detected_language) ? obj.detected_language : fallback.detected_language,
   };
 }
 
@@ -367,10 +375,15 @@ export default async function handler(req: any, res: any) {
 
   const fallback = localAnalyze(prompt);
   const aiAnalysis = await analyzeWithOpenAI(prompt, fallback);
+  const analysis = aiAnalysis || fallback;
+  const analysisStatus = aiAnalysis ? 'success' : (fallback.quality_score >= 60 ? 'partial' : 'fallback');
+  const promptHash = createHash('sha256').update(prompt, 'utf8').digest('hex');
 
   return res.status(200).json({
     ok: true,
     provider: aiAnalysis ? OPENAI_MODEL : 'local-structured-fallback',
-    analysis: aiAnalysis || fallback,
+    analysis_status: analysisStatus,
+    source_prompt_hash: promptHash,
+    analysis,
   });
 }
