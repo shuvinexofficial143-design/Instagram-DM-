@@ -163,7 +163,7 @@ export function normalizeInstagramButtons(value: unknown, preserveOwnerLabels = 
       const url = String((item as any).url || '').trim();
       try {
         const parsed = new URL(url);
-        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000) return [];
+        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000 || /[\\u0000-\\u001f\\u007f]/u.test(url)) return [];
         result.push({ type: 'web_url', title, url });
       } catch { return []; }
     } else return [];
