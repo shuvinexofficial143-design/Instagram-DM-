@@ -79,3 +79,25 @@ test('stale or unsupported prompt analysis metadata is discarded',()=>{
  validatePromptAnalysisMetadata(automation);
  assert.equal('ai_prompt_analysis' in automation.actions[0],false);
 });
+
+
+test('API accepts valid HTTPS web URL buttons and rejects unsafe URLs before saving',async()=>{
+ const owner='00000000-0000-4000-8000-000000000098';
+ const call=async(button:any)=>{
+  let storeWrites=0;
+  globalThis.fetch=async(url:any)=>{
+   if(String(url).includes('/auth/v1/user'))return Response.json({id:owner});
+   storeWrites++;return Response.json({ok:true,automation:rule});
+  };
+  const automation={...rule,actions:[{type:'ai_chatbot',ai_system_instruction:'Owner rules',ai_button_groups:[{
+   id:'main',when:'Customer asks for website',question:'Open our website?',buttons:[button]
+  }]}]};
+  const res={statusCode:0,body:null as any,setHeader(){},status(code:number){this.statusCode=code;return this;},json(value:any){this.body=value;return this;}};
+  await handler({method:'POST',headers:{authorization:'Bearer valid'},body:{automation}},res);
+  return {res,storeWrites};
+ };
+ const valid=await call({type:'web_url',title:'Visit Site',url:'https://example.com'});
+ assert.equal(valid.res.statusCode,200);assert.equal(valid.storeWrites,1);
+ const invalid=await call({type:'web_url',title:'Visit Site',url:'https://user:pass@example.com'});
+ assert.equal(invalid.res.statusCode,400);assert.match(invalid.res.body.error,/valid HTTPS URL/);assert.equal(invalid.storeWrites,0);
+});
