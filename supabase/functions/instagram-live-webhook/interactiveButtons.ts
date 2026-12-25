@@ -48,7 +48,8 @@ export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   if (clauses.some(explicitGlobalButtonRule)) return false;
   const required = /(?:\b(?:must|mandatory|required|compulsory|should|always|every time|each time)\b|जरूरी|अनिवार्य|आवश्यक|हमेशा|हर बार|बनाना जरूरी|भेजना जरूरी|होने चाहिए|रहने चाहिए)/iu;
   const optional = /(?:\boptional\b|may be used when useful|can be used when useful|if useful|वैकल्पिक)/iu;
-  return clauses.some(clause => mentionsButtons(clause) && !optional.test(clause) && (
+  const buttonPropertyRule = /(?:callback|payload|backend action|button title|button label|button id|clickable|url|link|callback id|बटन का नाम|कॉल बैक|पेलोड)/iu;
+  return clauses.some(clause => mentionsButtons(clause) && !optional.test(clause) && !buttonPropertyRule.test(clause) && (
     (!negativeButtonRule(clause) && required.test(clause)) ||
     /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)
   ));
