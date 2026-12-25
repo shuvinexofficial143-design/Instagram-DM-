@@ -68,26 +68,26 @@ function normalizeButtonGroups(value: unknown) {
 function extractNaturalLanguageButtonGroups(prompt: string) {
   const groups: Array<{id:string;when:string;question:string;buttons:Array<{title:string;payload:string}>}> = [];
   const used = new Set<string>();
-  const lines = prompt.split(/\\r?\\n/u).map(line => line.trim()).filter(Boolean);
+  const lines = prompt.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
   for (const line of lines) {
     let match: RegExpMatchArray | null = null;
     let language: 'en'|'hi'|'hinglish' = 'en';
-    match = line.match(/^(?:when|if|whenever)\\s+(.+?)[,:]\\s*(?:then\\s+)?(?:show|offer|display|present)\\s+(?:the\\s+)?(?:buttons?|options?|choices?)\\s*[:\\-]\\s*(.+)$/iu);
+    match = line.match(/^(?:when|if|whenever)\s+(.+?)[,:]\s*(?:then\s+)?(?:show|offer|display|present)\s+(?:the\s+)?(?:buttons?|options?|choices?)\s*[:\-]\s*(.+)$/iu);
     if (!match) {
-      match = line.match(/^(?:जब|अगर)\\s*(.+?)[,:]\\s*(?:तो\\s*)?(?:बटन|विकल्प)\\s*(?:दिखाएं|दिखाएँ|दें|रखें)?\\s*[:\\-]\\s*(.+)$/u);
+      match = line.match(/^(?:जब|अगर)\s*(.+?)[,:]\s*(?:तो\s*)?(?:बटन|विकल्प)\s*(?:दिखाएं|दिखाएँ|दें|रखें)?\s*[:\-]\s*(.+)$/u);
       if (match) language = 'hi';
     }
     if (!match) {
-      match = line.match(/^(?:jab|agar)\\s+(.+?)[,:]\\s*(?:to\\s+)?(?:buttons?|options?|choices?)\\s*[:\\-]\\s*(.+)$/iu);
+      match = line.match(/^(?:jab|agar)\s+(.+?)[,:]\s*(?:to\s+)?(?:buttons?|options?|choices?)\s*[:\-]\s*(.+)$/iu);
       if (match) language = 'hinglish';
     }
     if (!match || !match[1]?.trim() || !match[2]?.trim()) continue;
-    const rawOptions = match[2].split(/\\s*(?:,|;|\\bor\\b|\\band\\b|या|aur)\\s*/iu).map(value => value.replace(/^["'“”‘’]+|["'“”‘’]+$/gu,'').trim()).filter(Boolean);
+    const rawOptions = match[2].split(/\s*(?:,|;|\bor\b|\band\b|या|aur)\s*/iu).map(value => value.replace(/^["'“”‘’]+|["'“”‘’]+$/gu,'').trim()).filter(Boolean);
     if (rawOptions.length < 1 || rawOptions.length > 3) continue;
     const condition = match[1].trim().replace(/[.。]+$/u,'');
     if (condition.length > 1200) continue;
     const buttons = rawOptions.map((title,index) => ({
-      title: title.replace(/\\s+/gu,' ').slice(0,20),
+      title: title.replace(/\s+/gu,' ').slice(0,20),
       payload: title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/gu,'_').replace(/^_+|_+$/gu,'').slice(0,48) || `choice_${index+1}`,
     }));
     if (buttons.some(button => !button.title) || new Set(buttons.map(button=>button.payload)).size !== buttons.length) continue;
