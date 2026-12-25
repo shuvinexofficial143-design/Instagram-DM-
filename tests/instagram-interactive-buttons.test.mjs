@@ -13,6 +13,14 @@ test('prompt permission respects explicit prohibition',()=>{
  assert.equal(mod.promptDisablesInteractiveButtons('Never use buttons.'),true);
  assert.equal(mod.promptDisablesInteractiveButtons('Answer naturally.'),false);
 });
+test('contextual button restrictions do not disable unrelated interactive menus',()=>{
+ assert.equal(mod.promptDisablesInteractiveButtons('Do not use buttons in the first reply.'),false);
+ assert.equal(mod.promptDisablesInteractiveButtons('Do not show buttons when customers ask for a phone number.'),false);
+ assert.equal(mod.promptDisablesInteractiveButtons('Do not use buttons for pricing questions.'),false);
+ assert.equal(mod.promptDisablesInteractiveButtons('Never use interactive buttons anywhere.'),true);
+ assert.equal(mod.promptDisablesInteractiveButtons('Buttons are disabled for all replies.'),true);
+ assert.equal(mod.promptAllowsInteractiveButtons('Do not use buttons in the first reply, but use buttons for other clear choices.'),true);
+});
 test('mandatory button rules are detected separately from optional suggestions',()=>{
  assert.equal(mod.promptRequiresInteractiveButtons('Always send buttons in the first reply.'),true);
  assert.equal(mod.promptRequiresInteractiveButtons('Buttons are mandatory for every menu.'),true);
