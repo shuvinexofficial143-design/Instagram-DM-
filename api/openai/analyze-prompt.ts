@@ -147,7 +147,7 @@ export function parseAnalyzerJson(raw: unknown): any | null {
 }
 
 export function localAnalyze(prompt: string): Analysis {
-
+  const lines = prompt
     .split(/\n+/)
     .map((line) => line.trim().replace(/^[-*•\d.)\s]+/, ''))
     .filter(Boolean);
