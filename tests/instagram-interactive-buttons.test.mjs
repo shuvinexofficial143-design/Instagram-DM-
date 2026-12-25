@@ -240,3 +240,23 @@ test('Hindi question followed by numbered Instagram options becomes a clean tapp
  assert.ok(result.buttons.every(button=>button.title.length<=20));
  assert.equal(mod.instagramButtonMessage(result.text,result.buttons).attachment.payload.template_type,'button');
 });
+
+test('real-button prohibition is contextual and does not misread fake-text guidance',()=>{
+ assert.equal(mod.promptDisablesInteractiveButtons('Never use buttons.'),true);
+ assert.equal(mod.promptDisablesInteractiveButtons('Do not show fake text buttons; use real Instagram buttons.'),false);
+ assert.equal(mod.promptDisablesInteractiveButtons('Do not omit buttons from the welcome message.'),false);
+ assert.equal(mod.promptDisablesInteractiveButtons('Buttons are not allowed for this flow.'),true);
+});
+test('duplicate postback payloads are made deterministic and unique',()=>{
+ const result=mod.normalizeInstagramButtons([
+  {type:'postback',title:'First',payload:'same'},
+  {type:'postback',title:'Second',payload:'same'},
+  {type:'postback',title:'Third',payload:'same'}
+ ]);
+ assert.deepEqual(result.map(item=>item.payload),['same','same_2','same_3']);
+});
+test('configured owner button labels are preserved rather than replaced with aliases',()=>{
+ const prompt='[[BUTTON_GROUP]]{"id":"owner_menu","when":"Customer asks","question":"Choose","buttons":[{"title":"View all subscription plans","payload":"plans"}]}[[/BUTTON_GROUP]]';
+ const groups=mod.extractConfiguredInstagramButtonGroups(prompt);
+ assert.equal(groups[0].buttons[0].title,'View all subscription');
+});
