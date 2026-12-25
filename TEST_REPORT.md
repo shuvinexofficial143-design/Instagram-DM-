@@ -52,3 +52,33 @@ The Phase 3 blocker is the assertion that a contextual first-reply prohibition m
 Phase 2 adds deterministic local extraction for explicit English, Hindi and Hinglish button conditions; exact owner button labels are preserved rather than silently truncated. Ambiguous conditions, more than three choices and invalid groups are rejected. AI analysis quality is classified as complete or partial, with a distinct local fallback state and user-visible warning. The response includes source prompt hash, analysis quality, button-flow count and warnings. The original prompt remains the saved source; the model is not asked to reproduce it. Existing stale-hash rejection and publish-time button validation were retained and covered by existing save tests.
 
 The full CI workflow is **not green** because the automation/Sheets step failed. Do not infer that later integration, production build, Meta delivery or Supabase deployment checks passed. No production deployment, Supabase migration/Edge deploy, or live Meta test was performed.
+
+
+## Phase 3 — Instagram Button Engine — 2026-12-25
+
+**Branch:** `work/unified-dm-runtime-hardening-20261225`  
+**Validated head:** `8e40eb1d8d5da930cc5c4a24825300892df5bcf3`  
+**Validate CI:** [51797350267](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51797350267)  
+**Support CI:** [51797354558](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51797354558)
+
+| Check | Result |
+| --- | --- |
+| TypeScript check | Passed |
+| Prompt engine / analyzer / live-preview parity | Passed |
+| UI regressions | Passed |
+| Connection regressions | Passed |
+| Meta invalid-token recovery | Passed |
+| Automation and customer Sheet regressions | Passed |
+| Customer data isolation and safe export | Passed |
+| DM runtime and interactive button tests | Passed |
+| Durable webhook queue | Passed |
+| Guest store authorization | Passed |
+| Customer support security | Passed |
+| Billing and migration regressions | Passed |
+| Catalog, cleanup, invoices and lifecycle regressions | Passed |
+| Dashboard hydration and admin security | Passed |
+| Production build and support production bundle | Passed |
+
+Phase 3 separates global button prohibitions from contextual rules; contextual first-turn, pricing and customer-field restrictions no longer disable unrelated choices. Owner button labels are preserved and invalid platform-length labels fail closed. Postbacks, web URL buttons and quick replies use separate validated payloads. Malformed or mixed marker blocks, more than three choices, unsafe URLs and ordinary instructional lists do not become interactive menus. Postback and quick-reply selections are passed to the next AI turn as structured, untrusted data; sent-menu metadata is persisted so an identical menu is not repeated after a selection unless requested. AI routing timeouts return a clear fallback. Meta send failures now retain structured error classification. The assistant preview consumes the same delivery-payload shape as the live sender, including typed button clicks.
+
+**Limitations:** CI exercises code and mocked/integration regressions, not a real Instagram account's message delivery. The 40 acceptance scenarios have not been run as a complete set. No production deployment, Supabase schema migration, Edge Function deployment, merge to `main`, or customer-data change occurred.
