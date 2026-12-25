@@ -42,20 +42,37 @@ function validateAiButtonGroups(automation: any): string {
         return `AI button group ${groupIndex + 1} in action ${actionIndex + 1} must have a unique ID, condition, question and one to three buttons.`;
       }
       ids.add(id.toLowerCase());
-      const payloads = new Set<string>();
+      const postbackPayloads = new Set<string>();
       for (const [buttonIndex, button] of buttons.entries()) {
+        const type = String(button?.type || 'postback');
         const title = String(button?.title || '').trim();
-        const payload = String(button?.payload || '').trim();
-        if (!title || Array.from(title).length > 20 || !payload || payload.length > 1000 || payloads.has(payload.toLowerCase())) {
-          return `Button ${buttonIndex + 1} in group ${id} must have a title of at most 20 characters and a unique payload.`;
+        if (!title || Array.from(title).length > 20) {
+          return `Button ${buttonIndex + 1} in group ${id} must have a title of at most 20 characters.`;
         }
-        payloads.add(payload.toLowerCase());
+        if (type === 'postback') {
+          const payload = String(button?.payload || '').trim();
+          if (!payload || payload.length > 1000 || postbackPayloads.has(payload.toLowerCase())) {
+            return `Postback button ${buttonIndex + 1} in group ${id} must have a unique payload.`;
+          }
+          postbackPayloads.add(payload.toLowerCase());
+        } else if (type === 'web_url') {
+          const url = String(button?.url || '').trim();
+          try {
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000) {
+              return `Web URL button ${buttonIndex + 1} in group ${id} must use a valid HTTPS URL.`;
+            }
+          } catch {
+            return `Web URL button ${buttonIndex + 1} in group ${id} must use a valid HTTPS URL.`;
+          }
+        } else {
+          return `Button ${buttonIndex + 1} in group ${id} has an unsupported button type.`;
+        }
       }
     }
   }
   return '';
 }
-
 
 function getCookie(req: any, name: string): string {
   const raw = String(req?.headers?.cookie || '');
