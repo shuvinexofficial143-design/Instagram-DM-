@@ -43,9 +43,11 @@ test('AI marker is removed and valid buttons retained',()=>{
  assert.equal(r.text,'Choose.');
  assert.equal(r.buttons.length,2);
 });
-test('invalid urls are dropped and titles are capped at 20 characters',()=>{
- const r=mod.normalizeInstagramButtons([{type:'web_url',title:'bad',url:'javascript:alert(1)'},{type:'postback',title:'1234567890123456789012345',payload:'ok'}]);
+test('invalid button sets fail closed and generated labels respect Meta title limits',()=>{
+ assert.deepEqual(mod.normalizeInstagramButtons([{type:'web_url',title:'bad',url:'javascript:alert(1)'}]),[]);
+ const r=mod.normalizeInstagramButtons([{type:'postback',title:'1234567890123456789012345',payload:'ok'}]);
  assert.deepEqual(r,[{type:'postback',title:'12345678901234567890',payload:'ok'}]);
+ assert.deepEqual(mod.normalizeInstagramButtons([{type:'web_url',title:'Website',url:'https://user:pass@example.com'}]),[]);
 });
 test('short interactive replies use a single Generic Template card with real buttons',()=>{
  const b=[{type:'postback',title:'Pricing',payload:'pricing'}];
@@ -65,16 +67,17 @@ test('Roman Hinglish button requests enable interactive buttons',()=>{
  assert.equal(mod.customerRequestsInstagramButtons('buttons bana do'),true);
  assert.equal(mod.customerRequestsInstagramButtons('mujhe buttons chahiye'),true);
 });
-test('legacy bracket labels become real buttons and extra labels are removed',()=>{
- const r=mod.extractInstagramButtons(`Bilkul 😊\n\nAapke demo mein ye options rahenge:\n\n[🎁 Start Free Trial]\n[💳 View Subscription Plans]\n[💎 Complete Setup]\n[📞 Talk to Our Team]`,true);
- assert.deepEqual(r.buttons.map(button=>button.title),['Start Free Trial','View Plans','Complete Setup']);
- assert.equal(r.text,'Bilkul 😊\n\nAapke demo mein ye options rahenge:');
+test('legacy bracket menus with more than three choices are not silently truncated',()=>{
+ const message=`Bilkul 😊\n\nAapke demo mein ye options rahenge:\n\n[Start Trial]\n[View Plans]\n[Complete Setup]\n[Talk to Team]`;
+ const r=mod.extractInstagramButtons(message,true);
+ assert.deepEqual(r.buttons,[]);
+ assert.equal(r.text,message);
 });
-test('plain stacked menu labels become actual Instagram postback buttons',()=>{
- const r=mod.extractInstagramButtons(`Bilkul, aapko koi follow karne ki zarurat nahi hai. Button yahin Instagram DM mein dikhega.\n\nDemo Flow\n\nTalk to Team`,true);
- assert.deepEqual(r.buttons.map(button=>button.title),['Demo Flow','Talk to Team']);
- assert.equal(r.text,'Bilkul, aapko koi follow karne ki zarurat nahi hai. Button yahin Instagram DM mein dikhega.');
- assert.equal(mod.instagramButtonMessage(r.text,r.buttons).attachment.payload.template_type,'generic');
+test('plain stacked labels without an explicit choice prompt stay ordinary text',()=>{
+ const message=`Bilkul, aapko koi follow karne ki zarurat nahi hai. Button yahin Instagram DM mein dikhega.\n\nDemo Flow\n\nTalk to Team`;
+ const r=mod.extractInstagramButtons(message,true);
+ assert.deepEqual(r.buttons,[]);
+ assert.equal(r.text,message);
 });
 test('numbered and bulleted trailing menus are converted into clickable buttons',()=>{
  for (const menu of [
@@ -94,17 +97,16 @@ test('button payloads remain postback actions that can carry a selected choice',
 });
 
 
-test('four long unnumbered choices under a heading become three short clickable buttons',()=>{
- const r=mod.extractInstagramButtons(`Here are options:
+test('more than three unnumbered options remain text rather than losing choices',()=>{
+ const message=`Here are options:
 Start your free trial with us today
 View all subscription plans and pricing
 Complete the setup with our team
-Talk to our team for support`,true);
- assert.deepEqual(r.buttons.map(option=>option.title),['Start Free Trial','View Plans','Complete Setup']);
- assert.equal(r.text,'Here are options:');
- assert.ok(r.buttons.every(button=>Array.from(button.title).length<=20));
+Talk to our team for support`;
+ const r=mod.extractInstagramButtons(message,true);
+ assert.deepEqual(r.buttons,[]);
+ assert.equal(r.text,message);
 });
-
 test('button-only AI output still creates a real Instagram template payload',()=>{
  const buttons=[{type:'postback',title:'View Plans',payload:'view_plans'}];
  const message=mod.instagramButtonMessage('',buttons);
@@ -128,44 +130,44 @@ test('welcome button labels do not force every reply to include buttons',()=>{
 });
 
 
-test('Aarvi prompt menu headings remain optional per conversation turn',()=>{
+test('owner menu headings remain optional and preserve valid labels per conversation turn',()=>{
  const prompt=`7. Button Rules
 केवल वास्तविक Interactive Buttons Supported होने पर ही Buttons भेजो।
 जहाँ जरूरत हो, अधिकतम 3 Buttons इस्तेमाल करो।
 Welcome Buttons:
-1. 📸 Instagram Automation
-2. 💬 WhatsApp Automation
-3. 📢 Other Services
+1. 📸 Instagram DM
+2. 💬 WhatsApp DM
+3. 📢 Other
 Interested Customer:
-1. 🎁 View Demo
-2. 💰 Pricing Information
-3. 📞 Talk to Our Team
+1. 🎁 Demo
+2. 💰 Pricing
+3. 📞 Talk to Team
 Final Enquiry:
-1. ✅ Yes, I'm Interested
-2. ❓ Ask a Question
-3. 👨‍💼 Talk to Our Team
+1. ✅ Interested
+2. ❓ Ask
+3. 👨‍💼 Talk to Team
 हर Button का सही Callback और Backend Action होना चाहिए।`;
  assert.equal(mod.promptRequiresInteractiveButtons(prompt),false);
- assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'welcome').map(b=>b.title),['Instagram DM','WhatsApp DM','Other Services']);
- assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'interested').map(b=>b.title),['View Demo','Pricing Info','Talk to Team']);
- assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'final').map(b=>b.title),['Yes, Interested','Ask Question','Talk to Team']);
+ assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'welcome').map(b=>b.title),['📸 Instagram DM','💬 WhatsApp DM','📢 Other']);
+ assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'interested').map(b=>b.title),['🎁 Demo','💰 Pricing','📞 Talk to Team']);
+ assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'final').map(b=>b.title),['✅ Interested','❓ Ask','👨‍💼 Talk to Team']);
 });
 
-test('Aarvi welcome menu produces real postback callbacks when model omits its marker',()=>{
+test('configured owner menu labels and stable postback payloads reach the delivery template unchanged',()=>{
  const prompt=`Welcome Buttons:
-1. 📸 Instagram Automation
-2. 💬 WhatsApp Automation
-3. 📢 Other Services
+1. 📸 Instagram DM
+2. 💬 WhatsApp DM
+3. 📢 Other
 Interested Customer:
-1. 🎁 View Demo
-2. 💰 Pricing Information
-3. 📞 Talk to Our Team`;
+1. 🎁 Demo
+2. 💰 Pricing
+3. 📞 Talk to Team`;
  const buttons=mod.extractConfiguredInstagramButtons(prompt,'welcome');
  const payload=mod.instagramButtonMessage('Hi! 😊',buttons);
  assert.equal(payload.attachment.payload.template_type,'generic');
- assert.deepEqual(payload.attachment.payload.elements[0].buttons.map(b=>b.payload),['instagram_dm','whatsapp_dm','other_services']);
+ assert.deepEqual(payload.attachment.payload.elements[0].buttons.map(b=>b.title),['📸 Instagram DM','💬 WhatsApp DM','📢 Other']);
+ assert.deepEqual(payload.attachment.payload.elements[0].buttons.map(b=>b.payload),['instagram_dm','whatsapp_dm','other']);
 });
-
 
 test('Aarvi rule against fake text buttons does not disable real interactive buttons',()=>{
  const prompt=`केवल वास्तविक Interactive Buttons Supported होने पर ही Buttons भेजो।
@@ -189,20 +191,21 @@ test('AI may return one or two buttons without padding to three',()=>{
  assert.equal(r.buttons.length,1);
  assert.equal(r.quickReplies.length,0);
 });
-test('AI caps Instagram quick replies at three choices',()=>{
- const options=Array.from({length:13},(_,i)=>({title:'Option '+(i+1),payload:'option_'+(i+1)}));
- const r=mod.extractInstagramButtons('Choose one.\n[[IG_BUTTONS]]'+JSON.stringify({quick_replies:options})+'[[/IG_BUTTONS]]',true);
+test('quick replies remain a distinct supported payload type and are capped at three',()=>{
+ const options=Array.from({length:3},(_,i)=>({title:'Option '+(i+1),payload:'option_'+(i+1)}));
+ const r=mod.extractInstagramButtons('Choose one.\\n[[IG_BUTTONS]]'+JSON.stringify({quick_replies:options})+'[[/IG_BUTTONS]]',true);
  assert.equal(r.buttons.length,0);
  assert.equal(r.quickReplies.length,3);
  const message=mod.instagramButtonMessage(r.text,r.buttons,r.quickReplies);
  assert.equal(message.quick_replies.length,3);
  assert.equal(message.quick_replies[2].payload,'option_3');
 });
-test('four postback options are converted to at most three quick replies',()=>{
+test('four postback options are rejected rather than converted to quick replies',()=>{
  const options=Array.from({length:4},(_,i)=>({type:'postback',title:'Choice '+(i+1),payload:'choice_'+(i+1)}));
- const r=mod.extractInstagramButtons('Choose.\n[[IG_BUTTONS]]'+JSON.stringify({buttons:options})+'[[/IG_BUTTONS]]',true);
+ const r=mod.extractInstagramButtons('Choose.\\n[[IG_BUTTONS]]'+JSON.stringify({buttons:options})+'[[/IG_BUTTONS]]',true);
  assert.equal(r.buttons.length,0);
- assert.equal(r.quickReplies.length,3);
+ assert.equal(r.quickReplies.length,0);
+ assert.equal(r.text,'Choose.');
 });
 test('name collection replies can remain plain text with no repeated buttons',()=>{
  const r=mod.extractInstagramButtons('Apna naam bata dijiye.',true);
@@ -255,7 +258,7 @@ test('real-button prohibition is contextual and does not misread fake-text guida
  assert.equal(mod.promptDisablesInteractiveButtons('Never use buttons.'),true);
  assert.equal(mod.promptDisablesInteractiveButtons('Do not show fake text buttons; use real Instagram buttons.'),false);
  assert.equal(mod.promptDisablesInteractiveButtons('Do not omit buttons from the welcome message.'),false);
- assert.equal(mod.promptDisablesInteractiveButtons('Buttons are not allowed for this flow.'),true);
+ assert.equal(mod.promptDisablesInteractiveButtons('Buttons are not allowed for this flow.'),false);\n assert.equal(mod.promptRestrictsInteractiveButtonsForContext('Buttons are not allowed for this flow.',{message:'Pricing',firstTurn:false}),true);
 });
 test('duplicate postback payloads are made deterministic and unique',()=>{
  const result=mod.normalizeInstagramButtons([
@@ -284,4 +287,67 @@ test('numbered choices become buttons only when the surrounding text asks the cu
  const message='Which option would you like to explore?\n1. Pricing\n2. Free Trial\n3. Demo';
  const result=mod.extractInstagramButtons(message,true);
  assert.deepEqual(result.buttons.map(button=>button.title),['Pricing','Free Trial','Demo']);
+});
+
+
+test('global button prohibition and contextual restrictions are evaluated independently',()=>{
+ const prompt='Never use buttons in the first reply. Do not use buttons for pricing questions. Use buttons for other clear service choices.';
+ assert.equal(mod.promptDisablesInteractiveButtons(prompt),false);
+ assert.equal(mod.promptAllowsInteractiveButtons(prompt),true);
+ assert.equal(mod.promptRestrictsInteractiveButtonsForContext(prompt,{message:'Hello',firstTurn:true}),true);
+ assert.equal(mod.promptRestrictsInteractiveButtonsForContext(prompt,{message:'What is the price?',firstTurn:false}),true);
+ assert.equal(mod.promptRestrictsInteractiveButtonsForContext(prompt,{message:'Tell me about your demo',firstTurn:false}),false);
+ assert.equal(mod.promptDisablesInteractiveButtons('Never use interactive buttons anywhere.'),true);
+ assert.equal(mod.promptDisablesInteractiveButtons('Buttons are disabled for all replies.'),true);
+});
+
+test('owner labels are preserved exactly when valid and rejected rather than rewritten when too long',()=>{
+ assert.deepEqual(mod.normalizeInstagramButtons([{type:'postback',title:'Plans & Pricing',payload:'plans'}],true),[
+  {type:'postback',title:'Plans & Pricing',payload:'plans'}
+ ]);
+ assert.deepEqual(mod.normalizeInstagramButtons([{type:'postback',title:'A very long owner label over twenty',payload:'owner'}],true),[]);
+});
+
+test('malformed and mixed interactive JSON blocks are stripped and never sent to Meta',()=>{
+ const malformed=mod.extractInstagramButtons('Choose.\\n[[IG_BUTTONS]]{bad json}[[/IG_BUTTONS]]',true);
+ assert.equal(malformed.text,'Choose.');
+ assert.deepEqual(malformed.buttons,[]);
+ const mixed=mod.extractInstagramButtons('Choose.\\n[[IG_BUTTONS]]'+JSON.stringify({buttons:[{type:'postback',title:'Plans',payload:'plans'}],quick_replies:[{title:'Demo',payload:'demo'}]})+'[[/IG_BUTTONS]]',true);
+ assert.deepEqual(mixed.buttons,[]);
+ assert.deepEqual(mixed.quickReplies,[]);
+ assert.equal(mod.instagramButtonMessage('Choose', [{type:'postback',title:'A',payload:'a'}], [{title:'B',payload:'b'}]),null);
+});
+
+test('ordinary option-like setup lists are not converted without a direct choice prompt',()=>{
+ const message='Available options for the setup process are described below:\\n1. Connect account\\n2. Configure reply rules\\n3. Test the automation';
+ const result=mod.extractInstagramButtons(message,true);
+ assert.deepEqual(result.buttons,[]);
+ assert.equal(result.text,message);
+});
+
+test('generated payload identifiers are stable across menu ordering for non-Latin labels',()=>{
+ const first=mod.extractInstagramButtons('इनमें से चुनें:\\n1. सहायता\\n2. कीमत',true);
+ const second=mod.extractInstagramButtons('इनमें से चुनें:\\n1. कीमत\\n2. सहायता',true);
+ const firstByTitle=Object.fromEntries(first.buttons.map(item=>[item.title,item.payload]));
+ const secondByTitle=Object.fromEntries(second.buttons.map(item=>[item.title,item.payload]));
+ assert.equal(firstByTitle['सहायता'],secondByTitle['सहायता']);
+ assert.equal(firstByTitle['कीमत'],secondByTitle['कीमत']);
+});
+
+test('same menu is suppressed after a button selection unless the customer explicitly asks for it',()=>{
+ const history=[{role:'assistant',content:'Choose',interactiveButtons:[
+  {type:'postback',title:'Pricing',payload:'pricing'},
+  {type:'postback',title:'Demo',payload:'demo'}
+ ]}];
+ const same=[{type:'postback',title:'Pricing',payload:'pricing'},{type:'postback',title:'Demo',payload:'demo'}];
+ assert.equal(mod.shouldSuppressRepeatedInstagramMenu(history,same,[],{selectedButton:{kind:'postback',title:'Pricing',payload:'pricing'}}),true);
+ assert.equal(mod.shouldSuppressRepeatedInstagramMenu(history,same,[],{selectedButton:{kind:'postback',title:'Pricing',payload:'pricing'},explicitRequest:true}),false);
+});
+
+test('button and quick-reply delivery previews keep the customer question in the same payload',()=>{
+ const buttons=mod.instagramButtonMessage('Which plan do you want?',[{type:'postback',title:'Pricing',payload:'pricing'}]);
+ assert.equal(buttons.attachment.payload.elements[0].title,'Which plan do you want?');
+ const quick=mod.instagramButtonMessage('Choose an option',[],[{title:'Demo',payload:'demo'}]);
+ assert.equal(quick.text,'Choose an option');
+ assert.equal(quick.quick_replies[0].payload,'demo');
 });
