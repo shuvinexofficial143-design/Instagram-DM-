@@ -25,3 +25,13 @@
 - Classified AI analysis as complete/partial and local fallback separately; exposed prompt hash, quality, flow count and review warnings.
 - Kept owner prompt source immutable and retained stale-analysis and publish-time button validation.
 - Focused prompt tests and TypeScript passed; broader automation/Sheets CI step remains failed.
+
+
+## 2026-12-25 — Phase 3 Instagram Button Engine
+- Replaced broad button-disable checks with separate global and contextual permission evaluation.
+- Added strict postback, web URL and quick-reply validation; enforced the three-choice limit before publish and at runtime.
+- Preserved valid owner labels, rejected overlong labels, malformed/mixed JSON, unsafe URLs and ambiguous menus.
+- Added deterministic payload IDs, structured button-selection context, repeated-menu suppression and an honest routing-timeout fallback.
+- Persisted interactive payload metadata and added structured Meta delivery-error diagnostics.
+- Updated the assistant preview to render the canonical live delivery payload and simulate postback versus quick-reply selection.
+- Full CI validate and support workflows passed on the Phase 3 head; real Meta delivery and 40 acceptance scenarios remain pending.
