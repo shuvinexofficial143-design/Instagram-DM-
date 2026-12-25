@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/unified-dm-runtime-hardening-20261225]
   pull_request:
     branches: [main]
 
