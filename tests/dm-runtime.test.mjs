@@ -65,3 +65,11 @@ test('AI-generated buttons are sent inside an Instagram Generic Template card',a
   assert.equal(requests[0].body.message.attachment.payload.elements.length,1);
   assert.deepEqual(requests[0].body.message.attachment.payload.elements[0].buttons,[{type:'postback',title:'Pricing',payload:'show_pricing'}]);
 });
+
+
+test('configured button groups use the shared reply generation instead of a second classifier request', () => {
+  assert.doesNotMatch(source, /detectConfiguredInstagramButtonGroup/);
+  assert.match(source, /applyConfiguredInstagramButtonGroup/);
+  assert.match(source, /OWNER-CONFIGURED BUTTON GROUPS/);
+  assert.match(source, /const buttonRequired = \(configuredButtonGroups\.length > 0/);
+});
