@@ -121,6 +121,14 @@ export function extractExplicitWelcomeReply(prompt: unknown): string {
   return "";
 }
 
+export function resolveDeterministicWelcomeReply(
+  prompt: unknown,
+  options: { isGreeting: boolean; hasPriorConversation: boolean; hasWelcomeButtonGroup?: boolean; buttonRequested?: boolean },
+): string {
+  if (!options.isGreeting || options.hasPriorConversation || options.hasWelcomeButtonGroup || options.buttonRequested) return "";
+  return extractExplicitWelcomeReply(prompt);
+}
+
 function ownerDefinesTone(prompt: string): boolean {
   return /(?:^|\n)\s*(?:response\s+)?(?:tone|personality|style)\s*[:：=]/imu.test(prompt) ||
     /\b(?:always|reply|respond|write|speak)\b[^\n]{0,70}\b(?:friendly|professional|formal|casual|empathetic|playful|polite|concise)\b/iu.test(prompt) ||
