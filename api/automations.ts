@@ -7,6 +7,38 @@ import {runAdminOperation} from '../src/server/adminOperations.js';
 
 const GUEST_COOKIE = 'autoreply_guest_workspace';
 
+function validateAiButtonGroups(automation: any): string {
+  if (!Array.isArray(automation?.actions)) return 'Automation actions must be an array.';
+  for (const [actionIndex, action] of automation.actions.entries()) {
+    if (action?.type !== 'ai_chatbot' || action?.ai_button_groups == null) continue;
+    if (!Array.isArray(action.ai_button_groups) || action.ai_button_groups.length > 20) {
+      return `AI button groups in action ${actionIndex + 1} are invalid.`;
+    }
+    const ids = new Set<string>();
+    for (const [groupIndex, group] of action.ai_button_groups.entries()) {
+      const id = String(group?.id || '').trim();
+      const buttons = group?.buttons;
+      if (!/^[a-z0-9_-]{1,48}$/iu.test(id) || ids.has(id.toLowerCase()) ||
+          !String(group?.when || '').trim() || !String(group?.question || '').trim() ||
+          !Array.isArray(buttons) || buttons.length < 1 || buttons.length > 3) {
+        return `AI button group ${groupIndex + 1} in action ${actionIndex + 1} must have a unique ID, condition, question and one to three buttons.`;
+      }
+      ids.add(id.toLowerCase());
+      const payloads = new Set<string>();
+      for (const [buttonIndex, button] of buttons.entries()) {
+        const title = String(button?.title || '').trim();
+        const payload = String(button?.payload || '').trim();
+        if (!title || Array.from(title).length > 20 || !payload || payload.length > 1000 || payloads.has(payload.toLowerCase())) {
+          return `Button ${buttonIndex + 1} in group ${id} must have a title of at most 20 characters and a unique payload.`;
+        }
+        payloads.add(payload.toLowerCase());
+      }
+    }
+  }
+  return '';
+}
+
+
 function getCookie(req: any, name: string): string {
   const raw = String(req?.headers?.cookie || '');
   for (const part of raw.split(';')) {
@@ -77,6 +109,8 @@ export default async function handler(req: any, res: any) {
       if(req.method==='POST'){
         const automation=req.body?.automation;
         if(!automation || JSON.stringify(automation).length>100000)return res.status(400).json({ok:false,error:'Invalid automation.'});
+        const buttonError=validateAiButtonGroups(automation);
+        if(buttonError)return res.status(400).json({ok:false,error:buttonError});
         await operate('admin-automation-save',{automation,overrideLimit:false});
         return res.status(200).json({ok:true,automation});
       }
@@ -126,6 +160,8 @@ export default async function handler(req: any, res: any) {
       if (!automation || typeof automation !== 'object') {
         return res.status(400).json({ ok: false, error: 'Automation data is required.' });
       }
+      const buttonError=validateAiButtonGroups(automation);
+      if(buttonError)return res.status(400).json({ok:false,error:buttonError});
       for(const action of automation.actions||[]){if(action.type==='ai_chatbot'){try{businessPrompt(action.ai_system_instruction);}catch(error:any){return res.status(400).json({ok:false,error:error.message});}}}
       // Reject malformed automation data before saving.
       // The Edge store still enforces the authoritative plan limits.
