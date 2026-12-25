@@ -2118,7 +2118,7 @@ Deno.serve(async (req: Request) => {
     );
     const systemPrompt = promptContext.buildRuntimePrompt({
       buttonsEnabled: buttonPermission,
-      buttonGroups: configuredButtonGroups,
+      buttonGroups: buttonPermission ? configuredButtonGroups : [],
       pendingField,
       automatedReplyCount: Number(context.thread_automated_reply_count || 0),
       selectedButton: item.buttonSelection || null,
