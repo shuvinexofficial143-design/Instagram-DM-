@@ -34,7 +34,7 @@ export type AiAssistantSetupProps = {
   testWarning?:string;
   testButtons?:Array<{title:string;payload:string}>;
   testQuickReplies?:Array<{title:string;payload:string}>;
-  onTestButton?:(payload:string)=>void;
+  onTestButton?:(selection:{kind:'postback'|'quick_reply';title:string;payload:string})=>void;
   onTestImageChange?:(file:File|null)=>void;
   onClearTest?:()=>void;
   dataControls?: React.ReactNode;
@@ -237,8 +237,8 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
                         </span>
                         <div className="ai-ig-bubble ai-ig-bubble-business">
                           {p.testCatalog?.elements?.length?<CatalogPreview deliveryStyle={p.testCatalog.delivery_style} name={p.testCatalog.name} messageText={p.testCatalog.message_text} products={p.testCatalog.elements.map((card:any,i:number)=>{const subtitle=String(card.subtitle||'');const isPrice=/^[₹$€£]\s*[\d,.]+/.test(subtitle);return {id:String(i),name:card.title,images:[card.image_url],description:isPrice?'':subtitle,price:isPrice?subtitle:'',url:card.buttons?.[0]?.url||'',active:true};})}/>:p.testReply}
-                          {!!p.testButtons?.length&&<div className="mt-3 space-y-2" aria-label="Preview Instagram postback buttons">{p.testButtons.slice(0,3).map((button,index)=><button key={button.payload||index} type="button" onClick={()=>p.onTestButton?.(button.payload)} disabled={p.testing} className="block w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-center text-xs font-semibold text-blue-700 disabled:opacity-50">{button.title}</button>)}</div>}
-                          {!!p.testQuickReplies?.length&&<div className="mt-3 flex flex-wrap gap-2" aria-label="Preview Instagram quick replies">{p.testQuickReplies.slice(0,3).map((button,index)=><button key={button.payload||index} type="button" onClick={()=>p.onTestButton?.(button.payload)} disabled={p.testing} className="rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{button.title}</button>)}</div>}
+                          {!!p.testButtons?.length&&<div className="mt-3 space-y-2" aria-label="Preview Instagram postback buttons">{p.testButtons.slice(0,3).map((button,index)=><button key={button.payload||index} type="button" onClick={()=>p.onTestButton?.({kind:'postback',title:button.title,payload:button.payload})} disabled={p.testing} className="block w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-center text-xs font-semibold text-blue-700 disabled:opacity-50">{button.title}</button>)}</div>}
+                          {!!p.testQuickReplies?.length&&<div className="mt-3 flex flex-wrap gap-2" aria-label="Preview Instagram quick replies">{p.testQuickReplies.slice(0,3).map((button,index)=><button key={button.payload||index} type="button" onClick={()=>p.onTestButton?.({kind:'quick_reply',title:button.title,payload:button.payload})} disabled={p.testing} className="rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{button.title}</button>)}</div>}
                         </div>
                       </div>
                     )}
