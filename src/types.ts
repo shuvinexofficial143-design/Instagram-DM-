@@ -251,6 +251,9 @@ export interface PromptAnalysisResult {
   analysis_status?: 'success'|'partial'|'fallback';
   analysis_version?: number;
   source_prompt_hash?: string;
+  analysis_quality?: 'complete'|'limited'|'low';
+  button_flow_count?: number;
+  analysis_warnings?: string[];
   enhanced_structured_prompt: string;
 }
 
