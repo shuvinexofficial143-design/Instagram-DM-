@@ -343,9 +343,12 @@ export function applyConfiguredInstagramButtonGroup(
   groups: ConfiguredInstagramButtonGroup[],
 ): { text: string; buttons: InstagramInteractiveButton[]; quickReplies: InstagramQuickReply[]; groupId: string } {
   const raw = String(response || "");
-  const match = raw.match(/\[\[IG_BUTTON_GROUP\]\]\s*([a-z0-9_-]{1,48})\s*\[\[\/IG_BUTTON_GROUP\]\]/iu);
-  const clean = raw.replace(/\[\[IG_BUTTON_GROUP\]\][\s\S]*?\[\[\/IG_BUTTON_GROUP\]\]/giu, "").trim();
-  if (!match) return { text: clean, buttons: [], quickReplies: [], groupId: "" };
+  const matches = [...raw.matchAll(/\[\[IG_BUTTON_GROUP\]\]\s*([a-z0-9_-]{1,48})\s*\[\[\/IG_BUTTON_GROUP\]\]/giu)];
+  const clean = raw
+    .replace(/\[\[IG_BUTTON_GROUP\]\][\s\S]*?(?:\[\[\/IG_BUTTON_GROUP\]\]|$)/giu, "")
+    .replace(/\[\[\/?IG_BUTTON_GROUP\]\]/giu, "").trim();
+  if (matches.length !== 1) return { text: clean, buttons: [], quickReplies: [], groupId: "" };
+  const match = matches[0];
   const group = groups.find(item => item.id.toLowerCase() === match[1].toLowerCase());
   if (!group) return { text: clean, buttons: [], quickReplies: [], groupId: "" };
   return {
