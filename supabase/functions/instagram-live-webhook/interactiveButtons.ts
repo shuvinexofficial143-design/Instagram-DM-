@@ -16,7 +16,7 @@ export function pendingCustomerField(history: unknown[]): 'Name' | 'Phone' | 'Em
 }
 
 function buttonClauses(prompt: unknown): string[] {
-  return String(prompt || "").split(/[\n.!?;।]+/u).map(value => value.trim()).filter(Boolean);
+  return String(prompt || "").split(/[\n.!?;।]+|\bbut\b|\bhowever\b|लेकिन/iu).map(value => value.trim()).filter(Boolean);
 }
 function mentionsButtons(clause: string): boolean { return /(?:\bbuttons?\b|बटन)/iu.test(clause); }
 function negativeButtonRule(clause: string): boolean {
