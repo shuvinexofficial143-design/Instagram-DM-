@@ -87,7 +87,7 @@ function extractNaturalLanguageButtonGroups(prompt: string) {
     const condition = match[1].trim().replace(/[.。]+$/u,'');
     if (condition.length > 1200) continue;
     const buttons = rawOptions.map((title,index) => ({
-      title: title.replace(/\s+/gu,' ').slice(0,20),
+      title: title.replace(/\s+/gu,' '),
       payload: title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/gu,'_').replace(/^_+|_+$/gu,'').slice(0,48) || `choice_${index+1}`,
     }));
     if (buttons.some(button => !button.title) || new Set(buttons.map(button=>button.payload)).size !== buttons.length) continue;
