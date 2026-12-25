@@ -65,6 +65,43 @@ function normalizeButtonGroups(value: unknown) {
   });
 }
 
+function extractNaturalLanguageButtonGroups(prompt: string) {
+  const groups: Array<{id:string;when:string;question:string;buttons:Array<{title:string;payload:string}>}> = [];
+  const used = new Set<string>();
+  const lines = prompt.split(/\\r?\\n/u).map(line => line.trim()).filter(Boolean);
+  for (const line of lines) {
+    let match: RegExpMatchArray | null = null;
+    let language: 'en'|'hi'|'hinglish' = 'en';
+    match = line.match(/^(?:when|if|whenever)\\s+(.+?)[,:]\\s*(?:then\\s+)?(?:show|offer|display|present)\\s+(?:the\\s+)?(?:buttons?|options?|choices?)\\s*[:\\-]\\s*(.+)$/iu);
+    if (!match) {
+      match = line.match(/^(?:जब|अगर)\\s*(.+?)[,:]\\s*(?:तो\\s*)?(?:बटन|विकल्प)\\s*(?:दिखाएं|दिखाएँ|दें|रखें)?\\s*[:\\-]\\s*(.+)$/u);
+      if (match) language = 'hi';
+    }
+    if (!match) {
+      match = line.match(/^(?:jab|agar)\\s+(.+?)[,:]\\s*(?:to\\s+)?(?:buttons?|options?|choices?)\\s*[:\\-]\\s*(.+)$/iu);
+      if (match) language = 'hinglish';
+    }
+    if (!match || !match[1]?.trim() || !match[2]?.trim()) continue;
+    const rawOptions = match[2].split(/\\s*(?:,|;|\\bor\\b|\\band\\b|या|aur)\\s*/iu).map(value => value.replace(/^["'“”‘’]+|["'“”‘’]+$/gu,'').trim()).filter(Boolean);
+    if (rawOptions.length < 1 || rawOptions.length > 3) continue;
+    const condition = match[1].trim().replace(/[.。]+$/u,'');
+    if (condition.length > 1200) continue;
+    const buttons = rawOptions.map((title,index) => ({
+      title: title.replace(/\\s+/gu,' ').slice(0,20),
+      payload: title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/gu,'_').replace(/^_+|_+$/gu,'').slice(0,48) || `choice_${index+1}`,
+    }));
+    if (buttons.some(button => !button.title) || new Set(buttons.map(button=>button.payload)).size !== buttons.length) continue;
+    const base = condition.toLowerCase().replace(/[^a-z0-9]+/gu,'_').replace(/^_+|_+$/gu,'').slice(0,32) || `condition_${groups.length+1}`;
+    let id = `explicit_${base}`;
+    if (used.has(id)) id = `${id}_${groups.length+1}`;
+    used.add(id);
+    const question = language === 'hi' ? 'कृपया एक विकल्प चुनें।' : language === 'hinglish' ? 'Please ek option choose karein.' : 'Please choose an option.';
+    groups.push({id,when:condition,question,buttons});
+    if (groups.length >= 20) break;
+  }
+  return groups;
+}
+
 function unique(items: string[]) {
   return [...new Set(items.map((v) => v.trim()).filter(Boolean))];
 }
@@ -291,7 +328,7 @@ export function localAnalyze(prompt: string): Analysis {
       : ['The prompt is already well structured. Keep business facts current and specific.'],
     missing_information: missingInformation,
     customer_data_fields: customerDataFields,
-    button_groups: extractExplicitButtonGroups(prompt),
+    button_groups: normalizeButtonGroups([...extractExplicitButtonGroups(prompt), ...extractNaturalLanguageButtonGroups(prompt)]),
     enhanced_structured_prompt: prompt,
     detected_language: detectedLanguage,
   };
@@ -355,6 +392,16 @@ function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string)
     enhanced_structured_prompt: sourcePrompt,
     detected_language: ['Hindi','English','Hinglish','Mixed','Unknown'].includes(obj?.detected_language) ? obj.detected_language : fallback.detected_language,
   };
+}
+
+function hasCompleteAnalysis(analysis: Analysis): boolean {
+  return Boolean(
+    analysis.role_identity.role.trim() &&
+    analysis.behavior_tone.tone.trim() &&
+    analysis.primary_objectives.length &&
+    analysis.guardrails_constraints.length &&
+    (analysis.knowledge_context.products_or_services.length || analysis.knowledge_context.faqs_or_policies.length || analysis.knowledge_context.business_name_or_type)
+  );
 }
 
 async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<Analysis | null> {
@@ -470,7 +517,7 @@ export default async function handler(req: any, res: any) {
   const fallback = localAnalyze(prompt);
   const aiAnalysis = await analyzeWithOpenAI(prompt, fallback);
   const analysis = aiAnalysis || fallback;
-  const analysisStatus = aiAnalysis ? 'success' : (fallback.quality_score >= 60 ? 'partial' : 'fallback');
+  const analysisStatus = aiAnalysis ? (hasCompleteAnalysis(aiAnalysis) ? 'success' : 'partial') : (fallback.quality_score >= 60 || fallback.button_groups.length > 0 ? 'partial' : 'fallback');
   const promptHash = createHash('sha256').update(prompt, 'utf8').digest('hex');
 
   return res.status(200).json({
@@ -479,6 +526,9 @@ export default async function handler(req: any, res: any) {
     analysis_status: analysisStatus,
     analysis_version: 1,
     source_prompt_hash: promptHash,
+    analysis_quality: analysisStatus === 'success' ? 'complete' : analysisStatus === 'partial' ? 'limited' : 'low',
+    button_flow_count: analysis.button_groups.length,
+    analysis_warnings: aiAnalysis ? [] : ['AI analysis was unavailable; the local analyzer supplied this result. Review extracted button conditions before publishing.'],
     analysis,
   });
 }
