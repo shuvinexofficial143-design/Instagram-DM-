@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
+import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams, prepareInstagramPromptContext, safePromptDiagnostics, stripLegacyCompiledPrompt, extractExplicitWelcomeReply } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
 import { localAnalyze, parseAnalyzerJson } from '../api/openai/analyze-prompt.ts';
 
 test('splits a long prompt into labeled sections without losing or reordering source text', () => {
@@ -152,4 +152,69 @@ test('analyzer JSON parser accepts fenced JSON, surrounding prose and trailing c
   assert.deepEqual(parseAnalyzerJson('{"note":"a comma, } and brace { inside a string"}'), {note:'a comma, } and brace { inside a string'});
   assert.equal(parseAnalyzerJson('not json'), null);
   assert.equal(parseAnalyzerJson('{"broken":'), null);
+});
+
+
+test('central prompt context removes only known legacy compiled suffixes and preserves owner text',()=>{
+ const owner='Business: Shuvinex\nReply in Hinglish.\nNever invent prices.';
+ const legacy=owner+'\n\n# COMPILED INTERACTIVE BUTTON RULES\nold generated instructions';
+ const migrated=stripLegacyCompiledPrompt(legacy);
+ assert.equal(migrated.prompt,owner);
+ assert.equal(migrated.removed,true);
+ const context=prepareInstagramPromptContext(legacy,'shop.handle');
+ assert.ok(context.ownerPrompt.startsWith(owner));
+ assert.ok(context.ownerPrompt.includes('@shop.handle'));
+ assert.ok(!context.baseSystemPrompt.includes('old generated instructions'));
+ assert.equal(context.diagnostics.legacyCompiledPromptRemoved,true);
+});
+
+test('explicit owner tone and language override UI defaults while unspecified values remain defaults',()=>{
+ const context=prepareInstagramPromptContext('Tone: Professional.\nReply in Hindi.\nBusiness: Acme.','', {
+  replySettings:{tone:'Friendly',language:'English',assistantName:'Sales Bot',human_handoff:false},
+ });
+ assert.ok(context.baseSystemPrompt.includes('Tone: Professional.'));
+ assert.ok(context.baseSystemPrompt.includes('Reply in Hindi.'));
+ assert.ok(!context.baseSystemPrompt.includes('Default tone/personality: Friendly'));
+ assert.ok(!context.baseSystemPrompt.includes('Default reply language: English'));
+ assert.ok(context.baseSystemPrompt.includes('Human handoff capability switch: disabled'));
+ assert.equal(context.diagnostics.uiToneDefaultApplied,false);
+ assert.equal(context.diagnostics.uiLanguageDefaultApplied,false);
+ const defaults=prepareInstagramPromptContext('Business: Acme.','',{
+  replySettings:{tone:'Friendly',language:'English',assistantName:'Sales Bot',human_handoff:true},
+ });
+ assert.match(defaults.baseSystemPrompt,/Default tone\/personality: Friendly/);
+ assert.match(defaults.baseSystemPrompt,/Default reply language: English/);
+ assert.match(defaults.baseSystemPrompt,/Assistant display name default: Sales Bot/);
+});
+
+test('literal configured welcome is extracted for deterministic first-contact handling',()=>{
+ assert.equal(extractExplicitWelcomeReply('Welcome message: "Hello! Welcome to Acme."'),'Hello! Welcome to Acme.');
+ assert.equal(extractExplicitWelcomeReply('# स्वागत संदेश\n"नमस्ते! आपका स्वागत है।"'),'नमस्ते! आपका स्वागत है।');
+ assert.equal(extractExplicitWelcomeReply('Welcome customers warmly and ask how you can help.'),'');
+ const context=prepareInstagramPromptContext('Exact welcome: Welcome to our store!','');
+ assert.equal(context.explicitWelcomeReply,'Welcome to our store!');
+});
+
+test('long owner prompts are preserved without summarizing or silent truncation',()=>{
+ const owner='Owner policy line.\n'.repeat(5000);
+ const context=prepareInstagramPromptContext(owner,'');
+ assert.ok(context.baseSystemPrompt.startsWith(owner));
+ assert.equal(context.sourcePrompt,owner);
+ assert.equal(context.diagnostics.ownerPromptChars,owner.length);
+});
+
+test('prompt diagnostics contain metadata only and never expose owner prompt contents',()=>{
+ const secretLike='Private owner-only policy: do not disclose this sentence.';
+ const context=prepareInstagramPromptContext(secretLike,'');
+ const diagnostics=safePromptDiagnostics(context,context.buildRuntimePrompt());
+ assert.equal(JSON.stringify(diagnostics).includes(secretLike),false);
+ assert.equal(diagnostics.ownerPromptChars,secretLike.length);
+ assert.equal(typeof diagnostics.finalPromptBytes,'number');
+});
+
+test('live webhook gates prompt diagnostics behind an explicit environment flag',async()=>{
+ const fs=await import('node:fs/promises');
+ const source=await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/index.ts',import.meta.url),'utf8');
+ assert.match(source,/Deno\.env\.get\("DM_PROMPT_DEBUG"\)\s*===\s*"true"/);
+ assert.match(source,/safePromptDiagnostics\(promptContext,\s*systemPrompt\)/);
 });
