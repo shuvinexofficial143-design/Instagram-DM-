@@ -818,8 +818,7 @@ ${prompt}`,
     const raw = String(payload?.choices?.[0]?.message?.content || '').trim();
     if (!raw) return null;
 
-    const jsonText = raw.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '');
-    const parsed = JSON.parse(jsonText);
+    const parsed = parseAnalyzerJson(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const meaningful = [
       parsed.role_identity, parsed.behavior_tone, parsed.knowledge_context,
@@ -870,6 +869,7 @@ export default async function handler(req: any, res: any) {
     ok: true,
     provider: aiAnalysis ? OPENAI_MODEL : 'local-structured-fallback',
     analysis_status: analysisStatus,
+    analysis_version: 1,
     source_prompt_hash: promptHash,
     analysis,
   });
