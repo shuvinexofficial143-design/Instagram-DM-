@@ -101,3 +101,17 @@ test('API accepts valid HTTPS web URL buttons and rejects unsafe URLs before sav
  const invalid=await call({type:'web_url',title:'Visit Site',url:'https://user:pass@example.com'});
  assert.equal(invalid.res.statusCode,400);assert.match(invalid.res.body.error,/valid HTTPS URL/);assert.equal(invalid.storeWrites,0);
 });
+
+
+test('API validates quick replies as a separate three-choice group',async()=>{
+ const owner='00000000-0000-4000-8000-000000000098';let storeWrites=0;
+ const automation={...rule,actions:[{type:'ai_chatbot',ai_system_instruction:'Owner rules',ai_button_groups:[{
+  id:'quick_menu',when:'Customer asks to choose',question:'Choose one',quick_replies:[
+   {title:'Demo',payload:'demo'},{title:'Pricing',payload:'pricing'}
+  ]
+ }]}]};
+ globalThis.fetch=async(url:any)=>{if(String(url).includes('/auth/v1/user'))return Response.json({id:owner});storeWrites++;return Response.json({ok:true,automation});};
+ const res={statusCode:0,body:null as any,setHeader(){},status(code:number){this.statusCode=code;return this;},json(value:any){this.body=value;return this;}};
+ await handler({method:'POST',headers:{authorization:'Bearer valid'},body:{automation}},res);
+ assert.equal(res.statusCode,200);assert.equal(storeWrites,1);
+});
