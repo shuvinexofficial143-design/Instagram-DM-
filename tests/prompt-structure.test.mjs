@@ -50,7 +50,9 @@ test('builds one canonical live DM rule set without duplicate wrappers', () => {
   assert.match(prompt, /Owner rules: reply in Hinglish/);
   assert.match(prompt, /# INTERACTIVE RESPONSE RULES/);
   assert.match(prompt, /# PENDING CUSTOMER ANSWER/);
-  assert.match(prompt, /# INSTRUCTION PRECEDENCE/);\n  assert.match(prompt, /business owner's original instructions control/);\n  assert.match(prompt, /# LIVE INSTAGRAM DM EXECUTION RULES/);
+  assert.match(prompt, /# INSTRUCTION PRECEDENCE/);
+  assert.match(prompt, /business owner's original instructions control/);
+  assert.match(prompt, /# LIVE INSTAGRAM DM EXECUTION RULES/);
   assert.equal((prompt.match(/Never claim an order is placed\/confirmed/g) || []).length, 1);
   assert.equal((prompt.match(/\[\[IG_BUTTONS\]\]/g) || []).length, 1);
   assert.match(prompt, /Automatic replies already sent in this conversation: 2/);
