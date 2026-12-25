@@ -82,3 +82,28 @@ This historical Phase 2 code run was **not green** because the automation/Sheets
 Phase 3 separates global button prohibitions from contextual rules; contextual first-turn, pricing and customer-field restrictions no longer disable unrelated choices. Owner button labels are preserved and invalid platform-length labels fail closed. Postbacks, web URL buttons and quick replies use separate validated payloads. Malformed or mixed marker blocks, more than three choices, unsafe URLs and ordinary instructional lists do not become interactive menus. Postback and quick-reply selections are passed to the next AI turn as structured, untrusted data; sent-menu metadata is persisted so an identical menu is not repeated after a selection unless requested. AI routing timeouts return a clear fallback. Meta send failures now retain structured error classification. The assistant preview consumes the same delivery-payload shape as the live sender, including typed button clicks.
 
 **Limitations:** CI exercises code and mocked/integration regressions, not a real Instagram account's message delivery. The 40 acceptance scenarios have not been run as a complete set. No production deployment, Supabase schema migration, Edge Function deployment, merge to `main`, or customer-data change occurred.
+
+
+## Phase 4 — AI Reply Runtime (in progress) — 2026-12-25
+
+**Branch:** work/unified-dm-runtime-hardening-20261225  
+**Validated head:** f262fc6371bb620a3fecddfe48a83fc6565fe024  
+**CI run:** [51808759528](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51808759528) — passed
+
+| Check | Result |
+| --- | --- |
+| TypeScript check | Passed |
+| Prompt engine and live/preview parity | Passed |
+| UI, connection and Meta token recovery | Passed |
+| Automation/Google Sheets regressions | Passed |
+| Customer data and isolation regressions | Passed |
+| DM runtime regressions | Passed |
+| Durable queue, guest authorization and support security | Passed |
+| Billing, migrations, catalog and lifecycle regressions | Passed |
+| Admin security and production build | Passed |
+| Real Meta message delivery | Not performed |
+| 40 acceptance scenarios as a complete set | Not performed |
+
+Implemented/verified in this Phase 4 pass: shared vision-model configuration; compatible completion-token parameters with no 4,096-token floor; removal of the redundant secondary sales-layout model request; parallel catalog retrieval and image preparation; one-question-per-reply prompt and validation guard; preservation of exact welcome, configured fallback, verified catalog/customer facts, language preferences and shared live/preview reply generation. 11/12 Phase 4 items are checked in IMPLEMENTATION_PLAN.md. The separate critical owner-rule validator remains pending; do not mark Phase 4 complete until it is implemented and tested.
+
+No merge, production deployment, Supabase migration/Edge Function deployment, or customer-data mutation was performed. PR #82 remains draft/open.
