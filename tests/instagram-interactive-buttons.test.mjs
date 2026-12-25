@@ -256,7 +256,7 @@ test('duplicate postback payloads are made deterministic and unique',()=>{
  assert.deepEqual(result.map(item=>item.payload),['same','same_2','same_3']);
 });
 test('configured owner button labels are preserved rather than replaced with aliases',()=>{
- const prompt='[[BUTTON_GROUP]]{"id":"owner_menu","when":"Customer asks","question":"Choose","buttons":[{"title":"View all subscription plans","payload":"plans"}]}[[/BUTTON_GROUP]]';
+ const prompt='[[BUTTON_GROUP]]{"id":"owner_menu","when":"Customer asks","question":"Choose","buttons":[{"title":"Plans & Pricing","payload":"plans"}]}[[/BUTTON_GROUP]]';
  const groups=mod.extractConfiguredInstagramButtonGroups(prompt);
- assert.equal(groups[0].buttons[0].title,'View all subscription');
+ assert.equal(groups[0].buttons[0].title,'Plans & Pricing');
 });
