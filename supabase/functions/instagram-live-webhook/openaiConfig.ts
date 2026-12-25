@@ -131,13 +131,13 @@ export function resolveDeterministicWelcomeReply(
 
 function ownerDefinesTone(prompt: string): boolean {
   return /(?:^|\n)\s*(?:response\s+)?(?:tone|personality|style)\s*[:：=]/imu.test(prompt) ||
-    /\b(?:always|reply|respond|write|speak)\b[^\n]{0,70}\b(?:friendly|professional|formal|casual|empathetic|playful|polite|concise)\b/iu.test(prompt) ||
+    /\b(?:always|reply|respond|write|speak|keep|maintain|be)\b[^\n]{0,70}\b(?:friendly|professional|formal|casual|empathetic|playful|polite|concise)\b/iu.test(prompt) ||
     /(?:हमेशा|जवाब|उत्तर|बात करें)[^\n]{0,70}(?:दोस्ताना|औपचारिक|प्रोफेशनल|संक्षिप्त)/iu.test(prompt);
 }
 
 function ownerDefinesLanguage(prompt: string): boolean {
   return /(?:^|\n)\s*(?:reply\s+)?language\s*[:：=]/imu.test(prompt) ||
-    /\b(?:reply|respond|answer|speak|write)\b[^\n]{0,70}\b(?:only\s+in\s+)?(?:Hindi|English|Hinglish|Spanish|French|German|Arabic|Tamil|Telugu|Marathi)\b/iu.test(prompt) ||
+    /\b(?:reply|respond|answer|speak|write|use)\b[^\n]{0,70}\b(?:only\s+in\s+)?(?:Hindi|English|Hinglish|Spanish|French|German|Arabic|Tamil|Telugu|Marathi)\b/iu.test(prompt) ||
     /(?:हिंदी|अंग्रेज़ी|अंग्रेजी|हिंग्लिश)\s*(?:में|भाषा)/iu.test(prompt);
 }
 
