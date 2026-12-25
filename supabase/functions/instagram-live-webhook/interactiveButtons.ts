@@ -16,7 +16,15 @@ export function pendingCustomerField(history: unknown[]): 'Name' | 'Phone' | 'Em
 }
 
 export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
-  return /(?:buttons?|बटन)/iu.test(String(prompt || '')) && !promptDisablesInteractiveButtons(prompt);
+  const source = String(prompt || '');
+  if (promptDisablesInteractiveButtons(source)) return false;
+  if (/\[\[BUTTON_GROUP\]\][\s\S]*?\[\[\/BUTTON_GROUP\]\]/iu.test(source)) return true;
+  const clauses = source.split(/[\n.!?;।]+/u).map(value => value.trim()).filter(Boolean);
+  return clauses.some(clause => {
+    if (/(?:\b(?:never|do not|don't|must not|should not|avoid|disable|disabled)\b|मत|नहीं)[^\n]{0,80}(?:buttons?|बटन)/iu.test(clause)) return false;
+    if (/(?:buttons?|बटन)[^\n]{0,80}(?:\b(?:not allowed|disabled|avoid|must not|should not)\b|मत|नहीं)/iu.test(clause)) return false;
+    return /(?:\b(?:use|show|display|send|create|make|include|provide|enable|offer|present|add|allow)\b[^\n]{0,55}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,55}\b(?:are allowed|are enabled|should be used|must be used|use them|can be used)\b|(?:welcome|menu|विकल्प)[^\n]{0,50}(?:buttons?|बटन))/iu.test(clause);
+  });
 }
 export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
   const clauses = String(prompt || "").split(/[\n.!?;।]+/u).map(value => value.trim()).filter(Boolean);
