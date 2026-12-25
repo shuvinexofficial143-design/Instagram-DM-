@@ -1,7 +1,7 @@
 # Handover
 
 ## Current position
-Phases 1–3 — System Prompt Engine, Prompt Analyzer and Instagram Button Engine — are implemented on `work/unified-dm-runtime-hardening-20261225`. Current branch head: `915b1c36fbe785b000a9e9c9d17849432cd7e155` (documentation-only update after code validation). Phase 3 validated code head: `8e40eb1d8d5da930cc5c4a24825300892df5bcf3`; validate run: `51797350267`; support run: `51797354558`. Pull request #82 remains draft/open; `main` is unchanged.
+Phases 1–3 are complete. Phase 4 — AI Reply Runtime — is in progress (11/12 items checked; critical owner-rule validation remains pending). Current branch head at handover update: f262fc6371bb620a3fecddfe48a83fc6565fe024. Phase 4 validate run 51808759528 passed. PR #82 remains draft/open; main is unchanged.
 
 ## Phase 1 verification
 - TypeScript check passed.
@@ -29,7 +29,7 @@ Phases 1–3 — System Prompt Engine, Prompt Analyzer and Instagram Button Engi
 - Real Meta delivery and the 40 acceptance scenarios remain pending.
 
 ## Next work
-Phase 4 — AI Reply Runtime — is next. Recheck branch head and PR activity before editing because another agent may be active. Keep the PR draft/open and do not merge or production deploy until the remaining acceptance and real Meta verification gates are completed.
+Next: finish Phase 4 item 47 (critical owner-rule validation), then rerun CI. Recheck branch head and PR activity before editing because another agent may be active. Keep the PR draft/open and do not merge or production deploy until the remaining acceptance and real Meta verification gates are completed.
 
 ## Multi-agent handoff template
 - Branch and head
@@ -38,3 +38,13 @@ Phase 4 — AI Reply Runtime — is next. Recheck branch head and PR activity be
 - Tests run with results
 - Unverified behavior and blockers
 - Next action
+
+## Phase 4 progress
+- Removed the redundant secondary sales-layout model request; the main reply generation remains the single source of customer-facing copy.
+- Centralized the vision model constant and retained shared completion-token/reasoning parameter construction.
+- Catalog retrieval and image preparation now execute concurrently.
+- Enforced one question per reply in customer-detail instructions, repeated-question validation and fallback detail collection.
+- Exact first-contact welcome, configured business fallback, verified catalog/customer facts, owner language precedence and shared live/preview reply generation are preserved.
+- Current Phase 4 CI validate run 51808759528 passed all steps, including TypeScript and production build.
+- Remaining: implement and test a dedicated validator for critical owner-authored operational rules (Phase 4 item 47).
+- Real Meta delivery and the 40 acceptance scenarios remain pending; no merge, production deploy or Supabase migration/Edge deployment.
