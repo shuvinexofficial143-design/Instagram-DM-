@@ -36,25 +36,29 @@ function validateAiButtonGroups(automation: any): string {
     for (const [groupIndex, group] of action.ai_button_groups.entries()) {
       const id = String(group?.id || '').trim();
       const buttons = group?.buttons;
+      const quickReplies = group?.quick_replies ?? group?.quickReplies;
+      const hasButtons = Array.isArray(buttons) && buttons.length > 0;
+      const hasQuickReplies = Array.isArray(quickReplies) && quickReplies.length > 0;
+      const choices = hasButtons ? buttons : hasQuickReplies ? quickReplies : [];
       if (!/^[a-z0-9_-]{1,48}$/iu.test(id) || ids.has(id.toLowerCase()) ||
           !String(group?.when || '').trim() || !String(group?.question || '').trim() ||
-          !Array.isArray(buttons) || buttons.length < 1 || buttons.length > 3) {
-        return `AI button group ${groupIndex + 1} in action ${actionIndex + 1} must have a unique ID, condition, question and one to three buttons.`;
+          hasButtons === hasQuickReplies || !Array.isArray(choices) || choices.length < 1 || choices.length > 3) {
+        return `AI button group ${groupIndex + 1} in action ${actionIndex + 1} must have a unique ID, condition, question and one to three buttons or quick replies.`;
       }
       ids.add(id.toLowerCase());
-      const postbackPayloads = new Set<string>();
-      for (const [buttonIndex, button] of buttons.entries()) {
-        const type = String(button?.type || 'postback');
+      const payloads = new Set<string>();
+      for (const [buttonIndex, button] of choices.entries()) {
         const title = String(button?.title || '').trim();
+        const type = hasButtons ? String(button?.type || 'postback') : 'quick_reply';
         if (!title || Array.from(title).length > 20) {
-          return `Button ${buttonIndex + 1} in group ${id} must have a title of at most 20 characters.`;
+          return `Option ${buttonIndex + 1} in group ${id} must have a title of at most 20 characters.`;
         }
-        if (type === 'postback') {
-          const payload = String(button?.payload || '').trim();
-          if (!payload || payload.length > 1000 || postbackPayloads.has(payload.toLowerCase())) {
-            return `Postback button ${buttonIndex + 1} in group ${id} must have a unique payload.`;
+        if (type === 'postback' || type === 'quick_reply') {
+          const payload = String(button?.payload || (type === 'quick_reply' ? button?.title : '') || '').trim();
+          if (!payload || payload.length > 1000 || /[\\u0000-\\u001f\\u007f]/u.test(payload) || payloads.has(payload.toLowerCase())) {
+            return `Option ${buttonIndex + 1} in group ${id} must have a unique valid payload.`;
           }
-          postbackPayloads.add(payload.toLowerCase());
+          payloads.add(payload.toLowerCase());
         } else if (type === 'web_url') {
           const url = String(button?.url || '').trim();
           try {
@@ -66,7 +70,7 @@ function validateAiButtonGroups(automation: any): string {
             return `Web URL button ${buttonIndex + 1} in group ${id} must use a valid HTTPS URL.`;
           }
         } else {
-          return `Button ${buttonIndex + 1} in group ${id} has an unsupported button type.`;
+          return `Option ${buttonIndex + 1} in group ${id} has an unsupported option type.`;
         }
       }
     }
