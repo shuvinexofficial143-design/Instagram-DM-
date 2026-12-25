@@ -37,7 +37,7 @@ test('the complete long Hindi business prompt and recent address survive the def
 });
 test('live generation uses Luna with compatible token parameters and retries a request for known details',async()=>{
  let calls=0;const result=await generateCatalogReply({key:'test',systemPrompt:'Sell a necklace for ₹360.',history:[],text:'422103',customerFacts:known,fetcher:async(_url,init)=>{
-  calls++;const body=JSON.parse(String(init?.body));assert.equal(body.model,DM_AI_MODEL);assert.equal(body.reasoning_effort,'none');assert.ok(body.max_completion_tokens>=4096);assert.equal(body.max_tokens,undefined);assert.equal(body.temperature,undefined);assert.match(JSON.stringify(body.messages),/9876543210/);
+  calls++;const body=JSON.parse(String(init?.body));assert.equal(body.model,DM_AI_MODEL);assert.equal(body.reasoning_effort,'none');assert.equal(body.max_completion_tokens,600);assert.equal(body.max_tokens,undefined);assert.equal(body.temperature,undefined);assert.match(JSON.stringify(body.messages),/9876543210/);
   return Response.json({choices:[{message:{content:calls===1?'कृपया अपना पूरा नाम बताइए।':'आपकी जानकारी मिल गई है। कृपया राज्य बता दीजिए।'}}]});
  }});assert.equal(calls,2);assert.match(result.text||'',/राज्य/);
 });
