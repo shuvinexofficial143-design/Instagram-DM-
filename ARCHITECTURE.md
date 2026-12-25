@@ -21,11 +21,11 @@ Editor -> analyzer API -> automation save API -> workspace store. Live Meta even
 
 ## Observed boundaries
 - openaiConfig.ts includes business instructions plus runtime rules, including a natural greeting instruction. chatModelParams currently imposes a token floor.
-- interactiveButtons.ts contains broad permission/negative regexes, label shortcuts and legacy group markers. Review contextual restrictions and compatibility before replacement.
+- interactiveButtons.ts now separates global button prohibition from turn-specific restrictions, validates postback/web URL/quick-reply payloads, preserves valid owner labels, rejects malformed markers and over-limit menus, and supplies shared delivery-payload and repeated-menu helpers.
 - analyze-prompt.ts now extracts explicit conditional button flows in English, Hindi and Hinglish during local fallback, reports complete/partial/fallback quality, and returns source-hash and runtime metadata. The model is not asked to reproduce the owner's prompt; normalized output preserves the original source. Save validation rejects stale analysis metadata and invalid button groups before activation.
-- index.ts includes separate configured group detection and generated reply logic. Check all callers, including preview, before consolidating.
+- index.ts now passes typed postback/quick-reply selections into the next AI turn, persists sent-menu metadata, suppresses identical menus after a selection, provides a routing-timeout fallback, and logs structured Meta delivery errors. api/openai/chat.ts uses the same button policy and payload builder for preview; AiAssistantSetup renders that delivery payload and simulates typed selections.
 - The source tree contains both TypeScript and JavaScript companions. Confirm generation and deployment conventions before editing either.
 - Database migration files and historical docs describe intended schema. Live schema, deployed Edge version and production settings were not inspected in this documentation pass.
 
 ## Target direction
-Preserve source prompt -> validated versioned analysis -> scoped conversation context -> shared reply decision and validation -> delivery adapter -> acknowledged state update. Preview should use the same decision logic with an isolated delivery adapter. This is planned architecture, pending implementation and verification.
+Preserve source prompt -> validated versioned analysis -> scoped conversation context -> shared reply decision and validation -> delivery adapter -> acknowledged state update. Button preview/live payload parity is implemented and covered by CI. Broader AI decision unification, real Meta delivery, end-to-end acceptance scenarios and production verification remain pending.
