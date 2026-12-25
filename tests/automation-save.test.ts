@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {requestAutomationMutation} from '../src/lib/automationMutations';
-import handler from '../api/automations';
+import handler, {validatePromptAnalysisMetadata} from '../api/automations';
+import {createHash} from 'node:crypto';
 const originalFetch=globalThis.fetch;
 test.afterEach(()=>{globalThis.fetch=originalFetch;});
 const rule={id:'auto_fixture_one',name:'Fixture',trigger_type:'dm',trigger_config:{},actions:[{type:'send_dm',message_text:'Hello'}],status:'paused'} as any;
@@ -59,4 +60,22 @@ test('activation validates the stored button configuration before publishing',as
  const res={statusCode:0,body:null as any,setHeader(){},status(code:number){this.statusCode=code;return this;},json(value:any){this.body=value;return this;}};
  await handler({method:'PATCH',headers:{authorization:'Bearer valid'},body:{automationId:rule.id,status:'active'}},res);
  assert.equal(res.statusCode,400);assert.match(res.body.error,/unique payload/);assert.equal(statusWrites,0);
+});
+
+
+test('prompt analysis provenance is persisted only for the exact saved owner prompt',()=>{
+ const prompt='Owner source prompt remains unchanged.';
+ const hash=createHash('sha256').update(prompt,'utf8').digest('hex');
+ const automation={...rule,actions:[{type:'ai_chatbot',ai_system_instruction:prompt,ai_prompt_analysis:{analysis_status:'success',analysis_version:1,source_prompt_hash:hash,detected_language:'English',analyzed_at:'stale'}}]};
+ validatePromptAnalysisMetadata(automation);
+ assert.equal(automation.actions[0].ai_system_instruction,prompt);
+ assert.equal(automation.actions[0].ai_prompt_analysis.source_prompt_hash,hash);
+ assert.equal(automation.actions[0].ai_prompt_analysis.analysis_version,1);
+ assert.notEqual(automation.actions[0].ai_prompt_analysis.analyzed_at,'stale');
+});
+
+test('stale or unsupported prompt analysis metadata is discarded',()=>{
+ const automation={...rule,actions:[{type:'ai_chatbot',ai_system_instruction:'Changed owner prompt',ai_prompt_analysis:{analysis_status:'success',analysis_version:1,source_prompt_hash:'old-hash',detected_language:'English'}}]};
+ validatePromptAnalysisMetadata(automation);
+ assert.equal('ai_prompt_analysis' in automation.actions[0],false);
 });
