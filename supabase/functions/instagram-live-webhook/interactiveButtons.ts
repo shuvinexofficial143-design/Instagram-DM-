@@ -19,12 +19,15 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
   return /(?:buttons?|बटन)/iu.test(String(prompt || '')) && !promptDisablesInteractiveButtons(prompt);
 }
 export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
-  const value = String(prompt || '')
-    .replace(/text में button का नाम लिखकर उसे clickable मत बताओ[।.!]?/giu, '')
-    .replace(/यदि interactive buttons काम नहीं कर रहे हों तो उन्हें text में नकली buttons की तरह मत दिखाओ[।.!]?/giu, '')
-    .replace(/(?:do not|don't|never)\s+(?:show|display|print|present)\s+(?:fake|decorative|plain[- ]text|text-only)\s+buttons?[^\n]*/giu, '')
-    .replace(/(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(buttons?|बटन)/giu, '$1');
-  return /(?:\b(?:do not|don't|never|no|disable|disabled|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)[^\n]{0,60}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:\b(?:do not|don't|never|disabled|not allowed|avoid)\b|मत|नहीं|बंद रखें|इस्तेमाल न करें)/iu.test(value);
+  const clauses = String(prompt || '').split(/[\\n.!?;।]+/u).map(value => value.trim()).filter(Boolean);
+  return clauses.some(clause => {
+    // A prohibition on fake/plain-text labels is not a prohibition on real Meta buttons.
+    if (/(?:fake|decorative|plain[- ]text|text[- ]only|नकली|text में|टेक्स्ट में)/iu.test(clause)) return false;
+    const directNo = /\\bno\\s+(?:real\\s+|interactive\\s+)?buttons?\\b/iu.test(clause);
+    const beforeButton = /(?:\\b(?:never|do not|don't|must not|should not|avoid|disable|disabled)\\b|मत|नहीं|न|इस्तेमाल न करें|बंद रखें)[^\\n]{0,55}(?:\\b(?:use|show|display|send|create|make|include|provide|enable)\\b)?[^\\n]{0,35}(?:buttons?|बटन)/iu.test(clause);
+    const afterButton = /(?:buttons?|बटन)[^\\n]{0,45}(?:\\b(?:are disabled|disabled|not allowed|must not|should not|cannot be used|avoid)\\b|मत भेज|मत बन|मत दिखा|नहीं भेज|नहीं बन|नहीं दिखा|इस्तेमाल न करें|बंद रखें)/iu.test(clause);
+    return directNo || beforeButton || afterButton;
+  });
 }
 export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const value = String(prompt || '');
@@ -64,9 +67,9 @@ export function customerRequestsInstagramButtons(message: unknown): boolean {
   const value = String(message || '');
   return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,45}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\b[\s\S]{0,35}\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?|chahiye|do)\b|\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?)\b[\s\S]{0,35}\bbuttons?\b|\bbuttons?\b[\s\S]{0,35}\b(?:bana|bhej|dikha|chahiye|do)\b|\bbutton\s+(?:ke|ki|mein|roop)\b|मुझे?\s*बटन|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
 }
-function validTitle(value: unknown): string {
-  let title = String(value || '').trim().replace(/\s+/g, ' ').replace(/^\[|\]$/g, '');
-  const semanticTitle = title.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+function validTitle(value: unknown, preserveOwnerLabel = false): string {
+  let title = String(value || '').trim().replace(/\\s+/g, ' ').replace(/^\\[|\\]$/g, '');
+  const semanticTitle = title.replace(/^[^\\p{L}\\p{N}]+/u, '').trim();
   const shortcuts: Array<[RegExp, string]> = [
     [/^(?:start|begin)(?: your)? free trial.*$/iu, 'Start Free Trial'],
     [/^(?:view|see|check).*(?:subscription )?plans?.*$/iu, 'View Plans'],
@@ -77,27 +80,36 @@ function validTitle(value: unknown): string {
     [/^instagram.*automation.*$/iu, 'Instagram DM'],
     [/^whatsapp.*automation.*$/iu, 'WhatsApp DM'],
   ];
-  for (const [pattern, replacement] of shortcuts) if (pattern.test(semanticTitle)) { title = replacement; break; }
+  if (!preserveOwnerLabel) {
+    for (const [pattern, replacement] of shortcuts) if (pattern.test(semanticTitle)) { title = replacement; break; }
+  }
   const chars = Array.from(title);
   if (chars.length <= 20) return title;
   const shortened = chars.slice(0, 20).join('');
   const boundary = shortened.lastIndexOf(' ');
-  return (boundary >= 8 ? shortened.slice(0, boundary) : shortened).replace(/[\s|,;:.-]+$/u, '').trim();
+  return (boundary >= 8 ? shortened.slice(0, boundary) : shortened).replace(/[\\s|,;:.-]+$/u, '').trim();
 }
 function buttonPayload(title: string, index: number): string {
   const slug = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
   return slug || ('option_' + (index + 1));
 }
-export function normalizeInstagramButtons(value: unknown): InstagramInteractiveButton[] {
+export function normalizeInstagramButtons(value: unknown, preserveOwnerLabels = false): InstagramInteractiveButton[] {
   if (!Array.isArray(value)) return [];
   const result: InstagramInteractiveButton[] = [];
+  const usedPayloads = new Set<string>();
   for (const item of value.slice(0, 3)) {
     if (!item || typeof item !== 'object') continue;
-    const title = validTitle((item as any).title);
+    const title = validTitle((item as any).title, preserveOwnerLabels);
     if (!title) continue;
     if ((item as any).type === 'postback') {
-      const payload = String((item as any).payload || '').trim();
-      if (payload && payload.length <= 1000) result.push({ type: 'postback', title, payload });
+      let payload = String((item as any).payload || '').trim();
+      if (payload && payload.length <= 1000) {
+        const base = payload;
+        let suffix = 2;
+        while (usedPayloads.has(payload.toLowerCase())) payload = base.slice(0, 990) + '_' + suffix++;
+        usedPayloads.add(payload.toLowerCase());
+        result.push({ type: 'postback', title, payload });
+      }
     } else if ((item as any).type === 'web_url') {
       const url = String((item as any).url || '').trim();
       try { if (new URL(url).protocol === 'https:' && url.length <= 2000) result.push({ type: 'web_url', title, url }); } catch {}
@@ -105,13 +117,18 @@ export function normalizeInstagramButtons(value: unknown): InstagramInteractiveB
   }
   return result;
 }
-export function normalizeInstagramQuickReplies(value: unknown): InstagramQuickReply[] {
+export function normalizeInstagramQuickReplies(value: unknown, preserveOwnerLabels = false): InstagramQuickReply[] {
   if (!Array.isArray(value)) return [];
-  // This product intentionally supports a single consistent maximum of three
-  // customer choices, regardless of the Meta payload presentation.
+  const usedPayloads = new Set<string>();
   return value.slice(0, 3).map((item: any) => {
-    const title = validTitle(item?.title);
-    const payload = String(item?.payload || item?.title || '').trim();
+    const title = validTitle(item?.title, preserveOwnerLabels);
+    let payload = String(item?.payload || item?.title || '').trim();
+    if (payload) {
+      const base = payload;
+      let suffix = 2;
+      while (usedPayloads.has(payload.toLowerCase())) payload = base.slice(0, 990) + '_' + suffix++;
+      usedPayloads.add(payload.toLowerCase());
+    }
     return title && payload && payload.length <= 1000 ? { title, payload } : null;
   }).filter((item): item is InstagramQuickReply => Boolean(item));
 }
@@ -223,14 +240,14 @@ export function extractConfiguredInstagramButtonGroups(prompt: unknown): Configu
       }));
       const safeButtons = rawButtons.length > 3 || rawQuickReplies.length
         ? []
-        : normalizeInstagramButtons(buttonItems);
+        : normalizeInstagramButtons(buttonItems, true);
       const quickReplyItems = rawQuickReplies.length
         ? rawQuickReplies
         : (rawButtons.length > 3 ? rawButtons.map((item: any, index: number) => ({
             title: item?.title || item,
             payload: item?.payload || buttonPayload(String(item?.title || item), index),
           })) : []);
-      const safeQuickReplies = normalizeInstagramQuickReplies(quickReplyItems);
+      const safeQuickReplies = normalizeInstagramQuickReplies(quickReplyItems, true);
       if (!safeButtons.length && !safeQuickReplies.length) continue;
       groups.push({ id, when, question, buttons: safeButtons, quickReplies: safeQuickReplies });
     } catch {
