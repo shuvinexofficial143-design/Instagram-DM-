@@ -1,4 +1,5 @@
-import {DM_AI_MODEL,chatModelParams,customerAwareBusinessPrompt} from '../../supabase/functions/instagram-live-webhook/openaiConfig.js';
+import {DM_AI_MODEL,chatModelParams,customerAwareBusinessPrompt,buildInstagramRuntimePrompt} from '../../supabase/functions/instagram-live-webhook/openaiConfig.js';
+import {extractConfiguredInstagramButtonGroups,extractInstagramButtons,applyConfiguredInstagramButtonGroup,instagramButtonMessage,promptAllowsInteractiveButtons,promptDisablesInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField} from '../../supabase/functions/instagram-live-webhook/interactiveButtons.js';
 import {scanCustomerFacts} from '../../supabase/functions/instagram-live-webhook/customerFacts.js';
 import { createClient } from '@supabase/supabase-js';
 import { authenticatedWorkspace, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../src/server/supabaseConfig.js';
@@ -83,8 +84,36 @@ export default async function handler(req: any, res: any) {
       const previewHistory=cleanHistory(req.body.history);
       const sources=[...previewHistory.filter(m=>m.role==='user').map((m,i)=>({id:'preview-'+i,text:m.content,timestamp:new Date(i).toISOString()})),{id:'preview-current',text:input,timestamp:new Date().toISOString()}];
       const scanned=await scanCustomerFacts({key:OPENAI_API_KEY,sources,history:previewHistory,fetcher:httpFetch});
-      const result=await generateCatalogReply({customerFacts:scanned,key:OPENAI_API_KEY,model:OPENAI_MODEL,systemPrompt:customerAwareBusinessPrompt(req.body.systemInstruction,req.body.customerUsername||req.body.senderUsername||''),history:cleanHistory(req.body.history),text:input,images,postId:String(req.body?.postId||'').slice(0,200),catalog,catalogWarning:warning,timeoutMs:12000,maxTokens:250,fetcher:httpFetch});
-      return res.status(200).json({ok:true,previewOnly:true,reply:result.handoff?'A human handoff would be requested.':result.text,catalog:result.catalog?{id:result.catalog.id,name:result.catalog.name,elements:result.catalog.elements,page:result.catalog.page,pages:result.catalog.pages,delivery_style:result.catalog.delivery_style,message_text:catalogMessage(result.catalog)}:null,warning:result.warning||warning,handoff:Boolean(result.handoff)});
+      const ownerPrompt=customerAwareBusinessPrompt(req.body.systemInstruction,req.body.customerUsername||req.body.senderUsername||'');
+      const suppliedGroups=Array.isArray(req.body.buttonGroups)?req.body.buttonGroups.slice(0,20):[];
+      const suppliedGroupPrompt=suppliedGroups.map((group:any)=>'[[BUTTON_GROUP]]'+JSON.stringify(group)+'[[/BUTTON_GROUP]]').join('\n');
+      const configuredGroups=extractConfiguredInstagramButtonGroups([ownerPrompt,suppliedGroupPrompt].filter(Boolean).join('\n'));
+      const buttonsDisabled=promptDisablesInteractiveButtons(ownerPrompt);
+      const buttonsEnabled=!buttonsDisabled&&(configuredGroups.length>0||promptAllowsInteractiveButtons(ownerPrompt)||customerRequestsInstagramButtons(input));
+      const pendingField=pendingCustomerField(previewHistory);
+      const replySettings=[
+        '# REPLY SETTINGS',
+        'Tone: '+String(req.body?.tone||'Friendly').slice(0,80)+'.',
+        'Language: '+String(req.body?.language||'Auto detect').slice(0,80)+'.',
+        'Human handoff: enabled.',
+      ].join(' ');
+      const systemPrompt=buildInstagramRuntimePrompt([ownerPrompt,replySettings].filter(Boolean).join('\n'),{
+        buttonsEnabled,buttonGroups:configuredGroups,pendingField,
+        automatedReplyCount:previewHistory.filter(message=>message.role==='assistant').length,
+      });
+      const result=await generateCatalogReply({customerFacts:scanned,key:OPENAI_API_KEY,model:OPENAI_MODEL,systemPrompt,history:previewHistory,text:input,images,postId:String(req.body?.postId||'').slice(0,200),catalog,catalogWarning:warning,timeoutMs:12000,maxTokens:250,fetcher:httpFetch});
+      if(result.handoff)return res.status(200).json({ok:true,previewOnly:true,reply:'A human handoff would be requested.',buttons:[],quickReplies:[],messagePayload:null,catalog:null,warning:result.warning||warning,handoff:true});
+      const parsed=extractInstagramButtons(result.text,buttonsEnabled);
+      const configured=buttonsEnabled&&configuredGroups.length?applyConfiguredInstagramButtonGroup(result.text,configuredGroups):null;
+      const reply=configured?.groupId?configured.text:parsed.text;
+      const buttons=configured?.groupId?configured.buttons:parsed.buttons;
+      const quickReplies=configured?.groupId?configured.quickReplies:parsed.quickReplies;
+      return res.status(200).json({
+        ok:true,previewOnly:true,reply,buttons,quickReplies,
+        messagePayload:instagramButtonMessage(reply,buttons,quickReplies),
+        catalog:result.catalog?{id:result.catalog.id,name:result.catalog.name,elements:result.catalog.elements,page:result.catalog.page,pages:result.catalog.pages,delivery_style:result.catalog.delivery_style,message_text:catalogMessage(result.catalog)}:null,
+        warning:result.warning||warning,handoff:false,
+      });
     }catch(error:any){return res.status(error.status||503).json({ok:false,error:'AI preview could not be completed. Please retry.'});}
   }
 
