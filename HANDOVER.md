@@ -1,7 +1,7 @@
 # Handover
 
 ## Current position
-Phase 1 — System Prompt Engine is implemented on `work/unified-dm-runtime-hardening-20261225`. Validated commit: `be4473548b190a877e70df0375d2bdeb7584bf7d`. Pull request #82 remains draft/open; `main` is unchanged.
+Phases 1 and 2 — System Prompt Engine and Prompt Analyzer — are implemented on `work/unified-dm-runtime-hardening-20261225`. Phase 2 validated head: `df6e5a88c1f80478bc29e138d20affb1863f0c54`; CI run: `51771662535`. Pull request #82 remains draft/open; `main` is unchanged.
 
 ## Phase 1 verification
 - TypeScript check passed.
@@ -12,8 +12,15 @@ Phase 1 — System Prompt Engine is implemented on `work/unified-dm-runtime-hard
 - Full CI subsequently stopped at a Phase 3 button-permission test in `tests/instagram-interactive-buttons.test.mjs:24`; subsequent full-suite steps were skipped.
 - No production deployment, Supabase migration, Edge Function deploy or real Meta delivery test occurred.
 
+## Phase 2 verification
+- TypeScript and focused prompt/analyzer/live-preview tests passed in CI run `51771662535`.
+- New local fallback tests cover explicit English, Hindi and Hinglish button conditions, ambiguity rejection, and exact label preservation.
+- UI, connection and Meta invalid-token recovery steps passed.
+- Automation and customer Sheet regression step failed; remaining validate-job steps were skipped. Full CI is not green.
+- No production deployment, Supabase migration/Edge deploy, or real Meta delivery test occurred.
+
 ## Next work
-Start Phase 2 — Prompt Analyzer only after the user asks to continue. Keep the Phase 3 CI blocker visible; do not mix its fix into Phase 2 unless the user explicitly changes the phase order. Recheck branch head and PR activity before editing because another agent may be active.
+Phase 3 — Instagram Button Engine — remains pending. The 40 acceptance scenarios are not complete. Keep the known automation regression blocker visible, and do not mix Phase 3 fixes into later phases unless the user changes the sequence. Recheck branch head and PR activity before editing because another agent may be active.
 
 ## Multi-agent handoff template
 - Branch and head
