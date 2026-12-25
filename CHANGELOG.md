@@ -1,5 +1,13 @@
 # Project changelog
 
+## 2026-12-25 — Phase 1 System Prompt Engine
+- Added `prepareInstagramPromptContext` as the shared compiler for live Instagram and both preview paths.
+- Enforced owner-prompt priority; UI tone/language/assistant identity are defaults only when the owner has not specified them. Human handoff remains an explicit operational capability gate.
+- Added first-contact-only exact welcome handling for labeled owner welcome scripts, including Hindi greeting detection.
+- Removed only the verified legacy compiled prompt suffix; preserved unknown owner-authored sections and original long prompt text without silent truncation.
+- Added opt-in prompt diagnostics that report lengths/flags only and never log prompt contents.
+- Validation: TypeScript passed; 25 prompt-structure tests and 11 DM-runtime tests passed; Vercel preview build READY. Broader CI remains blocked by a Phase 3 contextual-button permission assertion.
+
 ## 2026-12-25 — Documentation handover
 - Added shared agent guidance, source map, proposed improvement register, issue ledger and testing/handover records.
 - Audited the development branch at 865a4e05771f42a49bc2509d797eee0b78c31b18. No runtime code, database or deployments changed in this documentation task.
