@@ -123,4 +123,8 @@ test('preview button clicks preserve postback versus quick-reply identity and us
   assert.match(builderSource,/interactiveButtons:payload\.buttons/);
   assert.match(previewUiSource,/kind:'postback'/);
   assert.match(previewUiSource,/kind:'quick_reply'/);
+  assert.match(previewUiSource,/testMessagePayload/);
+  assert.match(previewUiSource,/deliveryPayload\?\.attachment/);
+  assert.match(builderSource,/testMessagePayload=\{testMessagePayload\}/);
+  assert.match(builderSource,/setTestMessagePayload\(payload\.messagePayload\|\|null\)/);
 });
