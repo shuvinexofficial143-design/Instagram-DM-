@@ -1,3 +1,5 @@
+type InstagramFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
 /** The Conversations API can disclose a verified handle even when the separate
  * User Profile API withholds the photo until the person grants messaging consent.
  * Match only an exact scoped ID in a conversation containing this business. */
@@ -46,7 +48,7 @@ function trustedPhotoUrl(value: string): URL | null {
 /** Cache only a real, bounded Meta CDN image returned for a verified participant.
  * Embedding this thumbnail in the private contact document avoids browser/CDN
  * failures and expired hotlinks. Credentials are never sent to a photo host. */
-export async function cacheInstagramProfilePhoto(source: string, fetcher: typeof fetch = fetch): Promise<string> {
+export async function cacheInstagramProfilePhoto(source: string, fetcher: InstagramFetch = globalThis.fetch as InstagramFetch): Promise<string> {
   if (/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(source) && source.length <= 90000) return source;
   const original = trustedPhotoUrl(String(source || ''));
   if (!original) return '';
