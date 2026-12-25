@@ -564,7 +564,7 @@ const historical=calls.find((c:any)=>c.function?.name==='search_conversation_his
   }
   const text=String(message?.content||'').trim().slice(0,3000);if(!text)throw Error('AI returned no reply.');
   if(options.customerFacts&&repeatedCustomerQuestion(text,options.customerFacts)){
-   if(!detailRetried&&round<2){detailRetried=true;messages[0].content+='\nThe draft requested information already present in verified_customer_detail_data, asked more than two questions, or requested final order confirmation while a configured address field is missing. Rewrite it using the saved facts. Ask only one or two truly missing details. Do not restart checkout.';continue;}
+   if(!detailRetried&&round<2){detailRetried=true;messages[0].content+='\nThe draft requested information already present in verified_customer_detail_data, asked more than one question, or requested final order confirmation while a configured address field is missing. Rewrite it using the saved facts. Ask for only one truly missing detail. Do not restart checkout.';continue;}
    return {text:customerDetailFallback(options.customerFacts,options.customerFacts.configuredFields),warning:imageWarning||options.catalogWarning||''};
   }
   if(returningGreeting&&isSalesRestart(text)){
