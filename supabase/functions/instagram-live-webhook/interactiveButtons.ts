@@ -19,11 +19,19 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
   return /(?:buttons?|बटन)/iu.test(String(prompt || '')) && !promptDisablesInteractiveButtons(prompt);
 }
 export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
-  const clauses = String(prompt || '').split(/[\n.!?;।]+/u).map(value => value.trim()).filter(Boolean);
+  const clauses = String(prompt || "").split(/[\n.!?;।]+/u).map(value => value.trim()).filter(Boolean);
   return clauses.some(clause => {
     // A prohibition on fake/plain-text labels is not a prohibition on real Meta buttons.
     if (/(?:fake|decorative|plain[- ]text|text[- ]only|नकली|text में|टेक्स्ट में)/iu.test(clause)) return false;
     if (/(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,55}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)) return false;
+
+    // Conditional owner rules are retained in the prompt and handled for that
+    // context only; they must not switch off every other button flow.
+    const contextual = /(?:\b(?:when|if|unless|except|during|while|only when|for customers who|for users who)\b|(?:जब|अगर|यदि|जब तक|के दौरान|के समय|सिर्फ जब|के लिए जो))/iu.test(clause);
+    const scopedArea = /\b(?:in|for|on)\s+(?:the\s+)?(?:welcome|greeting|opening|pricing|price|checkout|order|support|handoff|faq|product browsing|catalog|first message|first turn)\b|(?:स्वागत|शुरुआती संदेश|कीमत पूछने|ऑर्डर|चेकआउट|सपोर्ट|हैंडऑफ|उत्पाद देखने)/iu.test(clause);
+    const explicitlyGlobal = /(?:\b(?:at all|anywhere|ever|under any circumstances|in every reply|in all replies)\b|बिल्कुल नहीं|किसी भी स्थिति में|कभी भी नहीं)/iu.test(clause);
+    if ((contextual || scopedArea) && !explicitlyGlobal) return false;
+
     const directNo = /\bno\s+(?:real\s+|interactive\s+)?buttons?\b/iu.test(clause);
     const beforeButton = /(?:\b(?:never|do not|don't|must not|should not|avoid|disable|disabled)\b|मत|नहीं|इस्तेमाल न करें|बंद रखें)[^\n]{0,55}(?:\b(?:use|show|display|send|create|make|include|provide|enable)\b)?[^\n]{0,35}(?:buttons?|बटन)/iu.test(clause);
     const afterButton = /(?:buttons?|बटन)[^\n]{0,45}(?:\b(?:are disabled|disabled|not allowed|must not|should not|cannot be used|avoid)\b|मत भेज|मत बन|मत दिखा|नहीं भेज|नहीं बन|नहीं दिखा|इस्तेमाल न करें|बंद रखें)/iu.test(clause);
