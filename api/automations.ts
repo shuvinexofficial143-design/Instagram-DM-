@@ -56,14 +56,14 @@ function validateAiButtonGroups(automation: any): string {
         if (type === 'postback' || type === 'quick_reply') {
           const payload = String(button?.payload || (type === 'quick_reply' ? button?.title : '') || '').trim();
           if (!payload || payload.length > 1000 || /[\\u0000-\\u001f\\u007f]/u.test(payload) || payloads.has(payload.toLowerCase())) {
-            return `Option ${buttonIndex + 1} in group ${id} must have a unique valid payload.`;
+            return `Option ${buttonIndex + 1} in group ${id} must have a unique payload.`;
           }
           payloads.add(payload.toLowerCase());
         } else if (type === 'web_url') {
           const url = String(button?.url || '').trim();
           try {
             const parsed = new URL(url);
-            if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000) {
+            if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000 || /[\\u0000-\\u001f\\u007f]/u.test(url)) {
               return `Web URL button ${buttonIndex + 1} in group ${id} must use a valid HTTPS URL.`;
             }
           } catch {
