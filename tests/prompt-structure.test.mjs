@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams, prepareInstagramPromptContext, safePromptDiagnostics, stripLegacyCompiledPrompt, extractExplicitWelcomeReply } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
+import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams, prepareInstagramPromptContext, safePromptDiagnostics, stripLegacyCompiledPrompt, extractExplicitWelcomeReply, resolveDeterministicWelcomeReply } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
 import { localAnalyze, parseAnalyzerJson } from '../api/openai/analyze-prompt.ts';
 
 test('splits a long prompt into labeled sections without losing or reordering source text', () => {
@@ -201,6 +201,14 @@ test('literal configured welcome is extracted for deterministic first-contact ha
  assert.equal(context.explicitWelcomeReply,'Welcome to our store!');
 });
 
+test('deterministic welcome runs only for a first-contact greeting without a configured welcome menu',()=>{
+ const prompt='Welcome message: "Hello! Welcome to Acme."';
+ assert.equal(resolveDeterministicWelcomeReply(prompt,{isGreeting:true,hasPriorConversation:false}),'Hello! Welcome to Acme.');
+ assert.equal(resolveDeterministicWelcomeReply(prompt,{isGreeting:false,hasPriorConversation:false}),'');
+ assert.equal(resolveDeterministicWelcomeReply(prompt,{isGreeting:true,hasPriorConversation:true}),'');
+ assert.equal(resolveDeterministicWelcomeReply(prompt,{isGreeting:true,hasPriorConversation:false,hasWelcomeButtonGroup:true}),'');
+ assert.equal(resolveDeterministicWelcomeReply(prompt,{isGreeting:true,hasPriorConversation:false,buttonRequested:true}),'');
+});
 test('long owner prompts are preserved without summarizing or silent truncation',()=>{
  const owner='Owner policy line.\n'.repeat(5000);
  const context=prepareInstagramPromptContext(owner,'');
