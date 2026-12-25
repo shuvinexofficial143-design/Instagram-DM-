@@ -69,11 +69,11 @@ test('sales layout selection uses deterministic rules without a duplicate AI cal
 });
 
 test('deterministic sales layout cannot override explicit price intent and remains available without a provider',async()=>{
- const price=await selectSalesLayoutAI({key:'test',customerText:'What is the price?',draft:'Price ₹250.',
-  fetcher:async()=>Response.json({choices:[{message:{content:'{"layout":"general"}'}}]})});
+ let calls=0;
+ const fetcher=async()=>{calls++;return Response.json({choices:[{message:{content:'{"layout":"general"}'}}]});};
+ const price=await selectSalesLayoutAI({key:'test',customerText:'What is the price?',draft:'Price ₹250.',fetcher});
  assert.equal(price.layout,'price');
- const fallback=await selectSalesLayoutAI({key:'test',customerText:'I might get a present',draft:'A nice gift',
-  fetcher:async()=>Response.json({error:{message:'unavailable'}},{status:503})});
+ const fallback=await selectSalesLayoutAI({key:'test',customerText:'I might get a present',draft:'A nice gift',fetcher});
  assert.equal(fallback.source,'rules');assert.equal(fallback.layout,'general');assert.equal(calls,0);
 });
 
