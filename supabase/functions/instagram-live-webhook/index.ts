@@ -2268,7 +2268,7 @@ Deno.serve(async (req: Request) => {
         console.error("[LIVE_DM_OPENAI_FAILED]", aiError);
 
         responseText = item.buttonSelection
-          ? (/[\\p{Script=Devanagari}]/u.test(item.text)
+          ? (/[\p{Script=Devanagari}]/u.test(item.text)
             ? `आपका विकल्प “${item.buttonSelection.title}” मिल गया। अभी इसे प्रोसेस नहीं कर पाया। कृपया बताइए कि आप इसके बारे में क्या जानना चाहते हैं।`
             : `I received your selection “${item.buttonSelection.title}”, but couldn't process it just now. Please send a message about what you'd like to know.`)
           : asText(
