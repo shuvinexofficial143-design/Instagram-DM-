@@ -48,13 +48,18 @@ function normalizeButtonGroups(value: unknown) {
     const when = String(item?.when || '').trim().slice(0, 1200);
     const question = String(item?.question || '').trim().slice(0, 1000);
     if (!when || !question || used.has(id)) return [];
-    const buttons = (Array.isArray(item?.buttons) ? item.buttons : []).slice(0, 3).flatMap((button: any, buttonIndex: number) => {
-      const title = String(button?.title || button || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+    const rawButtons = Array.isArray(item?.buttons) ? item.buttons : [];
+    if (rawButtons.length < 1 || rawButtons.length > 3) return [];
+    const payloads = new Set<string>();
+    const buttons = rawButtons.flatMap((button: any, buttonIndex: number) => {
+      const title = String(button?.title || button || '').trim().replace(/\s+/g, ' ');
       if (!title) return [];
       const payload = String(button?.payload || title).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || `${id}_${buttonIndex + 1}`;
+      if (Array.from(title).length > 20 || payloads.has(payload)) return [];
+      payloads.add(payload);
       return [{ title, payload }];
     });
-    if (!buttons.length) return [];
+    if (buttons.length !== rawButtons.length || !buttons.length) return [];
     used.add(id);
     return [{ id, when, question, buttons }];
   });
@@ -336,7 +341,14 @@ ${prompt}`,
     const raw = String(payload?.choices?.[0]?.message?.content || '').trim();
     if (!raw) return null;
 
-    const parsed = JSON.parse(raw);
+    const jsonText = raw.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/i, '');
+    const parsed = JSON.parse(jsonText);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const meaningful = [
+      parsed.role_identity, parsed.behavior_tone, parsed.knowledge_context,
+      parsed.primary_objectives, parsed.guardrails_constraints, parsed.button_groups,
+    ].some((value: any) => Array.isArray(value) ? value.length > 0 : value && typeof value === 'object' ? Object.values(value).some(item => Array.isArray(item) ? item.length > 0 : Boolean(String(item || '').trim())) : false);
+    if (!meaningful) return null;
     return normalizeAnalysis(parsed, fallback, prompt);
   } catch (err) {
     console.warn('[OPENAI_PROMPT_ANALYZER_FALLBACK]', err);
