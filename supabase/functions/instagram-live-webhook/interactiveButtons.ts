@@ -41,7 +41,7 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
   const clauses = buttonClauses(prompt);
   if (clauses.some(explicitGlobalButtonRule)) return false;
   return clauses.some(clause => mentionsButtons(clause) && !negativeButtonRule(clause) &&
-    /(?:\b(?:use|show|display|send|create|make|include|provide|enable|offer|present|add|allow|may|can)\b[^\n]{0,70}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,70}\b(?:are allowed|are enabled|should be used|must be used|use them|can be used|are supported)\b)/iu.test(clause));
+    /(?:\b(?:use|show|display|send|create|make|include|provide|enable|offer|present|add|allow|may|can)\b[^\n]{0,70}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,70}\b(?:are allowed|are enabled|should be used|must be used|use them|can be used|are supported)\b|(?:welcome|menu|विकल्प)[^\n]{0,50}(?:buttons?|बटन))/iu.test(clause));
 }
 export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const clauses = buttonClauses(prompt);
