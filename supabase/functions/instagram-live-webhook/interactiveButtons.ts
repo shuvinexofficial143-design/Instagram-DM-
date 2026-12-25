@@ -25,7 +25,7 @@ export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
     if (/(?:fake|decorative|plain[- ]text|text[- ]only|नकली|text में|टेक्स्ट में)/iu.test(clause)) return false;
     if (/(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,35}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,55}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)) return false;
     const directNo = /\bno\s+(?:real\s+|interactive\s+)?buttons?\b/iu.test(clause);
-    const beforeButton = /(?:\b(?:never|do not|don't|must not|should not|avoid|disable|disabled)\b|मत|नहीं|न|इस्तेमाल न करें|बंद रखें)[^\n]{0,55}(?:\b(?:use|show|display|send|create|make|include|provide|enable)\b)?[^\n]{0,35}(?:buttons?|बटन)/iu.test(clause);
+    const beforeButton = /(?:\b(?:never|do not|don't|must not|should not|avoid|disable|disabled)\b|मत|नहीं|इस्तेमाल न करें|बंद रखें)[^\n]{0,55}(?:\b(?:use|show|display|send|create|make|include|provide|enable)\b)?[^\n]{0,35}(?:buttons?|बटन)/iu.test(clause);
     const afterButton = /(?:buttons?|बटन)[^\n]{0,45}(?:\b(?:are disabled|disabled|not allowed|must not|should not|cannot be used|avoid)\b|मत भेज|मत बन|मत दिखा|नहीं भेज|नहीं बन|नहीं दिखा|इस्तेमाल न करें|बंद रखें)/iu.test(clause);
     return directNo || beforeButton || afterButton;
   });
