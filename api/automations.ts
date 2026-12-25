@@ -116,6 +116,13 @@ export default async function handler(req: any, res: any) {
       }
       if(req.method==='PATCH'){
         const automationId=String(req.body?.automationId||''),status=String(req.body?.status||'');
+        if(status==='active'){
+          const current=await operate('admin-workspace');
+          const selected=(current.automations||[]).find((item:any)=>String(item?.id||'')===automationId);
+          if(!selected)return res.status(404).json({ok:false,error:'Automation was not found in this workspace.'});
+          const buttonError=validateAiButtonGroups(selected);
+          if(buttonError)return res.status(400).json({ok:false,error:buttonError});
+        }
         await operate('admin-automation-status',{automationId,status});
         return res.status(200).json({ok:true,automationId,status});
       }
@@ -151,6 +158,14 @@ export default async function handler(req: any, res: any) {
       const automationId=String(req.body?.automationId || ''), status=String(req.body?.status || '');
       if (!/^auto_[a-zA-Z0-9_-]{4,}$/.test(automationId) || !['active','paused'].includes(status))
         return res.status(400).json({ok:false,error:'Invalid automation status change.'});
+      if(status==='active'){
+        const {response:listResponse,payload:listPayload}=await callStore({action:'list_automations',workspaceId},String(req.headers?.authorization || ''));
+        if(!listResponse.ok||!listPayload?.ok)return res.status(listResponse.status>=400?listResponse.status:503).json({ok:false,error:listPayload?.error||'Automation could not be validated before activation.'});
+        const selected=(Array.isArray(listPayload.automations)?listPayload.automations:[]).find((item:any)=>String(item?.id||'')===automationId);
+        if(!selected)return res.status(404).json({ok:false,error:'Automation was not found in this workspace.'});
+        const buttonError=validateAiButtonGroups(selected);
+        if(buttonError)return res.status(400).json({ok:false,error:buttonError});
+      }
       const {response,payload}=await callStore({action:'set_automation_status',workspaceId,automationId,status},String(req.headers?.authorization || ''));
       return res.status(response.status).json(payload || {ok:false,error:'Could not save automation status.'});
     }
