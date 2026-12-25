@@ -86,8 +86,68 @@ function extractExplicitButtonGroups(prompt: string) {
 
 export function parseAnalyzerJson(raw: unknown): any | null {
   const fence = String.fromCharCode(96).repeat(3);
-  const source = String(raw || '').trim().replace(new RegExp('^\\s*' + fence + '(?:json)?\\s*', 'i'), '').replace(new RegExp('\\s*' + fence + '\\s*
-  const lines = prompt
+  let source = String(raw || '').trim();
+  if (source.startsWith(fence)) {
+    source = source.slice(fence.length).trimStart();
+    if (/^json\b/i.test(source)) source = source.slice(4).trimStart();
+  }
+  if (source.endsWith(fence)) source = source.slice(0, -fence.length).trimEnd();
+  const start = source.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let end = -1;
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === '{') depth += 1;
+    else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) { end = index + 1; break; }
+    }
+  }
+  if (end < 0) return null;
+  const candidate = source.slice(start, end);
+  try {
+    const parsed = JSON.parse(candidate);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    let repaired = '';
+    inString = false;
+    escaped = false;
+    for (let index = 0; index < candidate.length; index += 1) {
+      const character = candidate[index];
+      if (inString) {
+        repaired += character;
+        if (escaped) escaped = false;
+        else if (character === '\\') escaped = true;
+        else if (character === '"') inString = false;
+        continue;
+      }
+      if (character === '"') { inString = true; repaired += character; continue; }
+      if (character === ',') {
+        let next = index + 1;
+        while (next < candidate.length && /\s/.test(candidate[next])) next += 1;
+        if (candidate[next] === '}' || candidate[next] === ']') continue;
+      }
+      repaired += character;
+    }
+    try {
+      const parsed = JSON.parse(repaired);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch { return null; }
+  }
+}
+
+export function localAnalyze(prompt: string): Analysis {
+
     .split(/\n+/)
     .map((line) => line.trim().replace(/^[-*•\d.)\s]+/, ''))
     .filter(Boolean);
