@@ -22,7 +22,7 @@ Editor -> analyzer API -> automation save API -> workspace store. Live Meta even
 ## Observed boundaries
 - openaiConfig.ts includes business instructions plus runtime rules, including a natural greeting instruction. chatModelParams currently imposes a token floor.
 - interactiveButtons.ts contains broad permission/negative regexes, label shortcuts and legacy group markers. Review contextual restrictions and compatibility before replacement.
-- analyze-prompt.ts returns local fallback with empty button_groups on provider failure; the UI can display Setup ready. The AI request still asks for enhanced_structured_prompt although server normalization preserves source.
+- analyze-prompt.ts now extracts explicit conditional button flows in English, Hindi and Hinglish during local fallback, reports complete/partial/fallback quality, and returns source-hash and runtime metadata. The model is not asked to reproduce the owner's prompt; normalized output preserves the original source. Save validation rejects stale analysis metadata and invalid button groups before activation.
 - index.ts includes separate configured group detection and generated reply logic. Check all callers, including preview, before consolidating.
 - The source tree contains both TypeScript and JavaScript companions. Confirm generation and deployment conventions before editing either.
 - Database migration files and historical docs describe intended schema. Live schema, deployed Edge version and production settings were not inspected in this documentation pass.
