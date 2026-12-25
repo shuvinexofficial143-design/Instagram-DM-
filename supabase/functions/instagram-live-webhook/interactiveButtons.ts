@@ -282,7 +282,7 @@ export function shouldSuppressRepeatedInstagramMenu(
   options: { selectedButton?: unknown; explicitRequest?: boolean } = {},
 ): boolean {
   if (!options.selectedButton || options.explicitRequest || (!buttons.length && !quickReplies.length)) return false;
-  const previous = [...(Array.isArray(history) ? history : [])].reverse().find((message: any) => message?.role === 'assistant');
+  const previous: any = [...(Array.isArray(history) ? history : [])].reverse().find((message: any) => message?.role === 'assistant');
   if (!previous) return false;
   const previousButtons = Array.isArray(previous.interactiveButtons) ? previous.interactiveButtons : [];
   const previousQuickReplies = Array.isArray(previous.interactiveQuickReplies) ? previous.interactiveQuickReplies : [];
