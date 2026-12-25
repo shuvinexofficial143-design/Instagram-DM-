@@ -1,5 +1,5 @@
 type RuntimeFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
-import {DM_AI_MODEL,chatModelParams} from './openaiConfig.js';
+import {DM_AI_MODEL,DM_VISION_MODEL,chatModelParams} from './openaiConfig.js';
 import {matchInstagramAdProduct,matchSharedInstagramMedia,type InstagramAdSource} from './adAttribution.js';
 import {customerFactsInstructions,customerFactValues,canonicalCustomerField,repeatedCustomerQuestion,customerDetailFallback,type CustomerFacts} from './customerFacts.js';
 import {selectSalesLayoutAI,renderSalesTemplate,formatConversationalSalesText} from './salesPresentation.ts';
@@ -385,8 +385,8 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
   // The preceding structured customer-detail scan uses low reasoning.
   // A fast image-capable model reads printed labels; the existing sales model handles conversation.
   const vision=json&&messages.some(m=>Array.isArray(m.content)&&m.content.some((part:any)=>part?.type==='image_url'));
-  const modelArgs=vision?{model:'gpt-4o-mini',max_completion_tokens:500}:chatModelParams(json?600:(options.maxTokens||600),options.model||DM_AI_MODEL,json?'low':'none');
-  if(vision){const parts=messages.flatMap(m=>Array.isArray(m.content)?m.content:[]).filter((x:any)=>x?.type==='image_url');console.log('[DM_VISION_REQUEST_DISPATCH]',{model:'gpt-4o-mini',imageCount:parts.length,inlineImageCount:parts.filter((x:any)=>String(x.image_url?.url||'').startsWith('data:image/')).length});}
+  const modelArgs=vision?{model:DM_VISION_MODEL,max_completion_tokens:500}:chatModelParams(json?600:(options.maxTokens||600),options.model||DM_AI_MODEL,json?'low':'none');
+  if(vision){const parts=messages.flatMap(m=>Array.isArray(m.content)?m.content:[]).filter((x:any)=>x?.type==='image_url');console.log('[DM_VISION_REQUEST_DISPATCH]',{model:DM_VISION_MODEL,imageCount:parts.length,inlineImageCount:parts.filter((x:any)=>String(x.image_url?.url||'').startsWith('data:image/')).length});}
   const response=await callFetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(Math.min(remaining,json?8500:(options.timeoutMs||10000)))]):AbortSignal.timeout(Math.min(remaining,json?8500:(options.timeoutMs||10000))),headers:{Authorization:'Bearer '+options.key,'Content-Type':'application/json'},body:JSON.stringify({...modelArgs,messages,...(json?{response_format:{type:'json_object'}}:{tools,tool_choice:'auto',parallel_tool_calls:false})})});
   const payload:any=await response.json().catch(()=>null);
   if(vision)console.log('[DM_VISION_RESPONSE_RECEIVED]',{ok:response.ok,status:response.status,hasContent:typeof payload?.choices?.[0]?.message?.content==='string',elapsedMs:Date.now()-requestStarted});
