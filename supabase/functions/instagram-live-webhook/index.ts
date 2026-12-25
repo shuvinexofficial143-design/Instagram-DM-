@@ -1109,7 +1109,7 @@ function isConversationalGreeting(incomingText: string): boolean {
     .replace(/[!.?]+$/g, "")
     .replace(/\s+/g, " ");
 
-  return /^(hi+|hii+|hiii+|hello+|hey+|hey there|hello there|hlo+|hy+|namaste|namaskar|good morning|good afternoon|good evening)$/.test(clean);
+  return /^(hi+|hii+|hiii+|hello+|hey+|hey there|hello there|hlo+|hy+|namaste|namaskar|good morning|good afternoon|good evening|नमस्ते|नमस्कार|प्रणाम|सुप्रभात|शुभ प्रभात|शुभ संध्या|हेलो|हाय)$/.test(clean);
 }
 
 // Only workspace-owned active catalog data can be used in a Send API request.
