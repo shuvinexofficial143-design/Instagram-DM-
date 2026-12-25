@@ -18,7 +18,7 @@ function cleanHistory(value: any): Array<{ role: 'user' | 'assistant'; content: 
     const interactiveQuickReplies = role === 'assistant' ? normalizeInstagramQuickReplies(item?.interactiveQuickReplies) : [];
     const selected = item?.buttonSelection;
     const buttonSelection = selected && (selected.kind === 'postback' || selected.kind === 'quick_reply')
-      ? { kind: selected.kind, title: String(selected.title || '').replace(/[\\r\\n\\u0000-\\u001f\\u007f]/gu, ' ').slice(0, 120), payload: String(selected.payload || '').replace(/[\\r\\n\\u0000-\\u001f\\u007f]/gu, '').slice(0, 1000) }
+      ? { kind: selected.kind, title: String(selected.title || '').replace(/[\r\n\u0000-\u001f\u007f]/gu, ' ').slice(0, 120), payload: String(selected.payload || '').replace(/[\r\n\u0000-\u001f\u007f]/gu, '').slice(0, 1000) }
       : undefined;
     return { role, content, ...(interactiveButtons.length ? { interactiveButtons } : {}),
       ...(interactiveQuickReplies.length ? { interactiveQuickReplies } : {}),
