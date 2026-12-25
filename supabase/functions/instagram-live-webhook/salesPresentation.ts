@@ -1,3 +1,4 @@
+type RuntimeFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 /**
  * Smart Sales Presentation Engine
  * Secondary AI chooses a layout ID, NEVER product facts, prices, discounts,
@@ -159,7 +160,7 @@ export function renderSalesTemplate(input:SalesRenderInput):string{
  */
 export async function selectSalesLayoutAI(args:{
  key:string;customerText:string;draft:string;order?:VerifiedOrder|null;
- fetcher?:typeof fetch;signal?:AbortSignal;timeoutMs?:number
+ fetcher?:RuntimeFetch;signal?:AbortSignal;timeoutMs?:number
 }):Promise<{layout:SalesLayout;source:'secondary_ai'|'rules'}>{
  const rule=defaultSalesLayout(args.customerText,args.order);
  // These intents should be deterministic, fast, and must never be overridden.
