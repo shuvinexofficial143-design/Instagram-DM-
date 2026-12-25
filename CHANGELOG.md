@@ -17,3 +17,11 @@
 - 0244c9bf4a: fix AI prompt button flow compilation.
 - 6e6b0acf37: billing and admin workspace refresh audit.
 - docs/SMART_MEMORY_IMPLEMENTATION.md records October memory work and historical evidence. Consult current code and tests before relying on its deployment claims.
+
+
+## 2026-12-25 — Phase 2 Prompt Analyzer
+- Added multilingual local extraction of explicit conditional button flows for Hindi, English and Hinglish.
+- Preserved owner-defined button labels exactly and rejected ambiguous or over-limit fallback groups.
+- Classified AI analysis as complete/partial and local fallback separately; exposed prompt hash, quality, flow count and review warnings.
+- Kept owner prompt source immutable and retained stale-analysis and publish-time button validation.
+- Focused prompt tests and TypeScript passed; broader automation/Sheets CI step remains failed.
