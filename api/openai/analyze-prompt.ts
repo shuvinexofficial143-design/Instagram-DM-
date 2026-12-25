@@ -95,7 +95,7 @@ export function parseAnalyzerJson(raw: unknown): any | null {
   const text = prompt.toLowerCase();
   const hasDevanagari = /[\u0900-\u097f]/u.test(prompt);
   const hasLatin = /[a-z]/iu.test(prompt);
-  const hasRomanHindi = /\b(?:aap|aapko|apka|apki|apne|apni|apna|hai|hain|ho|hoga|hogi|kar|karo|karein|karna|raha|rahi|rahe|batao|bataye|batana|bhejo|bhejna|chahiye|mat|nahi|nahin|kyu|kyun|kya|kaise|kab|kahan|mera|meri|mujhe|hum|hamara|mein|me|se|tak|ke|ki|ko|par|liye|wala|wali)\b/iu.test(prompt);
+  const hasRomanHindi = /\b(?:aap|aapko|apka|apki|apne|apni|apna|hai|hain|ho|hoga|hogi|kar|karo|karein|karna|raha|rahi|rahe|batao|bataye|batana|bhejo|bhejna|chahiye|mat|nahi|nahin|kyu|kyun|kya|kaise|kab|kahan|mera|meri|mujhe|hum|hamara|mein|se|tak|ke|ki|ko|par|liye|wala|wali)\b/iu.test(prompt);
   const detectedLanguage = hasDevanagari && hasLatin
     ? 'Mixed'
     : hasDevanagari
