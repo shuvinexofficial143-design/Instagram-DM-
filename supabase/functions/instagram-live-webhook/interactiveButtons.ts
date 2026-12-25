@@ -107,7 +107,7 @@ export function extractConfiguredInstagramButtons(prompt: unknown, section: Inst
     if (!trimmed) continue;
     const item = trimmed.match(/^(?:\d{1,2}[.)]|[-*•])\s*(.+)$/u);
     if (!item) {
-      if (labels.length) break;
+      if (labels.length || /^(?:welcome\\s+buttons|welcome\\s+menu|interested\\s+customer|final\\s+enquiry|main\\s+goal|important\\s+rules)\\s*:/iu.test(trimmed)) break;
       continue;
     }
     labels.push(item[1].trim());
