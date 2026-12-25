@@ -58,7 +58,7 @@ export function splitBusinessPrompt(prompt: unknown, maxSectionChars = 2200): Ar
 export function structureBusinessPrompt(prompt: unknown): string {
   // Do not append generated summaries, indexes or repeated copies of business rules.
   // The original prompt is the single source of truth and is passed through unchanged.
-  return String(prompt ?? "").trim();
+  return String(prompt ?? "");
 }
 
 /** Resolve only the verified Instagram handle; never fabricate a display name. */
@@ -77,7 +77,8 @@ export const MAX_BUSINESS_PROMPT_CHARS = 180000;
 export const MAX_BUSINESS_PROMPT_BYTES = 240000;
 
 export function businessPrompt(value:unknown, fallback='You are a helpful Instagram assistant. Reply briefly about this business.') {
- const prompt=String(value||fallback).trim();
+ const source=String(value??'');
+ const prompt=source.trim()?source:fallback;
  const bytes=new TextEncoder().encode(prompt).length;
  if(prompt.length>MAX_BUSINESS_PROMPT_CHARS || bytes>MAX_BUSINESS_PROMPT_BYTES) {
   throw Error('Business instructions are too large. Maximum: 180,000 characters and 240,000 UTF-8 bytes. Nothing is silently cut.');
