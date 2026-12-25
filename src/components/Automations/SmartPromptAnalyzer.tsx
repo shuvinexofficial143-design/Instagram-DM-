@@ -37,7 +37,8 @@ export const SmartPromptAnalyzer: React.FC<Props> = ({ currentPrompt, onAnalysis
       onAnalysisComplete(enrichedAnalysis);
       const count=Array.isArray(enrichedAnalysis.button_groups)?enrichedAnalysis.button_groups.length:0;
       const status=enrichedAnalysis.analysis_status==='success'?'Analysis complete':enrichedAnalysis.analysis_status==='partial'?'Partial local analysis':'Local fallback analysis';
-      const warning=Array.isArray((data as any).analysis_warnings)?String((data as any).analysis_warnings[0]||''):'';\n      setSuccess(`${status}. Original prompt unchanged · ${count} button flow${count===1?'':'s'} detected${enrichedAnalysis.source_prompt_hash?' · source verified':''}${warning?' · '+warning:''}.`);
+      const warning=Array.isArray((data as any).analysis_warnings)?String((data as any).analysis_warnings[0]||''):'';
+      setSuccess(`${status}. Original prompt unchanged · ${count} button flow${count===1?'':'s'} detected${enrichedAnalysis.source_prompt_hash?' · source verified':''}${warning?' · '+warning:''}.`);
     }catch(e:any){setError(e?.message||'Prompt analyze नहीं हो पाया.');}
     finally{setLoading(false)}
   };
