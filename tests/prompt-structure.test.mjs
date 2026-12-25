@@ -132,7 +132,7 @@ test('local analyzer extracts explicit owner button groups without rewriting the
   const source = [
     'Reply in Hinglish and preserve the exact owner instructions.',
     '[[BUTTON_GROUP]]{"id":"pricing_help","when":"Customer asks for pricing or plan costs.","question":"Which plan would you like to explore?","buttons":[{"title":"Starter Plan","payload":"starter"},{"title":"Pro Plan","payload":"pro"}]}[[/BUTTON_GROUP]]'
-  ].join('\\n');
+  ].join('\n');
   const analysis = localAnalyze(source);
   assert.equal(analysis.enhanced_structured_prompt, source);
   assert.equal(analysis.button_groups.length, 1);
