@@ -1,5 +1,5 @@
 import {registerDmTurn,observeDmTurn,waitForDmTurn,claimDmTurn,finishDmTurn,watchDmTurn,dropUnstoredDmInput,type DmTurn} from './dmTurns.ts';
-import {DM_AI_MODEL,chatModelParams,prepareInstagramPromptContext,safePromptDiagnostics} from './openaiConfig.ts';
+import {DM_AI_MODEL,chatModelParams,prepareInstagramPromptContext,safePromptDiagnostics,resolveDeterministicWelcomeReply} from './openaiConfig.ts';
 import {prepareInstagramImageForVision} from './imageVision.ts';
 import {scanCustomerFacts,scanConfiguredCustomerFields,customerFactValues,canonicalCustomerField,type CustomerFacts} from './customerFacts.ts';
 import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
@@ -2139,8 +2139,14 @@ Deno.serve(async (req: Request) => {
     const hasWelcomeButtonGroup = configuredButtonGroups.some((group:any) =>
       /(?:first\s+turn|welcome|greeting|स्वागत|पहला\s+संदेश)/iu.test(String(group.when || ""))
     );
-    if (isGreeting && !hasPriorConversation && promptContext.explicitWelcomeReply && !hasWelcomeButtonGroup && !buttonRequested) {
-      responseText = promptContext.explicitWelcomeReply;
+    const deterministicWelcome = resolveDeterministicWelcomeReply(promptContext.ownerPrompt, {
+      isGreeting,
+      hasPriorConversation,
+      hasWelcomeButtonGroup,
+      buttonRequested,
+    });
+    if (deterministicWelcome) {
+      responseText = deterministicWelcome;
       fastPath = "owner_configured_welcome";
       console.log("[LIVE_DM_FAST_PATH]", { type: fastPath });
     } else if (instantReply && !buttonRequired && !buttonRequested) {
