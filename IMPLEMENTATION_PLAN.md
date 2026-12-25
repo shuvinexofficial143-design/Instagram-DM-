@@ -1,0 +1,190 @@
+# Approved improvement register
+
+All entries are proposed work unless independently verified. Numbers 1–80 preserve the original requested scope. Architecture and testing phases include supporting tasks. No implementation was completed by this documentation pass.
+
+## Phase 1 — System Prompt Engine
+
+1. [ ] Centralize prompt processing
+2. [ ] Define instruction priorities
+3. [ ] Prioritize owner business instructions
+4. [ ] Handle explicit welcome deterministically
+5. [ ] Include relevant owner information
+6. [ ] Remove duplicate instructions
+7. [ ] Migrate conflicting compiled prompts
+8. [ ] Preserve long original prompts with structured metadata
+9. [ ] Resolve owner and UI setting conflicts
+10. [ ] Add restricted prompt debugging
+
+## Phase 2 — Prompt Analyzer
+
+11. [ ] Detect explicit button flows
+12. [ ] Improve local fallback
+13. [ ] Distinguish success, partial and failure
+14. [ ] Support Hindi, English and Hinglish
+15. [ ] Extract each explicit button condition
+16. [ ] Validate and recover JSON safely
+17. [ ] Return runtime-relevant metadata
+18. [ ] Stop requesting full prompt reproduction
+19. [ ] Detect stale analysis by prompt hash
+20. [ ] Reject invalid empty analysis
+21. [ ] Expose actionable errors
+22. [ ] Validate configuration on publish
+
+## Phase 3 — Instagram Button Engine
+
+23. [ ] Replace broad negative regex
+24. [ ] Separate global permission from contextual restrictions
+25. [ ] Build real interactive payloads
+26. [ ] Preserve owner labels
+27. [ ] Use stable unique payload IDs
+28. [ ] Validate malformed JSON
+29. [ ] Validate three-button project limit before publish
+30. [ ] Avoid converting ordinary lists
+31. [ ] Provide routing timeout fallback
+32. [ ] Match intent and conversation state
+33. [ ] Track repeated menus
+34. [ ] Route postbacks to next step
+35. [ ] Keep questions and buttons together
+36. [ ] Handle actual Meta delivery errors
+37. [ ] Distinguish quick replies and postbacks
+38. [ ] Render preview from delivery payload
+
+## Phase 4 — AI Reply Runtime
+
+39. [ ] Honor explicit welcome on greetings
+40. [ ] Centralize model configuration
+41. [ ] Remove forced token floor
+42. [ ] Use model-compatible parameters
+43. [ ] Eliminate duplicate AI calls
+44. [ ] Parallelize independent work
+45. [ ] Use configured business fallback
+46. [ ] Ground replies in verified facts
+47. [ ] Validate critical owner rules
+48. [ ] Unify reply paths
+49. [ ] Respect language preferences
+50. [ ] Limit questions per turn
+
+## Phase 5 — Conversation Memory
+
+51. [ ] Avoid repeated name requests
+52. [ ] Avoid repeated phone requests
+53. [ ] Use relevant conversation history
+54. [ ] Separate intent from flow stage
+55. [ ] Distinguish new and returning customers
+56. [ ] Persist selected buttons
+57. [ ] Resume flow after interruptions
+58. [ ] Support changes of interest
+59. [ ] Prefer latest verified facts
+60. [ ] Respect human handoff and pause
+
+## Phase 6 — Database and Save
+
+61. [ ] Validate button groups before save
+62. [ ] Version prompt with metadata
+63. [ ] Migrate legacy data safely
+64. [ ] Validate active automation selection
+65. [ ] Make publication atomic
+66. [ ] Support version rollback
+67. [ ] Remove only proven unused fields
+68. [ ] Verify workspace isolation
+69. [ ] Separate draft and live settings
+70. [ ] Read back saved configuration
+
+## Phase 7 — Preview and Live Testing
+
+71. [ ] Share runtime decisions
+72. [ ] Preview actual payload shape
+73. [ ] Simulate new customers
+74. [ ] Simulate returning customers
+75. [ ] Support clickable preview buttons
+76. [ ] Reset isolated test conversations
+77. [ ] Expose safe diagnostic errors
+78. [ ] Show intent, flow and version
+79. [ ] Measure generation and delivery separately
+80. [ ] Isolate preview from customer data
+
+## Phase 8 — Legacy cleanup
+
+The 14 candidates require dependency checks before removal.
+
+- [ ] Old incomplete local prompt analyzer
+- [ ] Broad negative button regex
+- [ ] Hardcoded button name replacements
+- [ ] English-only heading extractor
+- [ ] Ordinary text-list conversion to buttons
+- [ ] Disabled instant greeting fast path
+- [ ] Inactive reply cache branch if unused
+- [ ] Legacy compiled prompt markers after migration
+- [ ] Duplicate system prompt builders
+- [ ] Duplicate AI request logic where confirmed
+- [ ] Unused button helpers
+- [ ] Preview-only reply processing
+- [ ] Obsolete generic hardcoded responses
+- [ ] Unused imports, dead code and redundant conditions
+
+## Phase 9 — Complete Architecture
+
+- [ ] Preserve owner source
+- [ ] Compile validated operational metadata
+- [ ] Store versioned configuration
+- [ ] Normalize incoming events
+- [ ] Resolve scoped state and intent
+- [ ] Build central runtime context
+- [ ] Validate structured replies
+- [ ] Adapt to Instagram payloads
+- [ ] Record acknowledged delivery and memory
+- [ ] Share decisions with isolated preview
+
+## Phase 10 — Final Testing
+
+- [ ] Execute acceptance scenarios
+- [ ] Run TypeScript checks
+- [ ] Run production build
+- [ ] Run regression suite
+- [ ] Verify database isolation
+- [ ] Verify authorized live delivery and deployment compatibility when separately approved
+
+## Acceptance scenarios
+
+1. [ ] Hi / Hello / Hii
+2. [ ] Hindi greeting
+3. [ ] Exact configured welcome
+4. [ ] New customer detection
+5. [ ] Returning customer detection
+6. [ ] Welcome with three real buttons
+7. [ ] Button click routing
+8. [ ] Pricing enquiry
+9. [ ] Free trial enquiry
+10. [ ] Complete setup enquiry
+11. [ ] WhatsApp automation enquiry
+12. [ ] Other services enquiry
+13. [ ] Name collection
+14. [ ] Phone collection
+15. [ ] Repeated question prevention
+16. [ ] Button repeat prevention
+17. [ ] No unnecessary buttons
+18. [ ] Hindi prompt analysis
+19. [ ] English prompt analysis
+20. [ ] Hinglish prompt analysis
+21. [ ] Long prompt
+22. [ ] Invalid JSON recovery
+23. [ ] OpenAI timeout recovery
+24. [ ] Analyzer failure reporting
+25. [ ] Save and publish
+26. [ ] Database read-back
+27. [ ] Preview/live parity
+28. [ ] Meta API delivery
+29. [ ] Human handoff
+30. [ ] Catalog and product photos
+31. [ ] Google Sheets leads
+32. [ ] Billing and AI limits
+33. [ ] Multiple workspaces
+34. [ ] Duplicate message prevention
+35. [ ] Existing automation compatibility
+36. [ ] TypeScript
+37. [ ] Production build
+38. [ ] Regression suite
+39. [ ] Vercel deployment verification
+40. [ ] Supabase Edge Function verification
+
+Live checks require separately authorized test environments. Deployment is outside this documentation task. Preserve existing functionality and verify dependencies before cleanup.

@@ -1,0 +1,31 @@
+# Architecture
+
+## Source map
+| Area | Source | Responsibility |
+| --- | --- | --- |
+| UI | src/components/Automations/AutomationsPage.tsx | Automation editor and management |
+| Setup | src/components/Automations/SmartPromptAnalyzer.tsx | Calls analyzer and displays setup status |
+| API | api/openai/analyze-prompt.ts | Authenticated rate-limited analysis, provider and local fallback |
+| Persistence | api/automations.ts | Workspace-scoped API forwarding to store, save/status/delete |
+| Prompt | supabase/functions/instagram-live-webhook/openaiConfig.ts | Prompt structuring, runtime instructions and model parameters |
+| Buttons | supabase/functions/instagram-live-webhook/interactiveButtons.ts | Parsing, normalization, group application and Meta payload construction |
+| Live ingress | supabase/functions/instagram-live-webhook/index.ts | Webhook, context, reply, delivery, quota, handoff and logging |
+| Catalog | supabase/functions/instagram-live-webhook/catalogRuntime.ts | Catalog matching, images, grounded replies and delivery parts |
+| Facts | supabase/functions/instagram-live-webhook/customerFacts.ts | Extraction, evidence validation and merge |
+| Memory | supabase/functions/instagram-live-webhook/smartMemory.ts | Scoped context and memory helpers |
+| Workers | supabase/functions/instagram-memory-worker, instagram-dm-followup-worker, instagram-campaign-worker | Background processing |
+| Storage | supabase/functions/instagram-account-store and supabase/migrations | Workspace operations and schema evolution |
+
+## Current flow
+Editor -> analyzer API -> automation save API -> workspace store. Live Meta events enter the webhook, which loads scoped context and active automation, builds runtime instructions, generates or routes replies, validates payloads and sends to Instagram. Persisted history, facts, quotas and handoff state influence subsequent turns.
+
+## Observed boundaries
+- openaiConfig.ts includes business instructions plus runtime rules, including a natural greeting instruction. chatModelParams currently imposes a token floor.
+- interactiveButtons.ts contains broad permission/negative regexes, label shortcuts and legacy group markers. Review contextual restrictions and compatibility before replacement.
+- analyze-prompt.ts returns local fallback with empty button_groups on provider failure; the UI can display Setup ready. The AI request still asks for enhanced_structured_prompt although server normalization preserves source.
+- index.ts includes separate configured group detection and generated reply logic. Check all callers, including preview, before consolidating.
+- The source tree contains both TypeScript and JavaScript companions. Confirm generation and deployment conventions before editing either.
+- Database migration files and historical docs describe intended schema. Live schema, deployed Edge version and production settings were not inspected in this documentation pass.
+
+## Target direction
+Preserve source prompt -> validated versioned analysis -> scoped conversation context -> shared reply decision and validation -> delivery adapter -> acknowledged state update. Preview should use the same decision logic with an isolated delivery adapter. This is planned architecture, pending implementation and verification.
