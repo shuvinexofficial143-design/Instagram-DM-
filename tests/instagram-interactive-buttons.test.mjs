@@ -268,3 +268,18 @@ test('configured owner button labels are preserved rather than replaced with ali
  const groups=mod.extractConfiguredInstagramButtonGroups(prompt);
  assert.equal(groups[0].buttons[0].title,'Plans & Pricing');
 });
+
+
+test('ordinary numbered instructions remain plain text rather than becoming buttons',()=>{
+ const message='Here are the steps to finish setup:\n1. Connect your Instagram account\n2. Add your business details\n3. Review your automation';
+ const result=mod.extractInstagramButtons(message,true);
+ assert.equal(result.buttons.length,0);
+ assert.equal(result.quickReplies.length,0);
+ assert.equal(result.text,message);
+});
+
+test('numbered choices become buttons only when the surrounding text asks the customer to choose',()=>{
+ const message='Which option would you like to explore?\n1. Pricing\n2. Free Trial\n3. Demo';
+ const result=mod.extractInstagramButtons(message,true);
+ assert.deepEqual(result.buttons.map(button=>button.title),['Pricing','Free Trial','Demo']);
+});
