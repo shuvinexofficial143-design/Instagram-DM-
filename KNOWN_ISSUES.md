@@ -4,7 +4,7 @@ These observations concern the inspected source snapshot, not confirmed producti
 
 | Observation | Evidence | Status |
 | --- | --- | --- |
-| Local analyzer emits no button groups | api/openai/analyze-prompt.ts localAnalyze | Source confirmed; runtime impact untested |
+| Local analyzer previously emitted no conditional button groups | api/openai/analyze-prompt.ts localAnalyze | Phase 2 adds conservative English/Hindi/Hinglish extraction; only explicit condition + options syntax is covered; broader free-form phrasing remains unverified |
 | Fallback can appear ready | Analyzer returns ok with local fallback; SmartPromptAnalyzer displays Setup ready | Source confirmed; UI reproduction pending |
 | Broad negative button detection | promptDisablesInteractiveButtons in interactiveButtons.ts | Source confirmed; false-positive fixtures needed |
 | Button title rewriting | validTitle shortcuts and configured section aliases | Source confirmed; compatibility review needed |
