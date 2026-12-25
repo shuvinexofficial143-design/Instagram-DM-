@@ -123,6 +123,7 @@ test('AI completion token limits respect caller settings without a forced 4096-t
 test('local analyzer identifies Hindi, English and Roman Hinglish prompts', () => {
   assert.equal(localAnalyze('आप हमारे बिजनेस असिस्टेंट हैं। ग्राहक की मदद करें।').detected_language, 'Hindi');
   assert.equal(localAnalyze('You are a helpful customer support assistant.').detected_language, 'English');
+  assert.equal(localAnalyze('Please help me understand your services.').detected_language, 'English');
   assert.equal(localAnalyze('Aap customer ko pricing aur setup ke baare mein batao, aur help karo.').detected_language, 'Hinglish');
   assert.equal(localAnalyze('आप customer को pricing बताएं।').detected_language, 'Mixed');
 });
@@ -148,6 +149,7 @@ test('local analyzer rejects malformed configured button groups instead of inven
 test('analyzer JSON parser accepts fenced JSON, surrounding prose and trailing commas safely', () => {
   const fence = String.fromCharCode(96).repeat(3);
   assert.deepEqual(parseAnalyzerJson('Result:\\n' + fence + 'json\\n{"ok":true,"items":[1,2,],}\\n' + fence), {ok:true,items:[1,2]});
+  assert.deepEqual(parseAnalyzerJson('{"note":"a comma, } and brace { inside a string"}'), {note:'a comma, } and brace { inside a string'});
   assert.equal(parseAnalyzerJson('not json'), null);
   assert.equal(parseAnalyzerJson('{"broken":'), null);
 });
