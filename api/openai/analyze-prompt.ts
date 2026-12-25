@@ -287,7 +287,7 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
           {
             role: 'system',
             content:
-              'You are an expert analyzer for Instagram DM sales and support system prompts. Return ONLY valid JSON matching the requested schema. Build a private operational map of the source prompt without rewriting, correcting, expanding, summarizing or replacing it. Analyze meaning, not just exact keywords: role, reply language, response length, one-question-per-turn, business facts, customer memory, buying stage, handoff, safeguards, and button conditions. Match button conditions by related customer intent and conversation context, not exact wording alone. Never invent business facts or owner instructions. enhanced_structured_prompt must equal the input prompt exactly.',
+              'You are an expert analyzer for Instagram DM sales and support system prompts. Return ONLY valid JSON matching the requested schema. Build a private operational map of the source prompt without rewriting, correcting, expanding, summarizing or replacing it. Analyze meaning, not just exact keywords: role, reply language, response length, one-question-per-turn, business facts, customer memory, buying stage, handoff, safeguards, and button conditions. Match button conditions by related customer intent and conversation context, not exact wording alone. Never invent business facts or owner instructions.',
           },
           {
             role: 'user',
@@ -304,12 +304,10 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
   "missing_information": [],
   "customer_data_fields": [],
   "button_groups": [{"id":"", "when":"", "question":"", "buttons":[{"title":"", "payload":""}]}],
-  "enhanced_structured_prompt": ""
 }
 
 Rules:
 - Do not fabricate facts missing from the prompt.
-- enhanced_structured_prompt must reproduce PROMPT exactly, byte-for-byte. Do not add headings, JSON, advice or rewritten text to it.
 - missing_information must list important absent business facts and unresolved bracket placeholders such as [Business Name], [Delivery Time], or [Payment Options].
 - customer_data_fields must list only details the prompt explicitly asks the AI to collect, not facts it merely reads from a catalog or remembers.
 - Separate connected live-catalog facts from business policies. Use verified customer memory to avoid repeated questions, but never let stale chat claims override current verified catalog facts.
