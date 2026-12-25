@@ -147,5 +147,7 @@ export function buildInstagramRuntimePrompt(
   return sections.filter(Boolean).join("\n\n");
 }
 export function chatModelParams(maxVisibleTokens=600, model=DM_AI_MODEL, effort:'low'|'none'='low') {
- return {model,reasoning_effort:effort,max_completion_tokens:Math.max(4096,maxVisibleTokens+2048)};
+ const requested = Number(maxVisibleTokens);
+ const maxCompletionTokens = Number.isFinite(requested) ? Math.min(8192, Math.max(128, Math.ceil(requested))) : 600;
+ return {model,reasoning_effort:effort,max_completion_tokens:maxCompletionTokens};
 }
