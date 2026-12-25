@@ -232,3 +232,38 @@ test('live webhook gates prompt diagnostics behind an explicit environment flag'
  assert.match(source,/Deno\.env\.get\("DM_PROMPT_DEBUG"\)\s*===\s*"true"/);
  assert.match(source,/safePromptDiagnostics\(promptContext,\s*systemPrompt\)/);
 });
+
+
+test('local analyzer extracts explicit English, Hindi and Hinglish button conditions', () => {
+  const english = localAnalyze('When customer asks about pricing, show buttons: Starter Plan, Pro Plan');
+  assert.equal(english.button_groups.length, 1);
+  assert.match(english.button_groups[0].when, /customer asks about pricing/i);
+  assert.deepEqual(english.button_groups[0].buttons.map(button => button.title), ['Starter Plan', 'Pro Plan']);
+
+  const hindi = localAnalyze('जब ग्राहक कीमत पूछे, तो बटन दिखाएं: बेसिक, प्रो');
+  assert.equal(hindi.button_groups.length, 1);
+  assert.match(hindi.button_groups[0].when, /ग्राहक कीमत पूछे/u);
+  assert.equal(hindi.button_groups[0].question, 'कृपया एक विकल्प चुनें।');
+
+  const hinglish = localAnalyze('Jab customer pricing puche, to buttons: Starter, Pro');
+  assert.equal(hinglish.button_groups.length, 1);
+  assert.match(hinglish.button_groups[0].when, /customer pricing puche/i);
+  assert.equal(hinglish.button_groups[0].question, 'Please ek option choose karein.');
+});
+
+test('local analyzer does not guess ambiguous menus or silently rewrite long button labels', () => {
+  assert.deepEqual(localAnalyze('Customers can ask about pricing and services.').button_groups, []);
+  assert.deepEqual(localAnalyze('When customer asks pricing, show buttons: Starter Plan, Enterprise Business Plan').button_groups, []);
+  assert.deepEqual(localAnalyze('When customer asks pricing, show buttons: Starter, Pro, Business, Enterprise').button_groups, []);
+});
+
+test('analyzer response exposes freshness and runtime-relevant quality metadata without returning a rewritten source prompt', async () => {
+  const fs = await import('node:fs/promises');
+  const source = await fs.readFile(new URL('../api/openai/analyze-prompt.ts', import.meta.url), 'utf8');
+  assert.match(source, /source_prompt_hash: promptHash/);
+  assert.match(source, /button_flow_count: analysis\.button_groups\.length/);
+  assert.match(source, /analysis_quality:/);
+  assert.match(source, /analysis_warnings:/);
+  assert.match(source, /enhanced_structured_prompt: sourcePrompt/);
+  assert.doesNotMatch(source, /"enhanced_structured_prompt"\\s*:/);
+});
