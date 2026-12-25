@@ -29,7 +29,7 @@ function contextualButtonRule(clause: string): boolean {
 }
 function explicitGlobalButtonRule(clause: string): boolean {
   if (!mentionsButtons(clause) || !negativeButtonRule(clause)) return false;
-  if (/(?:fake|decorative|plain[- ]text|text[- ]only|\\btext\\s+में\\b|clickable|नकली|टेक्स्ट में)/iu.test(clause)) return false;
+  if (/(?:fake|decorative|plain[- ]text|text[- ]only|\btext\s+में\b|clickable|नकली|टेक्स्ट में)/iu.test(clause)) return false;
   if (/(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,55}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)) return false;
   if (contextualButtonRule(clause) && !/(?:\b(?:at all|anywhere|ever|under any circumstances|in every reply|in all replies)\b|बिल्कुल नहीं|किसी भी स्थिति में|कभी भी नहीं)/iu.test(clause)) return false;
   return true;
@@ -46,12 +46,14 @@ export function promptAllowsInteractiveButtons(prompt: unknown): boolean {
 export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const clauses = buttonClauses(prompt);
   if (clauses.some(explicitGlobalButtonRule)) return false;
-  const required = /(?:\b(?:must|mandatory|required|compulsory|should always|always|every time|each time)\b|जरूरी|अनिवार्य|आवश्यक|हमेशा|हर बार|बनाना जरूरी|भेजना जरूरी|होने चाहिए|रहने चाहिए)/iu;
-  return clauses.some(clause => mentionsButtons(clause) && (
+  const required = /(?:\b(?:must|mandatory|required|compulsory|should|always|every time|each time)\b|जरूरी|अनिवार्य|आवश्यक|हमेशा|हर बार|बनाना जरूरी|भेजना जरूरी|होने चाहिए|रहने चाहिए)/iu;
+  const optional = /(?:\boptional\b|may be used when useful|can be used when useful|if useful|वैकल्पिक)/iu;
+  return clauses.some(clause => mentionsButtons(clause) && !optional.test(clause) && (
     (!negativeButtonRule(clause) && required.test(clause)) ||
     /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)
   ));
 }
+
 export function promptRestrictsInteractiveButtonsForContext(
   prompt: unknown,
   options: { message?: unknown; firstTurn?: boolean; pendingField?: unknown } = {},
