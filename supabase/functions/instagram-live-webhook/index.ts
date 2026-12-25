@@ -2180,24 +2180,32 @@ Deno.serve(async (req: Request) => {
       const aiStart = performance.now();
 
       try {
-        try{
-          // An automation with no single catalog selected still sees all active catalog products.
-          // This supports one universal sales prompt for multiple linked product collections.
-          selectedCatalog=aiAction?.catalog_id
-            ? await loadCatalog(admin,workspaceId,String(aiAction.catalog_id))
-            : await loadWorkspaceCatalogs(admin,workspaceId);
-        }catch(error:any){
-          catalogWarning=error?.message||'Catalog is unavailable.';
-          console.warn('[CATALOG_UNAVAILABLE]',{workspaceId,automationId:automation.id});
-        }
         let turnImages:string[]=item.batchImages||item.images||[];
         if(dmTurn&&dmTurn.pending_ids.length>1){
           const {data:batch,error}=await admin.from('autoreply_documents').select('id,data').eq('user_id',workspaceId).eq('collection','inbox_messages').eq('data->>direction','in').in('id',dmTurn.pending_ids).order('message_time',{ascending:true});
           if(error)throw Error('Customer image batch unavailable');
           turnImages=[...new Set<string>([...(batch||[]).flatMap((row:any)=>row.data?.image_urls||[]),...turnImages])];
         }
-        // Screenshot recognition runs on actual CDN bytes, not an expiring signed URL.
-        turnImages=turnImages.length<=5?await Promise.all(turnImages.map(imageForVision)):turnImages;
+        // Catalog retrieval and independent image preparation run concurrently.
+        // Neither result depends on the other, and both are required before generation.
+        const [catalogResult,preparedTurnImages]=await Promise.all([
+          (async()=>{
+            try{
+              const catalog=aiAction?.catalog_id
+                ? await loadCatalog(admin,workspaceId,String(aiAction.catalog_id))
+                : await loadWorkspaceCatalogs(admin,workspaceId);
+              return {catalog,warning:''};
+            }catch(error:any){
+              console.warn('[CATALOG_UNAVAILABLE]',{workspaceId,automationId:automation.id});
+              return {catalog:null,warning:error?.message||'Catalog is unavailable.'};
+            }
+          })(),
+          turnImages.length<=5?Promise.all(turnImages.map(imageForVision)):Promise.resolve(turnImages),
+        ]);
+        selectedCatalog=catalogResult.catalog;
+        catalogWarning=catalogResult.warning;
+        // Screenshot recognition uses actual CDN bytes, not an expiring signed URL.
+        turnImages=preparedTurnImages;
         let previousCustomerImages:string[]=[];
         if(selectedCatalog&&/^\s*[0-9०-९]{1,2}\s*$/u.test(item.text)){
           const {data:priorImages,error:priorError}=await admin.from('autoreply_documents').select('data')
