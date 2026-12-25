@@ -265,5 +265,5 @@ test('analyzer response exposes freshness and runtime-relevant quality metadata 
   assert.match(source, /analysis_quality:/);
   assert.match(source, /analysis_warnings:/);
   assert.match(source, /enhanced_structured_prompt: sourcePrompt/);
-  assert.doesNotMatch(source, /"enhanced_structured_prompt"\\s*:/);
+  assert.doesNotMatch(source, /"enhanced_structured_prompt"\s*:/);
 });
