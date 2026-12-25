@@ -10,6 +10,8 @@ test('prompt permission respects explicit prohibition',()=>{
  assert.equal(mod.promptAllowsInteractiveButtons('You may create buttons.'),true);
  assert.equal(mod.promptAllowsInteractiveButtons('Never use buttons.'),false);
  assert.equal(mod.promptAllowsInteractiveButtons('Answer naturally.'),false);
+ assert.equal(mod.promptAllowsInteractiveButtons('Do not use buttons for pricing questions.'),false);
+ assert.equal(mod.promptAllowsInteractiveButtons('Use buttons only when the customer has clear service choices.'),true);
  assert.equal(mod.promptDisablesInteractiveButtons('Never use buttons.'),true);
  assert.equal(mod.promptDisablesInteractiveButtons('Answer naturally.'),false);
 });
