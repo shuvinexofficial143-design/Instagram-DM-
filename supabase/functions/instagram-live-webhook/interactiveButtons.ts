@@ -153,7 +153,7 @@ export function normalizeInstagramButtons(value: unknown, preserveOwnerLabels = 
     if (!title) return [];
     if ((item as any).type === 'postback') {
       let payload = String((item as any).payload || '').trim();
-      if (!payload || payload.length > 1000) return [];
+      if (!payload || payload.length > 1000 || /[\\u0000-\\u001f\\u007f]/u.test(payload)) return [];
       const base = payload;
       let suffix = 2;
       while (usedPayloads.has(payload.toLowerCase())) payload = base.slice(0, 990) + '_' + suffix++;
@@ -177,7 +177,7 @@ export function normalizeInstagramQuickReplies(value: unknown, preserveOwnerLabe
   for (const item of value) {
     const title = validTitle(item?.title, preserveOwnerLabels);
     let payload = String(item?.payload || item?.title || '').trim();
-    if (!title || !payload || payload.length > 1000) return [];
+    if (!title || !payload || payload.length > 1000 || /[\\u0000-\\u001f\\u007f]/u.test(payload)) return [];
     const base = payload;
     let suffix = 2;
     while (usedPayloads.has(payload.toLowerCase())) payload = base.slice(0, 990) + '_' + suffix++;
