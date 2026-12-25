@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
+import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
 
 test('splits a long prompt into labeled sections without losing or reordering source text', () => {
   const source = '# ROLE\nYou are a sales assistant.\n\n# PRICING\nNever invent prices.\n'.repeat(90);
@@ -108,4 +108,11 @@ test('caps generated quick replies at three choices', async () => {
   const { normalizeInstagramQuickReplies } = await import('../supabase/functions/instagram-live-webhook/interactiveButtons.ts');
   const result = normalizeInstagramQuickReplies(['One','Two','Three','Four'].map(title=>({title,payload:title.toLowerCase()})));
   assert.deepEqual(result.map(item=>item.title), ['One','Two','Three']);
+});
+
+test('AI completion token limits respect caller settings without a forced 4096-token floor',()=>{
+ assert.equal(chatModelParams(90).max_completion_tokens,128);
+ assert.equal(chatModelParams(300).max_completion_tokens,300);
+ assert.equal(chatModelParams(12000).max_completion_tokens,8192);
+ assert.equal(chatModelParams(Number.NaN).max_completion_tokens,600);
 });
