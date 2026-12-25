@@ -21,7 +21,7 @@
 | Real Meta test-message delivery | Not performed |
 | Supabase production schema/Edge deployment | Not changed or verified in this Phase 1 pass |
 
-The Phase 3 blocker is the assertion that a contextual first-reply prohibition must not disable buttons for unrelated clear choices. It failed because `promptAllowsInteractiveButtons(...)` returned false. It is not a Phase 1 prompt-compiler test, but it prevents the overall CI job from being green and must be fixed during Phase 3.
+The historical Phase 3 blocker was the assertion that a contextual first-reply prohibition must not disable buttons for unrelated clear choices. It was resolved in Phase 3 by separating global and contextual rules; the full validate workflow subsequently passed on the Phase 3 head.
 
 ## Scope and limitations
 
@@ -51,7 +51,7 @@ The Phase 3 blocker is the assertion that a contextual first-reply prohibition m
 
 Phase 2 adds deterministic local extraction for explicit English, Hindi and Hinglish button conditions; exact owner button labels are preserved rather than silently truncated. Ambiguous conditions, more than three choices and invalid groups are rejected. AI analysis quality is classified as complete or partial, with a distinct local fallback state and user-visible warning. The response includes source prompt hash, analysis quality, button-flow count and warnings. The original prompt remains the saved source; the model is not asked to reproduce it. Existing stale-hash rejection and publish-time button validation were retained and covered by existing save tests.
 
-The full CI workflow is **not green** because the automation/Sheets step failed. Do not infer that later integration, production build, Meta delivery or Supabase deployment checks passed. No production deployment, Supabase migration/Edge deploy, or live Meta test was performed.
+This historical Phase 2 code run was **not green** because the automation/Sheets step failed. The same step and the complete validate workflow subsequently passed on the Phase 3 head. The Phase 2 run alone does not establish later integration or production checks. No production deployment, Supabase migration/Edge deploy, or live Meta test was performed.
 
 
 ## Phase 3 — Instagram Button Engine — 2026-12-25
