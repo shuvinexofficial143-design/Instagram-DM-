@@ -168,6 +168,12 @@ test('central prompt context removes only known legacy compiled suffixes and pre
  assert.equal(context.diagnostics.legacyCompiledPromptRemoved,true);
 });
 
+test('unknown compiled-looking headings are preserved as owner-authored text',()=>{
+ const source='# COMPILED SYSTEM PROMPT\nThis is a real owner-authored section.';
+ const migrated=stripLegacyCompiledPrompt(source);
+ assert.equal(migrated.removed,false);
+ assert.equal(migrated.prompt,source);
+});
 test('explicit owner tone and language override UI defaults while unspecified values remain defaults',()=>{
  const context=prepareInstagramPromptContext('Tone: Professional.\nReply in Hindi.\nBusiness: Acme.','', {
   replySettings:{tone:'Friendly',language:'English',assistantName:'Sales Bot',human_handoff:false},
