@@ -70,6 +70,6 @@ test('AI-generated buttons are sent inside an Instagram Generic Template card',a
 test('configured button groups use the shared reply generation instead of a second classifier request', () => {
   assert.doesNotMatch(source, /detectConfiguredInstagramButtonGroup/);
   assert.match(source, /applyConfiguredInstagramButtonGroup/);
-  assert.match(source, /OWNER-CONFIGURED BUTTON GROUPS/);
+  assert.match(source, /buttonGroups: configuredButtonGroups/);
   assert.match(source, /const buttonRequired = \(configuredButtonGroups\.length > 0/);
 });
