@@ -43,3 +43,20 @@ test('the API relays a server save rejection, including the plan error code',asy
  const res={statusCode:0,body:null as any,setHeader(){},status(code:number){this.statusCode=code;return this;},json(value:any){this.body=value;return this;}};
  await handler({method:'POST',headers:{authorization:'Bearer valid'},body:{automation:rule}},res);assert.equal(res.statusCode,403);assert.equal(res.body.code,'AUTOMATION_LIMIT_REACHED');assert.equal(saves,1);
 });
+
+test('API rejects an AI menu with four buttons before saving',async()=>{
+ const owner='00000000-0000-4000-8000-000000000098';let storeWrites=0;
+ globalThis.fetch=async(url:any)=>{if(String(url).includes('/auth/v1/user'))return Response.json({id:owner});storeWrites++;return Response.json({ok:true});};
+ const invalid={...rule,actions:[{type:'ai_chatbot',ai_system_instruction:'Owner rules',ai_button_groups:[{id:'main',when:'Customer asks',question:'Choose',buttons:[1,2,3,4].map(n=>({title:'Option '+n,payload:'option_'+n}))}]}]};
+ const res={statusCode:0,body:null as any,setHeader(){},status(code:number){this.statusCode=code;return this;},json(value:any){this.body=value;return this;}};
+ await handler({method:'POST',headers:{authorization:'Bearer valid'},body:{automation:invalid}},res);
+ assert.equal(res.statusCode,400);assert.match(res.body.error,/one to three buttons/);assert.equal(storeWrites,0);
+});
+test('activation validates the stored button configuration before publishing',async()=>{
+ const owner='00000000-0000-4000-8000-000000000098';let statusWrites=0;
+ const invalid={...rule,actions:[{type:'ai_chatbot',ai_system_instruction:'Owner rules',ai_button_groups:[{id:'main',when:'Customer asks',question:'Choose',buttons:[{title:'First',payload:'first'},{title:'Second',payload:'first'}]}]}]};
+ globalThis.fetch=async(url:any,init:any)=>{if(String(url).includes('/auth/v1/user'))return Response.json({id:owner});const body=JSON.parse(init.body);if(body.action==='list_automations')return Response.json({ok:true,automations:[invalid]});if(body.action==='set_automation_status')statusWrites++;return Response.json({ok:true});};
+ const res={statusCode:0,body:null as any,setHeader(){},status(code:number){this.statusCode=code;return this;},json(value:any){this.body=value;return this;}};
+ await handler({method:'PATCH',headers:{authorization:'Bearer valid'},body:{automationId:rule.id,status:'active'}},res);
+ assert.equal(res.statusCode,400);assert.match(res.body.error,/unique payload/);assert.equal(statusWrites,0);
+});
