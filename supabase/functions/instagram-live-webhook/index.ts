@@ -9,7 +9,7 @@ import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttrib
 import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
-import {extractInstagramButtons,instagramButtonMessage,promptAllowsInteractiveButtons,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField,extractConfiguredInstagramButtonGroups,applyConfiguredInstagramButtonGroup,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
+import {extractInstagramButtons,instagramButtonMessage,promptAllowsInteractiveButtons,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,promptRestrictsInteractiveButtonsForContext,customerRequestsInstagramButtons,pendingCustomerField,extractConfiguredInstagramButtonGroups,applyConfiguredInstagramButtonGroup,shouldSuppressRepeatedInstagramMenu,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -1028,7 +1028,8 @@ async function persistOutboundMessage(
   automation: any,
   responseText: string,
   instagramMessageId?: string,
-  catalog?: any
+  catalog?: any,
+  interactive?: { buttons?: InstagramInteractiveButton[]; quickReplies?: InstagramQuickReply[]; groupId?: string }
 ) {
   const id = String(
     instagramMessageId ||
@@ -1042,6 +1043,9 @@ async function persistOutboundMessage(
     from_avatar: profile.avatar_url || "",
     message_text: responseText,
     ...(catalog?{catalog_id:catalog.id,catalog_name:catalog.name,...(catalog.image_urls?.length?{image_urls:catalog.image_urls}:{}),...(catalog.elements?.length?{catalog_elements:catalog.elements}:{})}:{}),
+    ...(interactive?.buttons?.length ? { interactive_buttons: interactive.buttons } : {}),
+    ...(interactive?.quickReplies?.length ? { interactive_quick_replies: interactive.quickReplies } : {}),
+    ...(interactive?.groupId ? { interactive_button_group_id: interactive.groupId } : {}),
     direction: "out",
     is_automated: true,
     automation_id: automation?.id || "",
@@ -1429,13 +1433,18 @@ function extractAutomationEvents(event: any): any[] {
     const rawText = asText(message.text || value.text, 6000);
     const text = (quickReplyText && rawText === asText(quickReply.title,120) ? quickReplyText : rawText) || postbackText || sharedMediaFallback ||
       (Array.isArray(message.attachments)&&message.attachments.some((a:any)=>a?.type==="image") ? "[Customer image unavailable. Ask for a new clear photo or product name.]" : "");
+    const buttonSelection = postback.payload ? {
+      kind: "postback" as const, title: asText(postback.title || postback.payload, 120), payload: asText(postback.payload, 1000),
+    } : quickReply.payload ? {
+      kind: "quick_reply" as const, title: asText(quickReply.title || quickReply.payload, 120), payload: asText(quickReply.payload, 1000),
+    } : null;
     const senderId = String(value.sender?.id || value.from?.id || "");
     const entryId = String(entry.id || "");
     const recipientId = String(value.recipient?.id || entryId);
     const senderUsername = String(value.from?.username || value.sender?.username || "").trim().toLowerCase();
     if (!text || !senderId || !recipientId || message.is_echo || value.is_echo || message.is_self || value.is_self || senderId === entryId) return;
     const timestamp = Number(value.timestamp || entry.time || Date.now());
-    items.push({ entryId, senderId, senderUsername, recipientId, text, timestamp, mediaId, images, adSource,sharedMediaRefs,sharedMediaUnknown,sharedMediaContext, postId:String(value.referral?.media?.id||message.referral?.media?.id||message.reply_to?.media?.id||sharedMediaRefs[0]||''),
+    items.push({ entryId, senderId, senderUsername, recipientId, text, timestamp, mediaId, images, adSource,sharedMediaRefs,sharedMediaUnknown,sharedMediaContext,buttonSelection, postId:String(value.referral?.media?.id||message.referral?.media?.id||message.reply_to?.media?.id||sharedMediaRefs[0]||''),
       triggerType: story || mediaId ? "story_reply" : "dm",
       messageId: String(message.mid || value.mid || `dm_${senderId}_${timestamp}_${text}`),
     });
@@ -2091,23 +2100,28 @@ Deno.serve(async (req: Request) => {
     const baseSystemPrompt = promptContext.baseSystemPrompt;
     const buttonRequested = customerRequestsInstagramButtons(item.text);
     const configuredButtonGroups = extractConfiguredInstagramButtonGroups(baseSystemPrompt);
-    const buttonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
-    // A valid owner-configured group is an explicit button permission and must bypass
-    // canned greeting/cache paths so the model can detect and select a matching group.
+    const priorConversation = conversationHistory(context);
+    const hasPriorConversation = priorConversation.length > 0;
+    const pendingField = pendingCustomerField(priorConversation);
+    const globalButtonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
+    const contextualButtonsDisabled = promptRestrictsInteractiveButtonsForContext(baseSystemPrompt, {
+      message: item.text, firstTurn: !hasPriorConversation, pendingField,
+    });
+    const buttonsDisabled = globalButtonsDisabled || contextualButtonsDisabled;
+    // A configured menu or explicit owner rule can activate buttons, but a global
+    // prohibition or a matching turn-specific restriction always wins.
     const buttonRequired = (configuredButtonGroups.length > 0 || promptRequiresInteractiveButtons(baseSystemPrompt)) && !buttonsDisabled;
-    // Buttons are opt-in: owner configuration, explicit owner permission, or an
-    // explicit customer request. A disable rule always wins.
     const buttonPermission = !buttonsDisabled && (
       configuredButtonGroups.length > 0 ||
       promptAllowsInteractiveButtons(baseSystemPrompt) ||
       buttonRequested
     );
-    const pendingField = pendingCustomerField(conversationHistory(context));
     const systemPrompt = promptContext.buildRuntimePrompt({
       buttonsEnabled: buttonPermission,
       buttonGroups: configuredButtonGroups,
       pendingField,
       automatedReplyCount: Number(context.thread_automated_reply_count || 0),
+      selectedButton: item.buttonSelection || null,
     });
     if (Deno.env.get("DM_PROMPT_DEBUG") === "true") {
       console.info("[DM_PROMPT_DIAGNOSTICS]", safePromptDiagnostics(promptContext, systemPrompt));
@@ -2120,11 +2134,12 @@ Deno.serve(async (req: Request) => {
     let responseText = "";
     let responseButtons: InstagramInteractiveButton[] = [];
     let responseQuickReplies: InstagramQuickReply[] = [];
+    let responseButtonGroupId = "";
     let humanHandoff:{reason:string;summary:string}|null=null;
     let aiError = "";
     let aiMs = 0;
     const replyUsage:any={input_tokens:0,output_tokens:0,cached_input_tokens:0,calls:0,usage_available:false,provider_ms:0};
-    const history: any[] = conversationHistory(context);
+    const history: any[] = priorConversation;
     const historyMs = 0;
     let fastPath: string | null = null;
     const sharedReplyAllowed = false;
@@ -2134,8 +2149,6 @@ Deno.serve(async (req: Request) => {
     // Configured groups are selected by the same reply-generation call that
     // writes the customer-facing response. The marker is resolved against the
     // server-validated owner configuration below; no separate classifier call.
-    const priorConversation = conversationHistory(context);
-    const hasPriorConversation = priorConversation.length > 0;
     const hasWelcomeButtonGroup = configuredButtonGroups.some((group:any) =>
       /(?:first\s+turn|welcome|greeting|स्वागत|पहला\s+संदेश)/iu.test(String(group.when || ""))
     );
@@ -2235,21 +2248,34 @@ Deno.serve(async (req: Request) => {
           responseText = configuredReply?.groupId ? configuredReply.text : parsedReply.text;
           responseButtons = configuredReply?.groupId ? configuredReply.buttons : parsedReply.buttons;
           responseQuickReplies = configuredReply?.groupId ? configuredReply.quickReplies : parsedReply.quickReplies;
+          responseButtonGroupId = configuredReply?.groupId || "";
           if (configuredReply?.groupId) {
             console.log("[LIVE_DM_CONFIGURED_BUTTON_GROUP]", { groupId: configuredReply.groupId, buttonCount: responseButtons.length, quickReplyCount: responseQuickReplies.length });
           }
           if(responseButtons.length && !responseText.trim()) responseText = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
+          if (shouldSuppressRepeatedInstagramMenu(history, responseButtons, responseQuickReplies, {
+            selectedButton: item.buttonSelection, explicitRequest: buttonRequested,
+          })) {
+            responseButtons = [];
+            responseQuickReplies = [];
+            responseButtonGroupId = "";
+            console.info("[LIVE_DM_REPEATED_MENU_SUPPRESSED]", { messageId: item.messageId });
+          }
 
         } else humanHandoff=generated.handoff;
       } catch (err) {
         aiError = err instanceof Error ? err.message : String(err);
         console.error("[LIVE_DM_OPENAI_FAILED]", aiError);
 
-        responseText = asText(
-          fallbackAction?.message_text ||
-            "Thanks for your message! Our team will get back to you shortly.",
-          1000
-        );
+        responseText = item.buttonSelection
+          ? (/[\\p{Script=Devanagari}]/u.test(item.text)
+            ? `आपका विकल्प “${item.buttonSelection.title}” मिल गया। अभी इसे प्रोसेस नहीं कर पाया। कृपया बताइए कि आप इसके बारे में क्या जानना चाहते हैं।`
+            : `I received your selection “${item.buttonSelection.title}”, but couldn't process it just now. Please send a message about what you'd like to know.`)
+          : asText(
+              fallbackAction?.message_text ||
+                "Thanks for your message! Our team will get back to you shortly.",
+              1000
+            );
       }
 
       aiMs = Math.round(performance.now() - aiStart);
@@ -2381,14 +2407,20 @@ Deno.serve(async (req: Request) => {
 
       const nextHistory = [
         ...history,
-        { id:item.messageId, role: "user", content: item.text, at: item.timestamp },
-        { id:instagramMessageId, role: "assistant", content: responseText, at: Date.now() },
+        { id:item.messageId, role: "user", content: item.text, at: item.timestamp, ...(item.buttonSelection ? { buttonSelection: item.buttonSelection } : {}) },
+        { id:instagramMessageId, role: "assistant", content: responseText, at: Date.now(),
+          ...(responseButtons.length ? { interactiveButtons: responseButtons } : {}),
+          ...(responseQuickReplies.length ? { interactiveQuickReplies: responseQuickReplies } : {}),
+          ...(responseButtonGroupId ? { interactiveButtonGroupId: responseButtonGroupId } : {}),
+        },
       ];
 
       // Persist the new conversation before the next event in this batch.
       await Promise.all([
         saveHistory(admin, workspaceId, item.senderId, nextHistory),
-        multipartCatalog?Promise.resolve():persistOutboundMessage(admin,workspaceId,item,senderProfile,automation,responseText,instagramMessageId,sendCatalog?selectedCatalog:undefined),
+        multipartCatalog?Promise.resolve():persistOutboundMessage(admin,workspaceId,item,senderProfile,automation,responseText,instagramMessageId,sendCatalog?selectedCatalog:undefined,{
+          buttons: responseButtons, quickReplies: responseQuickReplies, groupId: responseButtonGroupId,
+        }),
       ]);
       if(aiAction?.followup_enabled===true&&!aiError){
         const delayMinutes=Math.min(720,Math.max(5,Number(aiAction.followup_delay_minutes)||120));
@@ -2485,6 +2517,11 @@ Deno.serve(async (req: Request) => {
           incoming_text: item.text,
           ai_error: aiError || null,
           send_error: sendError,
+          meta_error_code: err?.metaErrorCode ?? null,
+          meta_error_subcode: err?.metaErrorSubcode ?? null,
+          meta_error_type: err?.metaErrorType ?? null,
+          requires_instagram_reconnect: Boolean(err?.requiresInstagramReconnect),
+          delivery_rejected: Boolean(err?.deliveryRejected),
           context_ms: contextMs,
           inbound_save_ms: inboundSaveMs,
           history_ms: historyMs,
@@ -2508,6 +2545,10 @@ Deno.serve(async (req: Request) => {
         ok: false,
         reason: "instagram_send_failed",
         error: sendError,
+        metaErrorCode: err?.metaErrorCode ?? null,
+        metaErrorSubcode: err?.metaErrorSubcode ?? null,
+        requiresInstagramReconnect: Boolean(err?.requiresInstagramReconnect),
+        deliveryRejected: Boolean(err?.deliveryRejected),
         contextMs,
         inboundSaveMs,
         historyMs,
