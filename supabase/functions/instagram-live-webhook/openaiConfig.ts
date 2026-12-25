@@ -73,6 +73,7 @@ export function personalizeBusinessPrompt(prompt: unknown, rawUsername: unknown)
 
 // GPT-6 Luna is the low-cost, high-volume model used for customer-facing DM replies.
 export const DM_AI_MODEL = 'gpt-6-luna';
+export const DM_VISION_MODEL = 'gpt-4o-mini';
 export const MAX_BUSINESS_PROMPT_CHARS = 180000;
 export const MAX_BUSINESS_PROMPT_BYTES = 240000;
 
