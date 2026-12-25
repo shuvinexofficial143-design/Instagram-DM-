@@ -528,7 +528,7 @@ export default async function handler(req: any, res: any) {
     source_prompt_hash: promptHash,
     analysis_quality: analysisStatus === 'success' ? 'complete' : analysisStatus === 'partial' ? 'limited' : 'low',
     button_flow_count: analysis.button_groups.length,
-    analysis_warnings: aiAnalysis ? [] : ['AI analysis was unavailable; the local analyzer supplied this result. Review extracted button conditions before publishing.'],
+    analysis_warnings: aiAnalysis ? (analysisStatus === 'partial' ? ['AI analysis was incomplete; missing fields were filled from the local analyzer. Review extracted button conditions before publishing.'] : []) : ['AI analysis was unavailable; the local analyzer supplied this result. Review extracted button conditions before publishing.'],
     analysis,
   });
 }
