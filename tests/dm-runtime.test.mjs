@@ -9,7 +9,7 @@ const source = (await fs.readFile(new URL('../supabase/functions/instagram-live-
 const previewSource = await fs.readFile(new URL('../api/openai/chat.ts', import.meta.url), 'utf8');
 const builderSource = await fs.readFile(new URL('../src/components/Automations/AutomationBuilder.tsx', import.meta.url), 'utf8');
 const previewUiSource = await fs.readFile(new URL('../src/components/Automations/AiAssistantSetup.tsx', import.meta.url), 'utf8');
-const compiled = await transform((await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/interactiveButtons.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/dmTurns.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/openaiConfig.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/customerFacts.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/smartMemory.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/salesPresentation.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/catalogRuntime.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+source + '\nglobalThis.helpers = { getPlanQuota, aiTimeoutMs, canReuseSharedReply, sendInstagramText };', { loader: 'ts', format: 'esm' });
+const compiled = await transform((await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/interactiveButtons.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/dmTurns.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/openaiConfig.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/customerFacts.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/smartMemory.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/salesPresentation.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/catalogRuntime.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+source + '\nglobalThis.helpers = { getPlanQuota, aiTimeoutMs, canReuseSharedReply, sendInstagramText, isConversationalGreeting };', { loader: 'ts', format: 'esm' });
 function runtime(fetch = globalThis.fetch, env = {}) {
   const context = vm.createContext({ console, fetch, AbortSignal, setTimeout, clearTimeout, performance, crypto: globalThis.crypto,
     Deno: { env: { get: key => env[key] }, serve() {} } });
@@ -38,6 +38,13 @@ test('shared replies are only used for first-contact nongreetings', () => {
   assert.equal(h.canReuseSharedReply([], 'hello'), false);
 });
 
+test('greeting detection recognizes Hindi and common English first-contact greetings', () => {
+  const h = runtime();
+  for (const greeting of ['Hi', 'Hello', 'Namaste', 'नमस्ते', 'नमस्कार', 'हाय', 'सुप्रभात']) {
+    assert.equal(h.isConversationalGreeting(greeting), true, greeting);
+  }
+  assert.equal(h.isConversationalGreeting('What is the price?'), false);
+});
 test('AI deadline defaults to 8 seconds and stays bounded', () => {
   assert.equal(runtime().aiTimeoutMs(), 8000);
   assert.equal(runtime(undefined, { DM_AI_TIMEOUT_MS: 'bad' }).aiTimeoutMs(), 8000);
