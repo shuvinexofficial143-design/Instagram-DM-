@@ -103,3 +103,13 @@ test('AI preview shares live prompt compilation and returns the Meta interactive
   assert.match(previewUiSource, /aria-label="Preview Instagram postback buttons"/);
   assert.match(previewUiSource, /aria-label="Preview Instagram quick replies"/);
 });
+
+
+test('button selections route with structured context and Meta failures retain actionable diagnostics',()=>{
+  assert.match(source,/buttonSelection = postback\.payload/);
+  assert.match(source,/selectedButton: item\.buttonSelection/);
+  assert.match(source,/shouldSuppressRepeatedInstagramMenu/);
+  assert.match(source,/meta_error_code: err\?\.metaErrorCode/);
+  assert.match(source,/requires_instagram_reconnect: Boolean\(err\?\.requiresInstagramReconnect\)/);
+  assert.match(source,/delivery_rejected: Boolean\(err\?\.deliveryRejected\)/);
+});
