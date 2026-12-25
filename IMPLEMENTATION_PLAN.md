@@ -1,19 +1,21 @@
 # Approved improvement register
 
-All entries are proposed work unless independently verified. Numbers 1–80 preserve the original requested scope. Architecture and testing phases include supporting tasks. No implementation was completed by this documentation pass.
+All entries are proposed work unless independently verified. Numbers 1–80 preserve the original requested scope. Architecture and testing phases include supporting tasks. Phase 1 is implemented and its focused checks passed on the isolated hardening branch; the broader regression suite still has a Phase 3 button-test failure. Phases 2–10 remain untouched by this sequential pass.
 
 ## Phase 1 — System Prompt Engine
 
-1. [ ] Centralize prompt processing
-2. [ ] Define instruction priorities
-3. [ ] Prioritize owner business instructions
-4. [ ] Handle explicit welcome deterministically
-5. [ ] Include relevant owner information
-6. [ ] Remove duplicate instructions
-7. [ ] Migrate conflicting compiled prompts
-8. [ ] Preserve long original prompts with structured metadata
-9. [ ] Resolve owner and UI setting conflicts
-10. [ ] Add restricted prompt debugging
+1. [x] Centralize prompt processing
+2. [x] Define instruction priorities
+3. [x] Prioritize owner business instructions
+4. [x] Handle explicit welcome deterministically
+5. [x] Include relevant owner information
+6. [x] Remove duplicate instructions
+7. [x] Migrate conflicting compiled prompts
+8. [x] Preserve long original prompts with structured metadata
+9. [x] Resolve owner and UI setting conflicts
+10. [x] Add restricted prompt debugging
+
+**Phase 1 evidence:** `prepareInstagramPromptContext` is used by live Instagram and both preview modes. Exact welcome replies are first-contact-only; verified customer handles are retained; owner language/tone overrides UI defaults; legacy compiled button suffixes are removed without rewriting the stored source; prompt diagnostics are opt-in and contain metadata only. CI run `51752270101` passed TypeScript, 25 prompt-structure tests and 11 DM-runtime tests. Vercel preview deployment `dpl_GcpdUhoNfaLxCrbrUkRXBRyteVYT` reached READY. The full regression workflow later failed in the Phase 3 contextual-button permission test; this does not invalidate the focused Phase 1 test step but remains a suite blocker.
 
 ## Phase 2 — Prompt Analyzer
 
