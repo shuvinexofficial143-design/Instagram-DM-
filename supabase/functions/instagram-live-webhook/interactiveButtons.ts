@@ -185,8 +185,8 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     const tail = lines.slice(start + 1, end + 1).filter(line => line.trim());
     const separated = start < 0 || !lines[start].trim() || (start + 1 < lines.length && !lines[start + 1].trim()) || /[:?]$/.test(lines[start].trim());
     const explicitList = tail.length > 0 && tail.every(line => /^(?:\d{1,2}[.)]|[-*•])\s*/u.test(line.trim()));
-    const hasMenuContext = /(?:options?|choose|select|menu|demo|available|buttons?|बटन|विकल्प|चुनें|चुनिए)/iu.test(lines.slice(0, start + 1).join(' '));
-    if (tail.length >= 2 && tail.length <= 13 && (explicitList || (separated && hasMenuContext))) {
+    const hasMenuContext = /(?:\b(?:options?|choose|select|menu|buttons?|which|pick one|what would you like)\b|बटन|विकल्प|चुनें|चुनिए|कौन-सा|कौन-सी|क्या जानना|किस बारे में|किसमें रुचि|\b(?:kaunsa|konsa|konsi|chun|kya janna)\b)/iu.test(lines.slice(0, start + 1).join(' '));
+    if (tail.length >= 2 && tail.length <= 13 && hasMenuContext && (explicitList || separated)) {
       candidates.push(...tail.slice(0, 3).map(menuLabel));
       lines.splice(start + 1);
       kept.length = 0;
