@@ -113,3 +113,14 @@ test('button selections route with structured context and Meta failures retain a
   assert.match(source,/requires_instagram_reconnect: Boolean\(err\?\.requiresInstagramReconnect\)/);
   assert.match(source,/delivery_rejected: Boolean\(err\?\.deliveryRejected\)/);
 });
+
+
+test('preview button clicks preserve postback versus quick-reply identity and use the live delivery payload builder',()=>{
+  assert.match(previewSource,/selectedButton/);
+  assert.match(previewSource,/shouldSuppressRepeatedInstagramMenu/);
+  assert.match(previewSource,/messagePayload:instagramButtonMessage\(reply,buttons,quickReplies\)/);
+  assert.match(builderSource,/selectedButton:selectedButton\|\|null/);
+  assert.match(builderSource,/interactiveButtons:payload\.buttons/);
+  assert.match(previewUiSource,/kind:'postback'/);
+  assert.match(previewUiSource,/kind:'quick_reply'/);
+});
