@@ -27,10 +27,17 @@ export const SmartPromptAnalyzer: React.FC<Props> = ({ currentPrompt, onAnalysis
       const data=await res.json().catch(()=>null);
       if(!res.ok||!data?.analysis) throw new Error(data?.error||'Prompt analysis failed.');
       if(currentPromptRef.current!==promptSnapshot) throw new Error('Prompt changed while analysis was running. Run setup again to analyze the latest version.');
-      onAnalysisComplete(data.analysis);
-      const count=Array.isArray(data.analysis.button_groups)?data.analysis.button_groups.length:0;
-      const status=data.analysis_status==='success'?'Analysis complete':data.analysis_status==='partial'?'Partial local analysis':'Local fallback analysis';
-      setSuccess(`${status}. Original prompt unchanged · ${count} button flow${count===1?'':'s'} detected${data.source_prompt_hash?' · version verified':''}.`);
+      const enrichedAnalysis:PromptAnalysisResult={
+        ...data.analysis,
+        analysis_status:data.analysis_status||'fallback',
+        analysis_version:Number(data.analysis_version)||1,
+        source_prompt_hash:String(data.source_prompt_hash||''),
+        detected_language:String(data.analysis.detected_language||'Unknown'),
+      };
+      onAnalysisComplete(enrichedAnalysis);
+      const count=Array.isArray(enrichedAnalysis.button_groups)?enrichedAnalysis.button_groups.length:0;
+      const status=enrichedAnalysis.analysis_status==='success'?'Analysis complete':enrichedAnalysis.analysis_status==='partial'?'Partial local analysis':'Local fallback analysis';
+      setSuccess(`${status}. Original prompt unchanged · ${count} button flow${count===1?'':'s'} detected${enrichedAnalysis.source_prompt_hash?' · source verified':''}.`);
     }catch(e:any){setError(e?.message||'Prompt analyze नहीं हो पाया.');}
     finally{setLoading(false)}
   };
