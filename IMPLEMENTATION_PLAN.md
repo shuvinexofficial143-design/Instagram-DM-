@@ -57,18 +57,21 @@ All entries are proposed work unless independently verified. Numbers 1–80 pres
 
 ## Phase 4 — AI Reply Runtime
 
-39. [ ] Honor explicit welcome on greetings
-40. [ ] Centralize model configuration
-41. [ ] Remove forced token floor
-42. [ ] Use model-compatible parameters
-43. [ ] Eliminate duplicate AI calls
-44. [ ] Parallelize independent work
-45. [ ] Use configured business fallback
-46. [ ] Ground replies in verified facts
+39. [x] Honor explicit welcome on greetings
+40. [x] Centralize model configuration
+41. [x] Remove forced token floor
+42. [x] Use model-compatible parameters
+43. [x] Eliminate duplicate AI calls
+44. [x] Parallelize independent work
+45. [x] Use configured business fallback
+46. [x] Ground replies in verified facts
 47. [ ] Validate critical owner rules
-48. [ ] Unify reply paths
-49. [ ] Respect language preferences
-50. [ ] Limit questions per turn
+48. [x] Unify reply paths
+49. [x] Respect language preferences
+50. [x] Limit questions per turn
+
+
+**Phase 4 progress:** 11/12 tasks implemented and verified on the current branch. The live runtime honors explicit first-contact welcome replies; AI/vision model IDs and completion parameters are centralized; the legacy 4,096-token floor is absent; the secondary sales-layout model request has been removed; catalog loading and image preparation now run concurrently; configured send_dm fallback text remains the AI failure fallback; catalog/customer replies use verified facts and source-backed constraints; live and preview share the same reply engine; owner/customer language preferences are preserved; and the runtime now enforces at most one question per reply. Task 47 (a separate validator for critical owner-authored rules) remains pending. CI validate run [51808759528](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51808759528) passed TypeScript, prompt/live-preview, automation/Sheets, customer-data, DM runtime, security, billing, regression and production build checks.
 
 ## Phase 5 — Conversation Memory
 
