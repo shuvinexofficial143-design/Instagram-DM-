@@ -71,9 +71,9 @@ function localAnalyze(prompt: string): Analysis {
     .filter(Boolean);
 
   const text = prompt.toLowerCase();
-  const hasDevanagari = /[\\u0900-\\u097f]/u.test(prompt);
+  const hasDevanagari = /[\u0900-\u097f]/u.test(prompt);
   const hasLatin = /[a-z]/iu.test(prompt);
-  const hasRomanHindi = /\\b(?:aap|apka|apni|apna|hai|hain|karo|karein|batao|bataye|bhejo|chahiye|mat|nahi|kyu|kaise|mera|mujhe|karna|hoga|hogi|mein|ke|ki|ko)\\b/iu.test(prompt);
+  const hasRomanHindi = /\b(?:aap|apka|apni|apna|hai|hain|karo|karein|batao|bataye|bhejo|chahiye|mat|nahi|kyu|kaise|mera|mujhe|karna|hoga|hogi|mein|ke|ki|ko)\b/iu.test(prompt);
   const detectedLanguage = hasDevanagari && hasLatin ? 'Mixed' : hasDevanagari ? 'Hindi' : hasRomanHindi ? 'Hinglish' : hasLatin ? 'English' : 'Unknown';
 
   const roleLine =
