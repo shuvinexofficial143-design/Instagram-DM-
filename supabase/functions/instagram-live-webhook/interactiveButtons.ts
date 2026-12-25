@@ -29,7 +29,7 @@ function contextualButtonRule(clause: string): boolean {
 }
 function explicitGlobalButtonRule(clause: string): boolean {
   if (!mentionsButtons(clause) || !negativeButtonRule(clause)) return false;
-  if (/(?:fake|decorative|plain[- ]text|text[- ]only|नकली|टेक्स्ट में)/iu.test(clause)) return false;
+  if (/(?:fake|decorative|plain[- ]text|text[- ]only|\\btext\\s+में\\b|clickable|नकली|टेक्स्ट में)/iu.test(clause)) return false;
   if (/(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,55}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)) return false;
   if (contextualButtonRule(clause) && !/(?:\b(?:at all|anywhere|ever|under any circumstances|in every reply|in all replies)\b|बिल्कुल नहीं|किसी भी स्थिति में|कभी भी नहीं)/iu.test(clause)) return false;
   return true;
@@ -98,19 +98,23 @@ export function extractConfiguredInstagramButtons(prompt: unknown, section: Inst
     section === 'interested' ? /interested\s+customer\s*:/iu : /final\s+enquiry\s*:/iu;
   const match = value.match(heading);
   if (!match || match.index === undefined) return [];
-  const start = match.index + match[0].length;
-  const tail = value.slice(start);
-  const nextHeading = tail.search(/\n\s*(?:\d+\.\s*)?(?:interested\s+customer|final\s+enquiry|main\s+goal|important\s+rules|\d+\.\s*[\p{L}])/iu);
-  const sectionText = nextHeading >= 0 ? tail.slice(0, nextHeading) : tail;
-  const labels = sectionText.split(/\r?\n/u).map(line => line.trim().replace(/^\d{1,2}[.)]\s*/u, '').replace(/^[-*•]\s*/u, '').trim()).filter(line => line.length > 0 && !/^\d+\./u.test(line));
-  if (labels.length > 3) return [];
+  const tail = value.slice(match.index + match[0].length);
+  const labels: string[] = [];
+  for (const line of tail.split(/\r?\n/u)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const item = trimmed.match(/^(?:\d{1,2}[.)]|[-*•])\s*(.+)$/u);
+    if (!item) {
+      if (labels.length) break;
+      continue;
+    }
+    labels.push(item[1].trim());
+    if (labels.length > 3) return [];
+  }
+  if (!labels.length) return [];
   return normalizeInstagramButtons(labels.map((label, index) => ({
     type: 'postback' as const, title: validTitle(label, true), payload: buttonPayload(label, index),
   })), true);
-}
-export function customerRequestsInstagramButtons(message: unknown): boolean {
-  const value = String(message || '');
-  return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,45}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\b[\s\S]{0,35}\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?|chahiye|do)\b|\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?)\b[\s\S]{0,35}\bbuttons?\b|\bbuttons?\b[\s\S]{0,35}\b(?:bana|bhej|dikha|chahiye|do)\b|\bbutton\s+(?:ke|ki|mein|roop)\b|मुझे?\s*बटन|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
 }
 function validTitle(value: unknown, preserveOwnerLabel = false): string {
   let title = String(value || '').trim().replace(/\s+/g, ' ').replace(/^\[|\]$/g, '');
