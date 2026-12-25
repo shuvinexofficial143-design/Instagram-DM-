@@ -303,7 +303,7 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
   "suggestions": [],
   "missing_information": [],
   "customer_data_fields": [],
-  "button_groups": [{"id":"", "when":"", "question":"", "buttons":[{"title":"", "payload":""}]}],
+  "button_groups": [{"id":"", "when":"", "question":"", "buttons":[{"title":"", "payload":""}]}]
 }
 
 Rules:
