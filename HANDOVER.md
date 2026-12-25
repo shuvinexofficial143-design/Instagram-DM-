@@ -1,7 +1,7 @@
 # Handover
 
 ## Current position
-Phases 1–3 — System Prompt Engine, Prompt Analyzer and Instagram Button Engine — are implemented on `work/unified-dm-runtime-hardening-20261225`. Phase 3 validated head: `8e40eb1d8d5da930cc5c4a24825300892df5bcf3`; validate run: `51797350267`; support run: `51797354558`. Pull request #82 remains draft/open; `main` is unchanged.
+Phases 1–3 — System Prompt Engine, Prompt Analyzer and Instagram Button Engine — are implemented on `work/unified-dm-runtime-hardening-20261225`. Current branch head: `760ca46c47f738dee1928d96553aad1ab5618666` (documentation-only update after code validation). Phase 3 validated code head: `8e40eb1d8d5da930cc5c4a24825300892df5bcf3`; validate run: `51797350267`; support run: `51797354558`. Pull request #82 remains draft/open; `main` is unchanged.
 
 ## Phase 1 verification
 - TypeScript check passed.
