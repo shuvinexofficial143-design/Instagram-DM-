@@ -78,8 +78,16 @@ test('configured button groups use the shared reply generation instead of a seco
 });
 
 
+test('live webhook and both preview modes use the shared Phase 1 prompt compiler', () => {
+  assert.match(source, /prepareInstagramPromptContext/);
+  assert.match(source, /promptContext\.buildRuntimePrompt/);
+  assert.match(source, /owner_configured_welcome/);
+  assert.match(source, /safePromptDiagnostics\(promptContext,\s*systemPrompt\)/);
+  assert.match(previewSource, /prepareInstagramPromptContext/);
+  assert.match(previewSource, /promptContext\.buildRuntimePrompt/);
+});
 test('AI preview shares live prompt compilation and returns the Meta interactive payload shape', () => {
-  assert.match(previewSource, /buildInstagramRuntimePrompt/);
+  assert.match(previewSource, /prepareInstagramPromptContext/);
   assert.match(previewSource, /extractInstagramButtons/);
   assert.match(previewSource, /instagramButtonMessage/);
   assert.match(previewSource, /messagePayload:instagramButtonMessage/);
