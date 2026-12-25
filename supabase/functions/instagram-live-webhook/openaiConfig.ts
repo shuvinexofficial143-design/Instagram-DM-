@@ -96,8 +96,6 @@ export function customerAwareBusinessPrompt(value:unknown, username:unknown, fal
 
 const LEGACY_COMPILED_PROMPT_MARKERS = [
   "\n\n# COMPILED INTERACTIVE BUTTON RULES",
-  "\n\n# COMPILED SYSTEM PROMPT",
-  "\n\n# GENERATED RUNTIME PROMPT",
 ];
 
 /** Remove only known generated legacy suffixes; owner-authored text is otherwise untouched. */
