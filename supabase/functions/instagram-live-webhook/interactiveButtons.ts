@@ -195,13 +195,17 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     .replace(/\[\[IG_BUTTONS\]\][\s\S]*?(?:\[\[\/IG_BUTTONS\]\]|$)/giu, '')
     .replace(/\[\[\/?IG_BUTTONS\]\]/giu, '').trim();
   const matches = [...raw.matchAll(/\[\[IG_BUTTONS\]\]([\s\S]*?)\[\[\/IG_BUTTONS\]\]/giu)];
-  if (!matches.length && raw.includes('[[IG_BUTTONS]]')) return { text: stripMarkers(raw), buttons: [], quickReplies: [] };
-  if (matches.length) {
+  const openMarkers = raw.match(/\[\[IG_BUTTONS\]\]/giu) || [];
+  const closeMarkers = raw.match(/\[\[\/IG_BUTTONS\]\]/giu) || [];
+  if (!matches.length && openMarkers.length) return { text: stripMarkers(raw), buttons: [], quickReplies: [] };
+  if (matches.length || openMarkers.length || closeMarkers.length) {
     const text = stripMarkers(raw);
-    if (!enabled || matches.length !== 1) return { text, buttons: [], quickReplies: [] };
+    if (!enabled || matches.length !== 1 || openMarkers.length !== 1 || closeMarkers.length !== 1) return { text, buttons: [], quickReplies: [] };
     try {
       const parsed = JSON.parse(matches[0][1]) as any;
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { text, buttons: [], quickReplies: [] };
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+          (parsed.buttons !== undefined && !Array.isArray(parsed.buttons)) ||
+          (parsed.quick_replies !== undefined && !Array.isArray(parsed.quick_replies))) return { text, buttons: [], quickReplies: [] };
       const hasButtons = Array.isArray(parsed.buttons) && parsed.buttons.length > 0;
       const hasQuickReplies = Array.isArray(parsed.quick_replies) && parsed.quick_replies.length > 0;
       if (hasButtons === hasQuickReplies) return { text, buttons: [], quickReplies: [] };
@@ -258,11 +262,13 @@ export function instagramButtonMessage(text: string, buttons: unknown, quickRepl
   let body = String(text || '').trim();
   if (!safeButtons.length && !safeQuickReplies.length) return null;
   if (!body) body = 'कृपया नीचे दिए गए विकल्पों में से चुनें।';
-  if (safeQuickReplies.length) return { text: body.slice(0, 1000), quick_replies: safeQuickReplies.map(item => ({ content_type: 'text', title: item.title, payload: item.payload })) };
-  if (body.length > 640) body = body.slice(0, 637).trimEnd() + '…';
-  if (body.length <= 160) {
-    const title = body.slice(0, 80);
-    const subtitle = body.slice(80, 160).trim();
+  if (safeQuickReplies.length) return { text: Array.from(body).slice(0, 1000).join(''), quick_replies: safeQuickReplies.map(item => ({ content_type: 'text', title: item.title, payload: item.payload })) };
+  const bodyChars = Array.from(body);
+  if (bodyChars.length > 640) body = bodyChars.slice(0, 637).join('').trimEnd() + '…';
+  if (Array.from(body).length <= 160) {
+    const chars = Array.from(body);
+    const title = chars.slice(0, 80).join('');
+    const subtitle = chars.slice(80, 160).join('').trim();
     return { attachment: { type: 'template', payload: { template_type: 'generic', elements: [{ title, ...(subtitle ? { subtitle } : {}), buttons: safeButtons }] } } };
   }
   return { attachment: { type: 'template', payload: { template_type: 'button', text: body, buttons: safeButtons } } };
@@ -315,6 +321,7 @@ export function extractConfiguredInstagramButtonGroups(prompt: unknown): Configu
       const question = String(raw?.question || "").trim().slice(0, 1000);
       if (!/^[a-z0-9_-]{1,48}$/iu.test(id) || !when || !question) continue;
       if (groups.some(group => group.id.toLowerCase() === id.toLowerCase())) continue;
+      if ((raw.buttons !== undefined && !Array.isArray(raw.buttons)) || (raw.quick_replies !== undefined && !Array.isArray(raw.quick_replies))) continue;
       const rawButtons = Array.isArray(raw.buttons) ? raw.buttons : [];
       const rawQuickReplies = Array.isArray(raw.quick_replies) ? raw.quick_replies : [];
       if (rawButtons.some((item: any) => !item || !["postback", "web_url"].includes(String(item.type || "postback")))) continue;
