@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
+import { localAnalyze, parseAnalyzerJson } from '../api/openai/analyze-prompt.ts';
 
 test('splits a long prompt into labeled sections without losing or reordering source text', () => {
   const source = '# ROLE\nYou are a sales assistant.\n\n# PRICING\nNever invent prices.\n'.repeat(90);
@@ -117,4 +118,36 @@ test('AI completion token limits respect caller settings without a forced 4096-t
  assert.equal(chatModelParams(300).max_completion_tokens,300);
  assert.equal(chatModelParams(12000).max_completion_tokens,8192);
  assert.equal(chatModelParams(Number.NaN).max_completion_tokens,600);
+});
+
+test('local analyzer identifies Hindi, English and Roman Hinglish prompts', () => {
+  assert.equal(localAnalyze('आप हमारे बिजनेस असिस्टेंट हैं। ग्राहक की मदद करें।').detected_language, 'Hindi');
+  assert.equal(localAnalyze('You are a helpful customer support assistant.').detected_language, 'English');
+  assert.equal(localAnalyze('Aap customer ko pricing aur setup ke baare mein batao, aur help karo.').detected_language, 'Hinglish');
+  assert.equal(localAnalyze('आप customer को pricing बताएं।').detected_language, 'Mixed');
+});
+
+test('local analyzer extracts explicit owner button groups without rewriting the source prompt', () => {
+  const source = [
+    'Reply in Hinglish and preserve the exact owner instructions.',
+    '[[BUTTON_GROUP]]{"id":"pricing_help","when":"Customer asks for pricing or plan costs.","question":"Which plan would you like to explore?","buttons":[{"title":"Starter Plan","payload":"starter"},{"title":"Pro Plan","payload":"pro"}]}[[/BUTTON_GROUP]]'
+  ].join('\\n');
+  const analysis = localAnalyze(source);
+  assert.equal(analysis.enhanced_structured_prompt, source);
+  assert.equal(analysis.button_groups.length, 1);
+  assert.equal(analysis.button_groups[0].id, 'pricing_help');
+  assert.equal(analysis.button_groups[0].question, 'Which plan would you like to explore?');
+  assert.deepEqual(analysis.button_groups[0].buttons.map(button => button.payload), ['starter', 'pro']);
+});
+
+test('local analyzer rejects malformed configured button groups instead of inventing a flow', () => {
+  const analysis = localAnalyze('[[BUTTON_GROUP]]{"id":"broken","buttons":[{"title":"Only"}]}[[/BUTTON_GROUP]]');
+  assert.deepEqual(analysis.button_groups, []);
+});
+
+test('analyzer JSON parser accepts fenced JSON, surrounding prose and trailing commas safely', () => {
+  const fence = String.fromCharCode(96).repeat(3);
+  assert.deepEqual(parseAnalyzerJson('Result:\\n' + fence + 'json\\n{"ok":true,"items":[1,2,],}\\n' + fence), {ok:true,items:[1,2]});
+  assert.equal(parseAnalyzerJson('not json'), null);
+  assert.equal(parseAnalyzerJson('{"broken":'), null);
 });
