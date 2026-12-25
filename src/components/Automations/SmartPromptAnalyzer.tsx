@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, RefreshCw, Sparkles } from 'lucide-react';
 import { PromptAnalysisResult } from '../../types';
 import { auth } from '../../lib/supabase';
@@ -12,20 +12,24 @@ export const SmartPromptAnalyzer: React.FC<Props> = ({ currentPrompt, onAnalysis
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
   const [success,setSuccess]=useState('');
-  useEffect(()=>{setSuccess('');setError('');},[currentPrompt]);
+  const currentPromptRef=useRef(currentPrompt);
+  useEffect(()=>{currentPromptRef.current=currentPrompt;setSuccess('');setError('');},[currentPrompt]);
 
   const analyze=async()=>{
     if(!currentPrompt.trim()){setError('पहले AI को क्या करना है, वह लिखें।');return;}
+    const promptSnapshot=currentPrompt;
     setLoading(true);setError('');setSuccess('');
     try{
       const token=await auth.currentUser?.getIdToken();
       if(!token) throw new Error('Prompt analyze करने के लिए sign in करें.');
-      const res=await fetch('/api/openai/analyze-prompt',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},credentials:'same-origin',body:JSON.stringify({prompt:currentPrompt})});
+      const res=await fetch('/api/openai/analyze-prompt',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},credentials:'same-origin',body:JSON.stringify({prompt:promptSnapshot})});
       const data=await res.json().catch(()=>null);
       if(!res.ok||!data?.analysis) throw new Error(data?.error||'Prompt analysis failed.');
+      if(currentPromptRef.current!==promptSnapshot) throw new Error('Prompt changed while analysis was running. Run setup again to analyze the latest version.');
       onAnalysisComplete(data.analysis);
       const count=Array.isArray(data.analysis.button_groups)?data.analysis.button_groups.length:0;
-      setSuccess(`Setup ready. Original prompt unchanged · ${count} button flow${count===1?'':'s'} detected.`);
+      const status=data.analysis_status==='success'?'Analysis complete':data.analysis_status==='partial'?'Partial local analysis':'Local fallback analysis';
+      setSuccess(`${status}. Original prompt unchanged · ${count} button flow${count===1?'':'s'} detected${data.source_prompt_hash?' · version verified':''}.`);
     }catch(e:any){setError(e?.message||'Prompt analyze नहीं हो पाया.');}
     finally{setLoading(false)}
   };
