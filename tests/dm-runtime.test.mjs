@@ -6,6 +6,9 @@ import { transform } from 'esbuild';
 
 const source = (await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/index.ts', import.meta.url), 'utf8'))
   .replace(/^import .*;\n/gm, '');
+const previewSource = await fs.readFile(new URL('../api/openai/chat.ts', import.meta.url), 'utf8');
+const builderSource = await fs.readFile(new URL('../src/components/Automations/AutomationBuilder.tsx', import.meta.url), 'utf8');
+const previewUiSource = await fs.readFile(new URL('../src/components/Automations/AiAssistantSetup.tsx', import.meta.url), 'utf8');
 const compiled = await transform((await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/interactiveButtons.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/dmTurns.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/openaiConfig.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/customerFacts.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/smartMemory.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/salesPresentation.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/catalogRuntime.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+source + '\nglobalThis.helpers = { getPlanQuota, aiTimeoutMs, canReuseSharedReply, sendInstagramText };', { loader: 'ts', format: 'esm' });
 function runtime(fetch = globalThis.fetch, env = {}) {
   const context = vm.createContext({ console, fetch, AbortSignal, setTimeout, clearTimeout, performance, crypto: globalThis.crypto,
@@ -72,4 +75,16 @@ test('configured button groups use the shared reply generation instead of a seco
   assert.match(source, /applyConfiguredInstagramButtonGroup/);
   assert.match(source, /buttonGroups: configuredButtonGroups/);
   assert.match(source, /const buttonRequired = \(configuredButtonGroups\.length > 0/);
+});
+
+
+test('AI preview shares live prompt compilation and returns the Meta interactive payload shape', () => {
+  assert.match(previewSource, /buildInstagramRuntimePrompt/);
+  assert.match(previewSource, /extractInstagramButtons/);
+  assert.match(previewSource, /instagramButtonMessage/);
+  assert.match(previewSource, /messagePayload:instagramButtonMessage/);
+  assert.match(builderSource, /buttonGroups:aiButtonGroups,tone,language/);
+  assert.match(builderSource, /onTestButton=\{payload=>void testAI\(payload\)\}/);
+  assert.match(previewUiSource, /aria-label="Preview Instagram postback buttons"/);
+  assert.match(previewUiSource, /aria-label="Preview Instagram quick replies"/);
 });
