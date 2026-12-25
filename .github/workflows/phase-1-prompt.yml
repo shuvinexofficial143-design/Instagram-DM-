@@ -1,0 +1,33 @@
+name: Phase 1 Prompt Engine
+on:
+  push:
+    branches: [work/unified-dm-runtime-hardening-20261225]
+
+permissions:
+  contents: read
+
+jobs:
+  phase-1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: TypeScript check
+        run: bun run lint
+      - name: Prompt engine and live-preview parity tests
+        run: |
+          node --import tsx --test tests/prompt-structure.test.mjs
+          bun run test:dm
+      - name: Production build
+        run: bun run build
