@@ -1,4 +1,4 @@
-import {DM_AI_MODEL,chatModelParams,customerAwareBusinessPrompt,buildInstagramRuntimePrompt} from '../../supabase/functions/instagram-live-webhook/openaiConfig.js';
+import {DM_AI_MODEL,chatModelParams,prepareInstagramPromptContext} from '../../supabase/functions/instagram-live-webhook/openaiConfig.js';
 import {extractConfiguredInstagramButtonGroups,extractInstagramButtons,applyConfiguredInstagramButtonGroup,instagramButtonMessage,promptAllowsInteractiveButtons,promptDisablesInteractiveButtons,customerRequestsInstagramButtons,pendingCustomerField} from '../../supabase/functions/instagram-live-webhook/interactiveButtons.js';
 import {scanCustomerFacts} from '../../supabase/functions/instagram-live-webhook/customerFacts.js';
 import { createClient } from '@supabase/supabase-js';
@@ -84,20 +84,16 @@ export default async function handler(req: any, res: any) {
       const previewHistory=cleanHistory(req.body.history);
       const sources=[...previewHistory.filter(m=>m.role==='user').map((m,i)=>({id:'preview-'+i,text:m.content,timestamp:new Date(i).toISOString()})),{id:'preview-current',text:input,timestamp:new Date().toISOString()}];
       const scanned=await scanCustomerFacts({key:OPENAI_API_KEY,sources,history:previewHistory,fetcher:httpFetch});
-      const ownerPrompt=customerAwareBusinessPrompt(req.body.systemInstruction,req.body.customerUsername||req.body.senderUsername||'');
       const suppliedGroups=Array.isArray(req.body.buttonGroups)?req.body.buttonGroups.slice(0,20):[];
-      const suppliedGroupPrompt=suppliedGroups.map((group:any)=>'[[BUTTON_GROUP]]'+JSON.stringify(group)+'[[/BUTTON_GROUP]]').join('\n');
-      const configuredGroups=extractConfiguredInstagramButtonGroups([ownerPrompt,suppliedGroupPrompt].filter(Boolean).join('\n'));
-      const buttonsDisabled=promptDisablesInteractiveButtons(ownerPrompt);
-      const buttonsEnabled=!buttonsDisabled&&(configuredGroups.length>0||promptAllowsInteractiveButtons(ownerPrompt)||customerRequestsInstagramButtons(input));
+      const promptContext=prepareInstagramPromptContext(req.body.systemInstruction,req.body.customerUsername||req.body.senderUsername||'',{
+        replySettings:{tone:String(req.body?.tone||'Friendly').slice(0,80),language:String(req.body?.language||'Auto detect').slice(0,80),human_handoff:true},
+        buttonGroups:suppliedGroups,
+      });
+      const configuredGroups=extractConfiguredInstagramButtonGroups(promptContext.baseSystemPrompt);
+      const buttonsDisabled=promptDisablesInteractiveButtons(promptContext.baseSystemPrompt);
+      const buttonsEnabled=!buttonsDisabled&&(configuredGroups.length>0||promptAllowsInteractiveButtons(promptContext.baseSystemPrompt)||customerRequestsInstagramButtons(input));
       const pendingField=pendingCustomerField(previewHistory);
-      const replySettings=[
-        '# REPLY SETTINGS',
-        'Tone: '+String(req.body?.tone||'Friendly').slice(0,80)+'.',
-        'Language: '+String(req.body?.language||'Auto detect').slice(0,80)+'.',
-        'Human handoff: enabled.',
-      ].join(' ');
-      const systemPrompt=buildInstagramRuntimePrompt([ownerPrompt,replySettings].filter(Boolean).join('\n'),{
+      const systemPrompt=promptContext.buildRuntimePrompt({
         buttonsEnabled,buttonGroups:configuredGroups,pendingField,
         automatedReplyCount:previewHistory.filter(message=>message.role==='assistant').length,
       });
@@ -122,26 +118,22 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ ok: false, error: 'Message text is required.' });
   }
 
-  let systemInstruction: string;
-  try {systemInstruction = customerAwareBusinessPrompt(
-    req.body?.systemInstruction ||
-      'You are a helpful Instagram DM assistant. Reply naturally, briefly, and only about the business.',
-    req.body?.customerUsername || req.body?.senderUsername || ''
-  );}catch(error:any){return res.status(400).json({ok:false,error:error.message});}
-
-  const language = String(req.body?.language || 'Auto Detect');
-  const personality = String(req.body?.personality || 'Friendly');
-  const assistantName = String(req.body?.assistantName || 'Sales Assistant');
-
-  const systemContent = [
-    systemInstruction,
-    `Assistant name: ${assistantName}.`,
-    `Tone/personality: ${personality}.`,
-    language !== 'Auto Detect'
-      ? `Reply in ${language} unless the user explicitly asks for another language.`
-      : 'Automatically reply in the language used by the customer.',
-    'This is an Instagram DM conversation. Keep the answer concise, natural, helpful, and suitable for chat.',
-  ].join('\n');
+  let systemContent: string;
+  try {
+    const promptContext=prepareInstagramPromptContext(
+      req.body?.systemInstruction || 'You are a helpful Instagram DM assistant. Reply naturally, briefly, and only about the business.',
+      req.body?.customerUsername || req.body?.senderUsername || '',
+      {replySettings:{
+        assistantName:String(req.body?.assistantName||'Sales Assistant'),
+        tone:String(req.body?.personality||'Friendly'),
+        language:String(req.body?.language||'Auto Detect'),
+        human_handoff:true,
+      }},
+    );
+    systemContent=promptContext.buildRuntimePrompt();
+  } catch(error:any) {
+    return res.status(400).json({ok:false,error:error?.message||'The business prompt is invalid.'});
+  }
 
   const history = cleanHistory(req.body?.history);
   const controller = new AbortController();
