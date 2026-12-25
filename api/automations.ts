@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {businessPrompt} from '../supabase/functions/instagram-live-webhook/openaiConfig.js';
 import { typedFetch as httpFetch } from '../src/server/typedFetch.js';
 import { guestStoreHeaders } from '../src/server/guestStoreAuth.js';
@@ -6,6 +7,23 @@ import {getAdminSupportSession} from '../src/server/adminSupport.js';
 import {runAdminOperation} from '../src/server/adminOperations.js';
 
 const GUEST_COOKIE = 'autoreply_guest_workspace';
+
+export function validatePromptAnalysisMetadata(automation:any):void {
+  for(const action of Array.isArray(automation?.actions)?automation.actions:[]){
+    if(action?.type!=='ai_chatbot')continue;
+    const prompt=String(action.ai_system_instruction||'');
+    const metadata=action.ai_prompt_analysis;
+    if(!metadata||typeof metadata!=='object'){delete action.ai_prompt_analysis;continue;}
+    const actualHash=createHash('sha256').update(prompt,'utf8').digest('hex');
+    const status=['success','partial','fallback'].includes(String(metadata.analysis_status))?String(metadata.analysis_status):'fallback';
+    const language=['Hindi','English','Hinglish','Mixed','Unknown'].includes(String(metadata.detected_language))?String(metadata.detected_language):'Unknown';
+    if(Number(metadata.analysis_version)!==1||String(metadata.source_prompt_hash||'')!==actualHash){
+      delete action.ai_prompt_analysis;
+      continue;
+    }
+    action.ai_prompt_analysis={analysis_status:status,analysis_version:1,source_prompt_hash:actualHash,detected_language:language,analyzed_at:new Date().toISOString()};
+  }
+}
 
 function validateAiButtonGroups(automation: any): string {
   if (!Array.isArray(automation?.actions)) return 'Automation actions must be an array.';
@@ -109,6 +127,7 @@ export default async function handler(req: any, res: any) {
       if(req.method==='POST'){
         const automation=req.body?.automation;
         if(!automation || JSON.stringify(automation).length>100000)return res.status(400).json({ok:false,error:'Invalid automation.'});
+        validatePromptAnalysisMetadata(automation);
         const buttonError=validateAiButtonGroups(automation);
         if(buttonError)return res.status(400).json({ok:false,error:buttonError});
         await operate('admin-automation-save',{automation,overrideLimit:false});
@@ -175,6 +194,7 @@ export default async function handler(req: any, res: any) {
       if (!automation || typeof automation !== 'object') {
         return res.status(400).json({ ok: false, error: 'Automation data is required.' });
       }
+      validatePromptAnalysisMetadata(automation);
       const buttonError=validateAiButtonGroups(automation);
       if(buttonError)return res.status(400).json({ok:false,error:buttonError});
       for(const action of automation.actions||[]){if(action.type==='ai_chatbot'){try{businessPrompt(action.ai_system_instruction);}catch(error:any){return res.status(400).json({ok:false,error:error.message});}}}
