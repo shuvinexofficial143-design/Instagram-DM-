@@ -118,6 +118,10 @@ export function extractConfiguredInstagramButtons(prompt: unknown, section: Inst
     type: 'postback' as const, title: validTitle(label, true), payload: buttonPayload(label, index),
   })), true);
 }
+export function customerRequestsInstagramButtons(message: unknown): boolean {
+  const value = String(message || '');
+  return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,45}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\b[\s\S]{0,35}\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?|chahiye|do)\b|\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?)\b[\s\S]{0,35}\bbuttons?\b|\bbuttons?\b[\s\S]{0,35}\b(?:bana|bhej|dikha|chahiye|do)\b|\bbutton\s+(?:ke|ki|mein|roop)\b|मुझे?\s*बटन|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
+}
 function validTitle(value: unknown, preserveOwnerLabel = false): string {
   let title = String(value || '').trim().replace(/\s+/g, ' ').replace(/^\[|\]$/g, '');
   const semanticTitle = title.replace(/^[^\p{L}\p{N}]+/u, '').trim();
