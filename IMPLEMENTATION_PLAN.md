@@ -21,7 +21,7 @@ All entries are proposed work unless independently verified. Numbers 1–80 pres
 
 11. [x] Detect explicit button flows
 12. [x] Improve local fallback
-13. [x] Distinguish success, partial and fallback
+13. [x] Distinguish success, partial, local fallback and request failure
 14. [x] Support Hindi, English and Hinglish
 15. [x] Extract each explicit button condition
 16. [x] Validate and recover JSON safely
@@ -32,7 +32,7 @@ All entries are proposed work unless independently verified. Numbers 1–80 pres
 21. [x] Expose actionable errors
 22. [x] Validate configuration on publish
 
-**Phase 2 evidence:** The analyzer now extracts clearly written conditional menus in English, Hindi and Hinglish in local fallback mode, while rejecting ambiguous, over-limit and overlong labels rather than rewriting them. AI output is classified as complete or partial; local fallback is classified separately. Responses include prompt SHA-256, analysis quality, button-flow count and safe warnings. The AI request does not ask the model to reproduce the source prompt; normalized output retains the original source unchanged. Existing save validation drops stale hash metadata and rejects invalid button groups before activation. Targeted prompt/compiler tests and TypeScript passed in CI run [51771662535](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51771662535). The broader automation/Sheets step failed, so the full workflow is not green; later workflow steps were skipped.
+**Phase 2 evidence:** The analyzer now extracts clearly written conditional menus in English, Hindi and Hinglish in local fallback mode, while rejecting ambiguous, over-limit and overlong labels rather than rewriting them. AI output is classified as complete or partial; local fallback is classified separately, while invalid requests, authorization failures and rate limits return actionable HTTP errors. Responses include prompt SHA-256, analysis quality, button-flow count and safe warnings. The AI request does not ask the model to reproduce the source prompt; normalized output retains the original source unchanged. Existing save validation drops stale hash metadata and rejects invalid button groups before activation. Targeted prompt/compiler tests and TypeScript passed in CI run [51771662535](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51771662535). The broader automation/Sheets step failed, so the full workflow is not green; later workflow steps were skipped.
 
 ## Phase 3 — Instagram Button Engine
 
