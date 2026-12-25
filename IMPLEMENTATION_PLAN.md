@@ -19,18 +19,20 @@ All entries are proposed work unless independently verified. Numbers 1–80 pres
 
 ## Phase 2 — Prompt Analyzer
 
-11. [ ] Detect explicit button flows
-12. [ ] Improve local fallback
-13. [ ] Distinguish success, partial and failure
-14. [ ] Support Hindi, English and Hinglish
-15. [ ] Extract each explicit button condition
-16. [ ] Validate and recover JSON safely
-17. [ ] Return runtime-relevant metadata
-18. [ ] Stop requesting full prompt reproduction
-19. [ ] Detect stale analysis by prompt hash
-20. [ ] Reject invalid empty analysis
-21. [ ] Expose actionable errors
-22. [ ] Validate configuration on publish
+11. [x] Detect explicit button flows
+12. [x] Improve local fallback
+13. [x] Distinguish success, partial and fallback
+14. [x] Support Hindi, English and Hinglish
+15. [x] Extract each explicit button condition
+16. [x] Validate and recover JSON safely
+17. [x] Return runtime-relevant metadata
+18. [x] Stop requesting full prompt reproduction
+19. [x] Detect stale analysis by prompt hash
+20. [x] Reject invalid empty analysis
+21. [x] Expose actionable errors
+22. [x] Validate configuration on publish
+
+**Phase 2 evidence:** The analyzer now extracts clearly written conditional menus in English, Hindi and Hinglish in local fallback mode, while rejecting ambiguous, over-limit and overlong labels rather than rewriting them. AI output is classified as complete or partial; local fallback is classified separately. Responses include prompt SHA-256, analysis quality, button-flow count and safe warnings. The AI request does not ask the model to reproduce the source prompt; normalized output retains the original source unchanged. Existing save validation drops stale hash metadata and rejects invalid button groups before activation. Targeted prompt/compiler tests and TypeScript passed in CI run [51771662535](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51771662535). The broader automation/Sheets step failed, so the full workflow is not green; later workflow steps were skipped.
 
 ## Phase 3 — Instagram Button Engine
 
