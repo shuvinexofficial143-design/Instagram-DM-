@@ -1,6 +1,6 @@
 # Approved improvement register
 
-All entries are proposed work unless independently verified. Numbers 1–80 preserve the original requested scope. Architecture and testing phases include supporting tasks. Phase 1 is implemented and its focused checks passed on the isolated hardening branch; the broader regression suite still has a Phase 3 button-test failure. Phases 2–10 remain untouched by this sequential pass.
+All entries are proposed work unless independently verified. Numbers 1–80 preserve the original requested scope. Architecture and testing phases include supporting tasks. Phases 1–3 are implemented on the isolated hardening branch and the full CI validate and support workflows passed on the Phase 3 head. Phases 4–10 remain pending; the 40 acceptance scenarios and real Meta delivery are not yet complete.
 
 ## Phase 1 — System Prompt Engine
 
@@ -36,22 +36,24 @@ All entries are proposed work unless independently verified. Numbers 1–80 pres
 
 ## Phase 3 — Instagram Button Engine
 
-23. [ ] Replace broad negative regex
-24. [ ] Separate global permission from contextual restrictions
-25. [ ] Build real interactive payloads
-26. [ ] Preserve owner labels
-27. [ ] Use stable unique payload IDs
-28. [ ] Validate malformed JSON
-29. [ ] Validate three-button project limit before publish
-30. [ ] Avoid converting ordinary lists
-31. [ ] Provide routing timeout fallback
-32. [ ] Match intent and conversation state
-33. [ ] Track repeated menus
-34. [ ] Route postbacks to next step
-35. [ ] Keep questions and buttons together
-36. [ ] Handle actual Meta delivery errors
-37. [ ] Distinguish quick replies and postbacks
-38. [ ] Render preview from delivery payload
+23. [x] Replace broad negative regex with explicit global and contextual policy rules
+24. [x] Separate global permission from turn-specific restrictions
+25. [x] Build validated Meta postback, web URL and quick-reply payloads
+26. [x] Preserve owner labels; reject labels that exceed platform limits instead of silently rewriting
+27. [x] Generate deterministic title-based payload IDs and enforce uniqueness within each menu
+28. [x] Reject malformed, mixed and multiple interactive JSON markers safely
+29. [x] Enforce the three-choice project limit in runtime and publish validation
+30. [x] Keep ordinary numbered/bulleted lists as text unless a clear choice prompt is present
+31. [x] Provide an explicit, truthful fallback when AI routing of a selected button times out
+32. [x] Apply matching contextual restrictions using customer intent and pending-field state
+33. [x] Persist sent-menu metadata and suppress identical menus after a selection unless requested
+34. [x] Pass postback/quick-reply selection type, title and payload into the next reply decision
+35. [x] Keep the question and interactive choices in one delivery payload
+36. [x] Record Meta error code/subcode/type and reconnect/delivery-rejection classification
+37. [x] Keep quick replies and postbacks as distinct event and payload types
+38. [x] Render the preview from the same delivery payload builder used by live sends
+
+**Phase 3 evidence:** Full CI validate run [51797350267](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51797350267) and support run [51797354558](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51797354558) passed on the Phase 3 head. TypeScript, prompt/live-preview parity, UI, connection, Meta invalid-token recovery, automation/Sheets, customer data, DM runtime, durable queue, guest authorization, support security, billing, migrations, catalog, cleanup, invoices, lifecycle, dashboard hydration, admin security and production bundle all passed. Real Meta message delivery and the 40 acceptance scenarios remain unverified; no production deploy or Supabase migration was performed.
 
 ## Phase 4 — AI Reply Runtime
 
