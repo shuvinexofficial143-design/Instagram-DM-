@@ -2241,14 +2241,14 @@ Deno.serve(async (req: Request) => {
         );
         }finally{turnWatch?.stop();}
         if(typeof generated === "string") {
-          const parsedReply = extractInstagramButtons(generated, buttonPermission);
-          const configuredReply = buttonPermission && configuredButtonGroups.length
-            ? applyConfiguredInstagramButtonGroup(generated, configuredButtonGroups)
-            : null;
-          responseText = configuredReply?.groupId ? configuredReply.text : parsedReply.text;
-          responseButtons = configuredReply?.groupId ? configuredReply.buttons : parsedReply.buttons;
-          responseQuickReplies = configuredReply?.groupId ? configuredReply.quickReplies : parsedReply.quickReplies;
-          responseButtonGroupId = configuredReply?.groupId || "";
+          const configuredReply = applyConfiguredInstagramButtonGroup(
+            generated, buttonPermission ? configuredButtonGroups : [],
+          );
+          const parsedReply = extractInstagramButtons(configuredReply.text, buttonPermission);
+          responseText = configuredReply.groupId ? configuredReply.text : parsedReply.text;
+          responseButtons = configuredReply.groupId ? configuredReply.buttons : parsedReply.buttons;
+          responseQuickReplies = configuredReply.groupId ? configuredReply.quickReplies : parsedReply.quickReplies;
+          responseButtonGroupId = configuredReply.groupId || "";
           if (configuredReply?.groupId) {
             console.log("[LIVE_DM_CONFIGURED_BUTTON_GROUP]", { groupId: configuredReply.groupId, buttonCount: responseButtons.length, quickReplyCount: responseQuickReplies.length });
           }
