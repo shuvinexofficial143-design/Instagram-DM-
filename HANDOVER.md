@@ -1,14 +1,19 @@
 # Handover
 
 ## Current position
-Documentation-only audit on fix/unified-dm-runtime, based on 865a4e05771f42a49bc2509d797eee0b78c31b18. The branch was originally created from main. No implementation or production verification is claimed here.
+Phase 1 — System Prompt Engine is implemented on `work/unified-dm-runtime-hardening-20261225`. Validated commit: `be4473548b190a877e70df0375d2bdeb7584bf7d`. Pull request #82 remains draft/open; `main` is unchanged.
+
+## Phase 1 verification
+- TypeScript check passed.
+- Prompt structure/compiler: 25 passed, 0 failed.
+- DM runtime and live/preview parity: 11 passed, 0 failed.
+- UI, connection and Meta invalid-token recovery steps passed.
+- Vercel preview build READY: https://instagram-rngsxs14h-nageshvarparamar764-5823.vercel.app
+- Full CI subsequently stopped at a Phase 3 button-permission test in `tests/instagram-interactive-buttons.test.mjs:24`; subsequent full-suite steps were skipped.
+- No production deployment, Supabase migration, Edge Function deploy or real Meta delivery test occurred.
 
 ## Next work
-1. Read AGENTS.md, PROJECT_MEMORY.md, ARCHITECTURE.md, IMPLEMENTATION_PLAN.md, KNOWN_ISSUES.md and TEST_REPORT.md.
-2. Fetch the current branch head and inspect intervening commits. Coordinate ownership if another agent is active.
-3. Start with analyzer status and schema validation, then contextual button routing and centralized runtime. Add focused synthetic tests before replacing legacy paths.
-4. Check persistence, versioning, preview parity and regression coverage. Keep migrations additive and review dependencies before deletion.
-5. Record exact commands, outcomes, commit IDs and remaining blockers. Do not deploy or mutate production without authorization.
+Start Phase 2 — Prompt Analyzer only after the user asks to continue. Keep the Phase 3 CI blocker visible; do not mix its fix into Phase 2 unless the user explicitly changes the phase order. Recheck branch head and PR activity before editing because another agent may be active.
 
 ## Multi-agent handoff template
 - Branch and head
