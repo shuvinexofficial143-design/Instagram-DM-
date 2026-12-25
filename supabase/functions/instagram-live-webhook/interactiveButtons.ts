@@ -28,7 +28,7 @@ export function promptDisablesInteractiveButtons(prompt: unknown): boolean {
     // Conditional owner rules are retained in the prompt and handled for that
     // context only; they must not switch off every other button flow.
     const contextual = /(?:\b(?:when|if|unless|except|during|while|only when|for customers who|for users who)\b|(?:जब|अगर|यदि|जब तक|के दौरान|के समय|सिर्फ जब|के लिए जो))/iu.test(clause);
-    const scopedArea = /\b(?:in|for|on)\s+(?:the\s+)?(?:welcome|greeting|opening|pricing|price|checkout|order|support|handoff|faq|product browsing|catalog|first message|first turn)\b|(?:स्वागत|शुरुआती संदेश|कीमत पूछने|ऑर्डर|चेकआउट|सपोर्ट|हैंडऑफ|उत्पाद देखने)/iu.test(clause);
+    const scopedArea = /\b(?:in|for|on)\s+(?:the\s+)?(?:welcome|greeting|opening|pricing|price|checkout|order|support|handoff|faq|product browsing|catalog|first message|first reply|first turn|phone|name|address|pincode|contact details)\b|(?:स्वागत|शुरुआती संदेश|कीमत पूछने|ऑर्डर|चेकआउट|सपोर्ट|हैंडऑफ|उत्पाद देखने)/iu.test(clause);
     const explicitlyGlobal = /(?:\b(?:at all|anywhere|ever|under any circumstances|in every reply|in all replies)\b|बिल्कुल नहीं|किसी भी स्थिति में|कभी भी नहीं)/iu.test(clause);
     if ((contextual || scopedArea) && !explicitlyGlobal) return false;
 
