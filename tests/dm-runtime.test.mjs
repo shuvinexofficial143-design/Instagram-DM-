@@ -80,7 +80,7 @@ test('AI-generated buttons are sent inside an Instagram Generic Template card',a
 test('configured button groups use the shared reply generation instead of a second classifier request', () => {
   assert.doesNotMatch(source, /detectConfiguredInstagramButtonGroup/);
   assert.match(source, /applyConfiguredInstagramButtonGroup/);
-  assert.match(source, /buttonGroups: configuredButtonGroups/);
+  assert.match(source, /buttonGroups: buttonPermission \? configuredButtonGroups : \[\]/);
   assert.match(source, /const buttonRequired = \(configuredButtonGroups\.length > 0/);
 });
 
@@ -98,8 +98,8 @@ test('AI preview shares live prompt compilation and returns the Meta interactive
   assert.match(previewSource, /extractInstagramButtons/);
   assert.match(previewSource, /instagramButtonMessage/);
   assert.match(previewSource, /messagePayload:instagramButtonMessage/);
-  assert.match(builderSource, /buttonGroups:aiButtonGroups,tone,language/);
-  assert.match(builderSource, /onTestButton=\{payload=>void testAI\(payload\)\}/);
+  assert.match(builderSource, /buttonGroups:aiButtonGroups,tone,language,selectedButton:selectedButton\|\|null/);
+  assert.match(builderSource, /onTestButton=\{selection=>void testAI\(selection\.title,selection\)\}/);
   assert.match(previewUiSource, /aria-label="Preview Instagram postback buttons"/);
   assert.match(previewUiSource, /aria-label="Preview Instagram quick replies"/);
 });
