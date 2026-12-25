@@ -1,3 +1,4 @@
+type RuntimeFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 import {DM_AI_MODEL,chatModelParams} from './openaiConfig.js';
 import {matchInstagramAdProduct,matchSharedInstagramMedia,type InstagramAdSource} from './adAttribution.js';
 import {customerFactsInstructions,customerFactValues,canonicalCustomerField,repeatedCustomerQuestion,customerDetailFallback,type CustomerFacts} from './customerFacts.js';
@@ -366,8 +367,8 @@ function discountPriceLabel(price:string,percent:number):string {
  return '₹'+discounted.toLocaleString('en-IN',{maximumFractionDigits:2})+' (10% verified follow offer; regular '+price+')';
 }
 
-export async function generateCatalogReply(options:{key:string;model?:string;systemPrompt:string;history:any[];text:string;images?:string[];catalog?:RuntimeCatalog|null;catalogWarning?:string;timeoutMs?:number;maxTokens?:number;temperature?:number;fetcher?:typeof fetch;memory?:MemorySnapshot|null;memorySettings?:any;continuity?:any;manualAnchorId?:string;customerFacts?:(CustomerFacts&{configuredFields?:string[]})|null;historySearch?:(query:string)=>Promise<any>;onUsage?:(usage:any)=>void;signal?:AbortSignal;postId?:string;adSource?:InstagramAdSource|null;sharedMediaRefs?:string[];sharedMediaUnknown?:boolean;sharedMediaContext?:string;recentPhotoUrls?:string[];followStatus?:boolean|null;followDiscountPercent?:number;previousCustomerImages?:string[]}):Promise<CatalogReply>{
- const callFetch=options.fetcher||fetch;
+export async function generateCatalogReply(options:{key:string;model?:string;systemPrompt:string;history:any[];text:string;images?:string[];catalog?:RuntimeCatalog|null;catalogWarning?:string;timeoutMs?:number;maxTokens?:number;temperature?:number;fetcher?:RuntimeFetch;memory?:MemorySnapshot|null;memorySettings?:any;continuity?:any;manualAnchorId?:string;customerFacts?:(CustomerFacts&{configuredFields?:string[]})|null;historySearch?:(query:string)=>Promise<any>;onUsage?:(usage:any)=>void;signal?:AbortSignal;postId?:string;adSource?:InstagramAdSource|null;sharedMediaRefs?:string[];sharedMediaUnknown?:boolean;sharedMediaContext?:string;recentPhotoUrls?:string[];followStatus?:boolean|null;followDiscountPercent?:number;previousCustomerImages?:string[]}):Promise<CatalogReply>{
+ const callFetch:RuntimeFetch=options.fetcher||(globalThis.fetch as RuntimeFetch);
  const images=[...new Set((options.images||[]).map(url=>safeImageUrl(url,true)).filter(Boolean))];
  if(images.length>5)return {text:catalogHindi(options.text)?'एक बार में अधिकतम पाँच फोटो भेजिए, ताकि हर डिज़ाइन सही से देखा जा सके।':'Please send up to five photos at a time so I can check every design.',warning:'Too many customer images for one comparison.'};
  const deadline=Date.now()+(images.length?25000:Math.max(options.timeoutMs||10000,14000));
