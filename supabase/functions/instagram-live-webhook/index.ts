@@ -8,6 +8,7 @@ import { loadCatalog, buildCatalogPage, prepareCatalogDelivery, catalogDeliveryP
 import {normalizeInstagramAdSource,extractInstagramSharedMedia} from "./adAttribution.js";
 import {extractSharedInstagramMediaContext,enrichSharedInstagramMediaContext,formatSharedInstagramMediaContext,sharedMediaFallbackMessage} from './sharedReelContext.ts';
 import {formatConversationalSalesText} from './salesPresentation.ts';
+import {validateCriticalOwnerRules} from './criticalOwnerRules.ts';
 import {classifyInstagramApiError} from './instagramApiError.ts';
 import {extractInstagramButtons,instagramButtonMessage,promptAllowsInteractiveButtons,promptDisablesInteractiveButtons,promptRequiresInteractiveButtons,promptRestrictsInteractiveButtonsForContext,customerRequestsInstagramButtons,pendingCustomerField,extractConfiguredInstagramButtonGroups,applyConfiguredInstagramButtonGroup,shouldSuppressRepeatedInstagramMenu,type InstagramInteractiveButton,type InstagramQuickReply} from './interactiveButtons.ts';
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -2337,6 +2338,26 @@ Deno.serve(async (req: Request) => {
     }
     // Preserve owner-authored button-group questions verbatim; only ordinary prose is sales-formatted.
     if(!sendCatalog&&!responseButtons.length&&!responseQuickReplies.length)responseText=formatConversationalSalesText(responseText);
+
+    // Fail closed on high-impact claims that cannot be verified from owner
+    // instructions, the selected catalog and this customer's verified facts.
+    if(!sendCatalog&&responseText){
+      const criticalRuleCheck=validateCriticalOwnerRules({
+        draft:responseText,
+        ownerPrompt:systemPrompt,
+        evidenceText:{catalog:selectedCatalog?.products||[],catalogName:selectedCatalog?.name||''},
+        currentCustomerFacts:scannedCustomerFacts?.facts||{},
+        verifiedOrder:false,
+        language:/[\\p{Script=Devanagari}]/u.test(item.text)?'hi':'en',
+      });
+      if(!criticalRuleCheck.ok){
+        console.warn('[LIVE_DM_CRITICAL_OWNER_RULE_BLOCKED]',{messageId:item.messageId,violations:criticalRuleCheck.violations});
+        responseText=criticalRuleCheck.safeReply;
+        responseButtons=[];
+        responseQuickReplies=[];
+        responseButtonGroupId='';
+      }
+    }
     const outgoingTextKey = normalizeReplyCacheKey(responseText);
     const outgoingMemoryKey = `${igUserId}:${outgoingTextKey}`;
     pendingOutboundMemory.set(outgoingMemoryKey, {
