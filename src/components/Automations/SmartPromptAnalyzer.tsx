@@ -13,7 +13,8 @@ export const SmartPromptAnalyzer: React.FC<Props> = ({ currentPrompt, onAnalysis
   const [error,setError]=useState('');
   const [success,setSuccess]=useState('');
   const currentPromptRef=useRef(currentPrompt);
-  useEffect(()=>{currentPromptRef.current=currentPrompt;setSuccess('');setError('');},[currentPrompt]);
+  currentPromptRef.current=currentPrompt;
+  useEffect(()=>{setSuccess('');setError('');},[currentPrompt]);
 
   const analyze=async()=>{
     if(!currentPrompt.trim()){setError('पहले AI को क्या करना है, वह लिखें।');return;}
