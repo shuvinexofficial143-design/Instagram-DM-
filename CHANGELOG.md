@@ -35,3 +35,13 @@
 - Persisted interactive payload metadata and added structured Meta delivery-error diagnostics.
 - Updated the assistant preview to render the canonical live delivery payload and simulate postback versus quick-reply selection.
 - Full CI validate and support workflows passed on the Phase 3 head; real Meta delivery and 40 acceptance scenarios remain pending.
+
+
+## 2026-12-25 — Phase 4 AI Reply Runtime (in progress)
+- Centralized the vision model ID alongside the shared DM model configuration.
+- Removed the secondary sales-layout model request; presentation layout now uses deterministic intent rules after the primary reply, reducing duplicate AI latency/cost.
+- Parallelized independent catalog loading and image preparation.
+- Tightened customer-detail handling to ask at most one question per reply, including retry guidance and fallback collection.
+- Preserved first-contact exact welcome, configured fallback text, verified catalog/customer facts, owner language priority and shared live/preview generation.
+- CI validate run 51808759528 passed TypeScript, full regression steps and production build.
+- Phase 4 remains in progress: the dedicated critical owner-rule validator is the remaining item.
