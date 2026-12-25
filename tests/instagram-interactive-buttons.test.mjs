@@ -193,7 +193,7 @@ test('AI may return one or two buttons without padding to three',()=>{
 });
 test('quick replies remain a distinct supported payload type and are capped at three',()=>{
  const options=Array.from({length:3},(_,i)=>({title:'Option '+(i+1),payload:'option_'+(i+1)}));
- const r=mod.extractInstagramButtons('Choose one.\\n[[IG_BUTTONS]]'+JSON.stringify({quick_replies:options})+'[[/IG_BUTTONS]]',true);
+ const r=mod.extractInstagramButtons('Choose one.\n[[IG_BUTTONS]]'+JSON.stringify({quick_replies:options})+'[[/IG_BUTTONS]]',true);
  assert.equal(r.buttons.length,0);
  assert.equal(r.quickReplies.length,3);
  const message=mod.instagramButtonMessage(r.text,r.buttons,r.quickReplies);
@@ -202,7 +202,7 @@ test('quick replies remain a distinct supported payload type and are capped at t
 });
 test('four postback options are rejected rather than converted to quick replies',()=>{
  const options=Array.from({length:4},(_,i)=>({type:'postback',title:'Choice '+(i+1),payload:'choice_'+(i+1)}));
- const r=mod.extractInstagramButtons('Choose.\\n[[IG_BUTTONS]]'+JSON.stringify({buttons:options})+'[[/IG_BUTTONS]]',true);
+ const r=mod.extractInstagramButtons('Choose.\n[[IG_BUTTONS]]'+JSON.stringify({buttons:options})+'[[/IG_BUTTONS]]',true);
  assert.equal(r.buttons.length,0);
  assert.equal(r.quickReplies.length,0);
  assert.equal(r.text,'Choose.');
@@ -258,7 +258,8 @@ test('real-button prohibition is contextual and does not misread fake-text guida
  assert.equal(mod.promptDisablesInteractiveButtons('Never use buttons.'),true);
  assert.equal(mod.promptDisablesInteractiveButtons('Do not show fake text buttons; use real Instagram buttons.'),false);
  assert.equal(mod.promptDisablesInteractiveButtons('Do not omit buttons from the welcome message.'),false);
- assert.equal(mod.promptDisablesInteractiveButtons('Buttons are not allowed for this flow.'),false);\n assert.equal(mod.promptRestrictsInteractiveButtonsForContext('Buttons are not allowed for this flow.',{message:'Pricing',firstTurn:false}),true);
+ assert.equal(mod.promptDisablesInteractiveButtons('Buttons are not allowed for this flow.'),false);
+ assert.equal(mod.promptRestrictsInteractiveButtonsForContext('Buttons are not allowed for this flow.',{message:'Pricing',firstTurn:false}),true);
 });
 test('duplicate postback payloads are made deterministic and unique',()=>{
  const result=mod.normalizeInstagramButtons([
@@ -309,25 +310,25 @@ test('owner labels are preserved exactly when valid and rejected rather than rew
 });
 
 test('malformed and mixed interactive JSON blocks are stripped and never sent to Meta',()=>{
- const malformed=mod.extractInstagramButtons('Choose.\\n[[IG_BUTTONS]]{bad json}[[/IG_BUTTONS]]',true);
+ const malformed=mod.extractInstagramButtons('Choose.\n[[IG_BUTTONS]]{bad json}[[/IG_BUTTONS]]',true);
  assert.equal(malformed.text,'Choose.');
  assert.deepEqual(malformed.buttons,[]);
- const mixed=mod.extractInstagramButtons('Choose.\\n[[IG_BUTTONS]]'+JSON.stringify({buttons:[{type:'postback',title:'Plans',payload:'plans'}],quick_replies:[{title:'Demo',payload:'demo'}]})+'[[/IG_BUTTONS]]',true);
+ const mixed=mod.extractInstagramButtons('Choose.\n[[IG_BUTTONS]]'+JSON.stringify({buttons:[{type:'postback',title:'Plans',payload:'plans'}],quick_replies:[{title:'Demo',payload:'demo'}]})+'[[/IG_BUTTONS]]',true);
  assert.deepEqual(mixed.buttons,[]);
  assert.deepEqual(mixed.quickReplies,[]);
  assert.equal(mod.instagramButtonMessage('Choose', [{type:'postback',title:'A',payload:'a'}], [{title:'B',payload:'b'}]),null);
 });
 
 test('ordinary option-like setup lists are not converted without a direct choice prompt',()=>{
- const message='Available options for the setup process are described below:\\n1. Connect account\\n2. Configure reply rules\\n3. Test the automation';
+ const message='Available options for the setup process are described below:\n1. Connect account\n2. Configure reply rules\n3. Test the automation';
  const result=mod.extractInstagramButtons(message,true);
  assert.deepEqual(result.buttons,[]);
  assert.equal(result.text,message);
 });
 
 test('generated payload identifiers are stable across menu ordering for non-Latin labels',()=>{
- const first=mod.extractInstagramButtons('इनमें से चुनें:\\n1. सहायता\\n2. कीमत',true);
- const second=mod.extractInstagramButtons('इनमें से चुनें:\\n1. कीमत\\n2. सहायता',true);
+ const first=mod.extractInstagramButtons('इनमें से चुनें:\n1. सहायता\n2. कीमत',true);
+ const second=mod.extractInstagramButtons('इनमें से चुनें:\n1. कीमत\n2. सहायता',true);
  const firstByTitle=Object.fromEntries(first.buttons.map(item=>[item.title,item.payload]));
  const secondByTitle=Object.fromEntries(second.buttons.map(item=>[item.title,item.payload]));
  assert.equal(firstByTitle['सहायता'],secondByTitle['सहायता']);
