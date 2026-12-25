@@ -36,8 +36,8 @@ export const AutomationBuilder:React.FC=()=>{
  const[language,setLanguage]=useState(()=>readBuilderPreference('autoreply_default_ai_language','Auto detect')); const[tone,setTone]=useState(()=>readBuilderPreference('autoreply_default_ai_tone','Friendly')); const[handoff,setHandoff]=useState(true); const[followupEnabled,setFollowupEnabled]=useState(false); const[followupDelayMinutes,setFollowupDelayMinutes]=useState(120); const[advanced,setAdvanced]=useState(false);
  const[delaySeconds,setDelaySeconds]=useState(0); const[tagName,setTagName]=useState(''); const[autoLikeComment,setAutoLikeComment]=useState(false);
  const[testMessage,setTestMessage]=useState(''); const[testError,setTestError]=useState(''); const[testInput,setTestInput]=useState(''); const[testReply,setTestReply]=useState(''); const[testing,setTesting]=useState(false); const[error,setError]=useState('');
- const[testImage,setTestImage]=useState(''),[testSentImage,setTestSentImage]=useState('');const[testCatalog,setTestCatalog]=useState<any>(null);const[testWarning,setTestWarning]=useState('');const[testHistory,setTestHistory]=useState<any[]>([]);const previewVersion=useRef(0);
- useEffect(()=>{previewVersion.current++;setTestImage('');setTestSentImage('');setTestCatalog(null);setTestHistory([]);setTestWarning('');setTestReply('');setTestMessage('');setTesting(false);},[workspaceId,catalogId,aiPrompt,isBuilderOpen]);
+ const[testImage,setTestImage]=useState(''),[testSentImage,setTestSentImage]=useState('');const[testCatalog,setTestCatalog]=useState<any>(null);const[testWarning,setTestWarning]=useState('');const[testButtons,setTestButtons]=useState<Array<{title:string;payload:string}>>([]);const[testQuickReplies,setTestQuickReplies]=useState<Array<{title:string;payload:string}>>([]);const[testHistory,setTestHistory]=useState<any[]>([]);const previewVersion=useRef(0);
+ useEffect(()=>{previewVersion.current++;setTestImage('');setTestSentImage('');setTestCatalog(null);setTestButtons([]);setTestQuickReplies([]);setTestHistory([]);setTestWarning('');setTestReply('');setTestMessage('');setTesting(false);},[workspaceId,catalogId,aiPrompt,isBuilderOpen]);
  const[builderId,setBuilderId]=useState('');
  const[saving,setSaving]=useState(false);const saveInFlight=useRef(false);
  const[catalogChecked,setCatalogChecked]=useState(false);
@@ -87,16 +87,18 @@ export const AutomationBuilder:React.FC=()=>{
   finally{saveInFlight.current=false;setSaving(false);}
  };
  const chooseTestImage=(file:File|null)=>{setTestError('');if(!file){setTestImage('');return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2*1024*1024){setTestError('Choose a JPG, PNG or WebP image up to 2 MB.');return;}const version=previewVersion.current;const reader=new FileReader();reader.onload=()=>{if(version===previewVersion.current)setTestImage(String(reader.result||''));};reader.onerror=()=>setTestError('Image could not be opened.');reader.readAsDataURL(file);};
- const testAI=async()=>{
-  if((!testInput.trim()&&!testImage)||testing||!aiPrompt.trim())return;
-  const version=previewVersion.current,message=testInput.trim(),image=testImage;setTestMessage(message||'Product image');setTestSentImage(image);setTestError('');setTestWarning('');setTesting(true);setTestReply('');setTestCatalog(null);
+ const testAI=async(messageOverride?:string)=>{
+  const message=String(messageOverride??testInput).trim();
+  if((!message&&!testImage)||testing||!aiPrompt.trim())return;
+  const version=previewVersion.current,image=testImage;
+  setTestMessage(message||'Product image');setTestSentImage(image);setTestError('');setTestWarning('');setTesting(true);setTestReply('');setTestCatalog(null);setTestButtons([]);setTestQuickReplies([]);
   try{
    const token=await(await import('../../lib/supabase')).auth.currentUser?.getIdToken();
-   const previewButtonRules=aiButtonGroups.map(group=>`[[BUTTON_GROUP]]${JSON.stringify(group)}[[/BUTTON_GROUP]]`).join('\n');
-   const r=await fetch('/api/openai/chat',{method:'POST',signal:AbortSignal.timeout(50000),headers:{'Content-Type':'application/json','X-Autoreply-Workspace':workspaceId,...(token?{Authorization:'Bearer '+token}:{})},credentials:'same-origin',body:JSON.stringify({previewMode:'catalog',catalogId,image,text:message,history:testHistory,systemInstruction:[aiPrompt,previewButtonRules,'Tone: '+tone+'. Language: '+language+'.'].filter(Boolean).join('\n')})});
+   const r=await fetch('/api/openai/chat',{method:'POST',signal:AbortSignal.timeout(50000),headers:{'Content-Type':'application/json','X-Autoreply-Workspace':workspaceId,...(token?{Authorization:'Bearer '+token}:{})},credentials:'same-origin',body:JSON.stringify({previewMode:'catalog',catalogId,image,text:message,history:testHistory,systemInstruction:aiPrompt,buttonGroups:aiButtonGroups,tone,language})});
    const payload=await r.json();if(version!==previewVersion.current)return;if(!r.ok||!payload?.ok)throw Error(payload?.error||'AI preview failed.');
-   setTestReply(payload.reply||'');setTestCatalog(payload.catalog||null);setTestWarning(payload.warning||'');setTestHistory(previous=>[...previous,{role:'user',content:message||'[Customer sent a product image]'},{role:'assistant',content:payload.reply||''}].slice(-12));setTestInput('');setTestImage('');
-  }catch(error:any){if(version===previewVersion.current)setTestError(error?.message||'AI test failed. Please retry.');}finally{if(version===previewVersion.current)setTesting(false);}
+   setTestReply(payload.reply||'');setTestCatalog(payload.catalog||null);setTestButtons(Array.isArray(payload.buttons)?payload.buttons.slice(0,3):[]);setTestQuickReplies(Array.isArray(payload.quickReplies)?payload.quickReplies.slice(0,3):[]);setTestWarning(payload.warning||'');
+   setTestHistory(previous=>[...previous,{role:'user',content:message||'[Customer sent a product image]'},{role:'assistant',content:payload.reply||''}].slice(-12));setTestInput('');setTestImage('');
+  }catch(error:any){if(version===previewVersion.current){setTestButtons([]);setTestQuickReplies([]);setTestError(error?.message||'AI test failed. Please retry.');}}finally{if(version===previewVersion.current)setTesting(false);}
  };
 
 
@@ -117,7 +119,7 @@ export const AutomationBuilder:React.FC=()=>{
     </Panel>}
     {step===3&&type==='dm_ai_conversation'&&<AiAssistantSetup
       prompt={aiPrompt} onPromptChange={value=>{setAiPrompt(value);setAiButtonGroups([]);setTestReply('');setTestMessage('');setTestError('');}}
-      testImage={testImage} testSentImage={testSentImage} onTestImageChange={chooseTestImage} testCatalog={testCatalog} testWarning={testWarning} onClearTest={()=>{previewVersion.current++;setTestHistory([]);setTestImage('');setTestSentImage('');setTestCatalog(null);setTestReply('');setTestMessage('');setTestWarning('');setTestError('');setTesting(false);}}
+      testImage={testImage} testSentImage={testSentImage} onTestImageChange={chooseTestImage} testCatalog={testCatalog} testWarning={testWarning} testButtons={testButtons} testQuickReplies={testQuickReplies} onTestButton={payload=>void testAI(payload)} onClearTest={()=>{previewVersion.current++;setTestHistory([]);setTestImage('');setTestSentImage('');setTestCatalog(null);setTestReply('');setTestMessage('');setTestButtons([]);setTestQuickReplies([]);setTestWarning('');setTestError('');setTesting(false);}}
       testInput={testInput} onTestInputChange={setTestInput} testMessage={testMessage} testReply={testReply} testError={testError} testing={testing} onTest={testAI}
       promptTools={<SmartPromptAnalyzer currentPrompt={aiPrompt} onAnalysisComplete={r=>{setAiButtonGroups(r.button_groups||[]);if(r.customer_data_fields?.length)setDataFields(r.customer_data_fields.slice(0,30));setTestReply('');setTestMessage('');}}/>}
       dataControls={<DataCaptureSetup enabled={dataEnabled} onEnabledChange={setDataEnabled} fields={dataFields} onFieldsChange={setDataFields}/>}
