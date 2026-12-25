@@ -1,5 +1,5 @@
 import {registerDmTurn,observeDmTurn,waitForDmTurn,claimDmTurn,finishDmTurn,watchDmTurn,dropUnstoredDmInput,type DmTurn} from './dmTurns.ts';
-import {DM_AI_MODEL,chatModelParams,customerAwareBusinessPrompt,buildInstagramRuntimePrompt} from './openaiConfig.ts';
+import {DM_AI_MODEL,chatModelParams,prepareInstagramPromptContext,safePromptDiagnostics} from './openaiConfig.ts';
 import {prepareInstagramImageForVision} from './imageVision.ts';
 import {scanCustomerFacts,scanConfiguredCustomerFields,customerFactValues,canonicalCustomerField,type CustomerFacts} from './customerFacts.ts';
 import {fetchConversationUsernames,cacheInstagramProfilePhoto} from './instagramProfiles.ts';
@@ -2078,28 +2078,17 @@ Deno.serve(async (req: Request) => {
 
     const scannedCustomerFacts=await customerScan;
     if(dmTurn&&!(await observeDmTurn(admin,dmTurn)).latest){abandonTyping();results.push({messageId:item.messageId,ok:true,ignored:true,reason:'superseded_customer_turn'});continue;}
-    const legacySystemPrompt = customerAwareBusinessPrompt(aiAction?.ai_system_instruction, senderProfile.username);
-    const legacyButtonGroups = extractConfiguredInstagramButtonGroups(legacySystemPrompt);
-    const compiledMarker = '\n\n# COMPILED INTERACTIVE BUTTON RULES';
-    const ownerSystemPrompt = legacySystemPrompt.includes(compiledMarker)
-      ? legacySystemPrompt.slice(0, legacySystemPrompt.indexOf(compiledMarker))
-      : legacySystemPrompt;
     const replySettings = aiAction?.ai_reply_settings && typeof aiAction.ai_reply_settings === 'object'
       ? aiAction.ai_reply_settings
       : null;
-    const replySettingsPrompt = replySettings
-      ? `\n\n# REPLY SETTINGS\nTone: ${asText(replySettings.tone, 80) || 'Friendly'}. Language: ${asText(replySettings.language, 80) || 'Auto detect'}. Human handoff: ${replySettings.human_handoff === false ? 'disabled' : 'enabled'}.`
-      : '';
-    // The owner's prompt is never rewritten. Its analyzed button map and UI
-    // settings are persisted separately and combined only for this runtime call.
-    const storedButtonGroups = Array.isArray(aiAction?.ai_button_groups)
-      ? aiAction.ai_button_groups
-      : legacyButtonGroups;
-    const configuredButtonMetadata = storedButtonGroups
-      .slice(0, 20)
-      .map((group: any) => `[[BUTTON_GROUP]]${JSON.stringify(group)}[[/BUTTON_GROUP]]`)
-      .join('\n');
-    const baseSystemPrompt = [ownerSystemPrompt, configuredButtonMetadata, replySettingsPrompt].filter(Boolean).join('\n');
+    const initialPromptContext = prepareInstagramPromptContext(aiAction?.ai_system_instruction, senderProfile.username, { replySettings });
+    const legacyButtonGroups = extractConfiguredInstagramButtonGroups(initialPromptContext.ownerPrompt);
+    const storedButtonGroups = Array.isArray(aiAction?.ai_button_groups) ? aiAction.ai_button_groups : legacyButtonGroups;
+    const promptContext = prepareInstagramPromptContext(aiAction?.ai_system_instruction, senderProfile.username, {
+      replySettings,
+      buttonGroups: storedButtonGroups,
+    });
+    const baseSystemPrompt = promptContext.baseSystemPrompt;
     const buttonRequested = customerRequestsInstagramButtons(item.text);
     const configuredButtonGroups = extractConfiguredInstagramButtonGroups(baseSystemPrompt);
     const buttonsDisabled = promptDisablesInteractiveButtons(baseSystemPrompt);
@@ -2114,12 +2103,15 @@ Deno.serve(async (req: Request) => {
       buttonRequested
     );
     const pendingField = pendingCustomerField(conversationHistory(context));
-    const systemPrompt = buildInstagramRuntimePrompt(baseSystemPrompt, {
+    const systemPrompt = promptContext.buildRuntimePrompt({
       buttonsEnabled: buttonPermission,
       buttonGroups: configuredButtonGroups,
       pendingField,
       automatedReplyCount: Number(context.thread_automated_reply_count || 0),
     });
+    if (Deno.env.get("DM_PROMPT_DEBUG") === "true") {
+      console.info("[DM_PROMPT_DIAGNOSTICS]", safePromptDiagnostics(promptContext, systemPrompt));
+    }
     const model = DM_AI_MODEL;
 
     let selectedCatalog:any=null;
@@ -2142,7 +2134,16 @@ Deno.serve(async (req: Request) => {
     // Configured groups are selected by the same reply-generation call that
     // writes the customer-facing response. The marker is resolved against the
     // server-validated owner configuration below; no separate classifier call.
-    if (instantReply && !buttonRequired && !buttonRequested) {
+    const priorConversation = conversationHistory(context);
+    const hasPriorConversation = priorConversation.length > 0;
+    const hasWelcomeButtonGroup = configuredButtonGroups.some((group:any) =>
+      /(?:first\s+turn|welcome|greeting|स्वागत|पहला\s+संदेश)/iu.test(String(group.when || ""))
+    );
+    if (isGreeting && !hasPriorConversation && promptContext.explicitWelcomeReply && !hasWelcomeButtonGroup && !buttonRequested) {
+      responseText = promptContext.explicitWelcomeReply;
+      fastPath = "owner_configured_welcome";
+      console.log("[LIVE_DM_FAST_PATH]", { type: fastPath });
+    } else if (instantReply && !buttonRequired && !buttonRequested) {
       responseText = instantReply;
       fastPath = "greeting";
       console.log("[LIVE_DM_FAST_PATH]", {
