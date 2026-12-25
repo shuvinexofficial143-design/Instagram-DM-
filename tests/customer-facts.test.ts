@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {deterministicCustomerFacts,validateCustomerFacts,scanCustomerFacts,customerFactValues,repeatedCustomerQuestion} from '../supabase/functions/instagram-live-webhook/customerFacts';
+import {deterministicCustomerFacts,validateCustomerFacts,scanCustomerFacts,customerFactValues,repeatedCustomerQuestion,customerFactsInstructions} from '../supabase/functions/instagram-live-webhook/customerFacts';
 import {businessPrompt,DM_AI_MODEL} from '../supabase/functions/instagram-live-webhook/openaiConfig';
 import {memoryBuildContext,orderAcknowledgement} from '../supabase/functions/instagram-live-webhook/smartMemory';
 import {generateCatalogReply} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
@@ -41,7 +41,8 @@ test('live generation uses Luna with compatible token parameters and retries a r
   return Response.json({choices:[{message:{content:calls===1?'कृपया अपना पूरा नाम बताइए।':'आपकी जानकारी मिल गई है। कृपया राज्य बता दीजिए।'}}]});
  }});assert.equal(calls,2);assert.match(result.text||'',/राज्य/);
 });
-test('question guard detects repeated field requests and more than one question',()=>{
+test('question guard and runtime instructions enforce one question per reply',()=>{
+ assert.match(customerFactsInstructions(),/Ask at most ONE short question per reply/);
  assert.equal(repeatedCustomerQuestion('कृपया अपना मोबाइल नंबर बताइए।',known),true);
  assert.equal(repeatedCustomerQuestion('क्या आपका नाम और पता सही है?',known),false);
  assert.equal(repeatedCustomerQuestion('Name? City?',known),true);
