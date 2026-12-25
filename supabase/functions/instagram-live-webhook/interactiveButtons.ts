@@ -153,7 +153,7 @@ export function normalizeInstagramButtons(value: unknown, preserveOwnerLabels = 
     if (!title) return [];
     if ((item as any).type === 'postback') {
       let payload = String((item as any).payload || '').trim();
-      if (!payload || payload.length > 1000 || /[\\u0000-\\u001f\\u007f]/u.test(payload)) return [];
+      if (!payload || payload.length > 1000 || /[\u0000-\u001f\u007f]/u.test(payload)) return [];
       const base = payload;
       let suffix = 2;
       while (usedPayloads.has(payload.toLowerCase())) payload = base.slice(0, 990) + '_' + suffix++;
@@ -163,7 +163,7 @@ export function normalizeInstagramButtons(value: unknown, preserveOwnerLabels = 
       const url = String((item as any).url || '').trim();
       try {
         const parsed = new URL(url);
-        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000 || /[\\u0000-\\u001f\\u007f]/u.test(url)) return [];
+        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000 || /[\u0000-\u001f\u007f]/u.test(url)) return [];
         result.push({ type: 'web_url', title, url });
       } catch { return []; }
     } else return [];
@@ -177,7 +177,7 @@ export function normalizeInstagramQuickReplies(value: unknown, preserveOwnerLabe
   for (const item of value) {
     const title = validTitle(item?.title, preserveOwnerLabels);
     let payload = String(item?.payload || item?.title || '').trim();
-    if (!title || !payload || payload.length > 1000 || /[\\u0000-\\u001f\\u007f]/u.test(payload)) return [];
+    if (!title || !payload || payload.length > 1000 || /[\u0000-\u001f\u007f]/u.test(payload)) return [];
     const base = payload;
     let suffix = 2;
     while (usedPayloads.has(payload.toLowerCase())) payload = base.slice(0, 990) + '_' + suffix++;
