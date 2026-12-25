@@ -5,15 +5,16 @@ These observations concern the inspected source snapshot, not confirmed producti
 | Observation | Evidence | Status |
 | --- | --- | --- |
 | Local analyzer previously emitted no conditional button groups | api/openai/analyze-prompt.ts localAnalyze | Phase 2 adds conservative English/Hindi/Hinglish extraction; only explicit condition + options syntax is covered; broader free-form phrasing remains unverified |
-| Fallback can appear ready | Analyzer returns ok with local fallback; SmartPromptAnalyzer displays Setup ready | Source confirmed; UI reproduction pending |
-| Broad negative button detection | promptDisablesInteractiveButtons in interactiveButtons.ts | Source confirmed; false-positive fixtures needed |
-| Button title rewriting | validTitle shortcuts and configured section aliases | Source confirmed; compatibility review needed |
+| Fallback can appear ready | Analyzer returns ok with local fallback; SmartPromptAnalyzer displays setup status | Mitigated in Phase 2: local fallback and partial analysis now have distinct labels and review warnings. Broader usability review remains pending. |
+| Broad negative button detection | promptDisablesInteractiveButtons in interactiveButtons.ts | Resolved in Phase 3: global prohibition is separate from contextual first-turn, pricing and pending-field restrictions; regression tests pass |
+| Button title rewriting | validTitle and configured section extraction | Resolved for owner labels in Phase 3: valid labels are preserved exactly; over-limit labels are rejected rather than rewritten. Generated AI labels may still use safe shortening. |
 | Forced token floor | chatModelParams in openaiConfig.ts | Source confirmed; model compatibility and cost tests needed |
-| Original prompt requested in model output | analyzer request schema and instructions | Source confirmed; normalization already preserves source |
+| Original prompt requested in model output | analyzer request schema and instructions | Resolved in Phase 2: model is not asked to reproduce the source prompt; original source is retained. |
 | Multiple fact scans | captureCustomerData invokes scanCustomerFacts with empty key then key | Source confirmed; measure actual provider calls before changes |
 
-## Confirmed CI blocker
-- The full automation regression step currently fails at `tests/instagram-interactive-buttons.test.mjs:24`: a contextual first-reply prohibition combined with a separate permission for other clear choices is still interpreted as a global button prohibition. This belongs to Phase 3 (Instagram Button Engine), not Phase 1. Do not mark the full regression suite green until fixed and rerun.
+## Resolved CI blocker
+- The contextual-button permission assertion in `tests/instagram-interactive-buttons.test.mjs` was resolved in Phase 3 by separating global disable rules from scoped first-reply, pricing and customer-field restrictions.
+- The full validate workflow passed on head `8e40eb1d8d5da930cc5c4a24825300892df5bcf3` (run `51797350267`); the support workflow passed (run `51797354558`).
 
 ## Pending verification
-Welcome selection, stale analysis, atomic publication, postback routing, preview/live parity, tenant isolation, duplicate delivery, delivery failure recovery and live Meta behavior require targeted tests. The 80-item register is a proposal, not a list of independently confirmed defects.
+Real Meta message delivery, all 40 acceptance scenarios as a complete set, production-like rate/timeout behavior and end-to-end selection across a connected Instagram account remain pending. CI and unit tests do not prove live Meta delivery. The 80-item register is a proposal, not a list of independently confirmed defects.
