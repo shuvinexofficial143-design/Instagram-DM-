@@ -41,9 +41,10 @@ test('live generation uses Luna with compatible token parameters and retries a r
   return Response.json({choices:[{message:{content:calls===1?'कृपया अपना पूरा नाम बताइए।':'आपकी जानकारी मिल गई है। कृपया राज्य बता दीजिए।'}}]});
  }});assert.equal(calls,2);assert.match(result.text||'',/राज्य/);
 });
-test('question guard detects repeated field requests and more than two questions',()=>{
+test('question guard detects repeated field requests and more than one question',()=>{
  assert.equal(repeatedCustomerQuestion('कृपया अपना मोबाइल नंबर बताइए।',known),true);
  assert.equal(repeatedCustomerQuestion('क्या आपका नाम और पता सही है?',known),false);
+ assert.equal(repeatedCustomerQuestion('Name? City?',known),true);
  assert.equal(repeatedCustomerQuestion('Name? City? State?',known),true);
 });
 test('native Roman Hindi order acknowledgement is retained as conversation evidence',()=>{
