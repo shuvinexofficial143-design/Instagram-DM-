@@ -9,7 +9,7 @@ const source = (await fs.readFile(new URL('../supabase/functions/instagram-live-
 const previewSource = await fs.readFile(new URL('../api/openai/chat.ts', import.meta.url), 'utf8');
 const builderSource = await fs.readFile(new URL('../src/components/Automations/AutomationBuilder.tsx', import.meta.url), 'utf8');
 const previewUiSource = await fs.readFile(new URL('../src/components/Automations/AiAssistantSetup.tsx', import.meta.url), 'utf8');
-const compiled = await transform((await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/interactiveButtons.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/dmTurns.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/openaiConfig.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/customerFacts.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/smartMemory.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/salesPresentation.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/catalogRuntime.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+source + '\nglobalThis.helpers = { getPlanQuota, aiTimeoutMs, canReuseSharedReply, sendInstagramText, isConversationalGreeting };', { loader: 'ts', format: 'esm' });
+const compiled = await transform((await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/interactiveButtons.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/dmTurns.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/openaiConfig.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/criticalOwnerRules.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/customerFacts.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/smartMemory.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/salesPresentation.ts',import.meta.url),'utf8')).replace(/^export /gm,'')+'\n'+(await fs.readFile(new URL('../supabase/functions/instagram-live-webhook/catalogRuntime.ts',import.meta.url),'utf8')).replace(/^export /gm,'').replace(/^import .*;\n/gm,'')+'\n'+source + '\nglobalThis.helpers = { getPlanQuota, aiTimeoutMs, canReuseSharedReply, sendInstagramText, isConversationalGreeting, validateCriticalOwnerRules };', { loader: 'ts', format: 'esm' });
 function runtime(fetch = globalThis.fetch, env = {}) {
   const context = vm.createContext({ console, fetch, AbortSignal, setTimeout, clearTimeout, performance, crypto: globalThis.crypto,
     Deno: { env: { get: key => env[key] }, serve() {} } });
@@ -127,4 +127,32 @@ test('preview button clicks preserve postback versus quick-reply identity and us
   assert.match(previewUiSource,/deliveryPayload\?\.attachment/);
   assert.match(builderSource,/testMessagePayload=\{testMessagePayload\}/);
   assert.match(builderSource,/setTestMessagePayload\(payload\.messagePayload\|\|null\)/);
+});
+
+
+test('critical owner-rule validator allows verified facts and blocks unsupported price, discount, stock and order claims',()=>{
+  const validate=runtime().validateCriticalOwnerRules;
+  assert.equal(validate({draft:'The price is ₹1,299.',ownerPrompt:'',evidenceText:'Product price: ₹1,299'}).ok,true);
+  assert.equal(validate({draft:'The price is ₹1,299.',ownerPrompt:'',evidenceText:'No price configured'}).violations.includes('unverified_price'),true);
+  assert.equal(validate({draft:'You get 20% discount.',ownerPrompt:'We do not provide discounts.'}).violations.includes('unauthorized_discount'),true);
+  assert.equal(validate({draft:'It is in stock and available now.',ownerPrompt:'',evidenceText:'Product availability: unavailable'}).violations.includes('unverified_availability'),true);
+  assert.equal(validate({draft:'Your order is confirmed.',verifiedOrder:false}).violations.includes('unverified_order_confirmation'),true);
+  assert.equal(validate({draft:'Your order is confirmed.',verifiedOrder:true}).ok,true);
+});
+
+test('critical owner-rule validator protects customer contact data and returns a localized safe fallback',()=>{
+  const validate=runtime().validateCriticalOwnerRules;
+  const blocked=validate({draft:'Contact us at other@example.com or +91 9876543210.',currentCustomerFacts:{phone:'9999999999'},language:'hi'});
+  assert.equal(blocked.ok,false);
+  assert.ok(blocked.violations.includes('unverified_customer_email'));
+  assert.ok(blocked.violations.includes('unverified_customer_phone'));
+  assert.match(blocked.safeReply,/सत्यापित/);
+  const own=validate({draft:'Your email is me@example.com and phone 9999999999.',currentCustomerFacts:{email:'me@example.com',phone:'9999999999'}});
+  assert.equal(own.ok,true);
+});
+
+test('live DM applies critical owner-rule validation before creating the outbound send payload',()=>{
+  assert.match(source,/validateCriticalOwnerRules\(\{/);
+  assert.ok(source.indexOf('validateCriticalOwnerRules({')<source.indexOf('const outgoingTextKey = normalizeReplyCacheKey(responseText)'));
+  assert.match(source,/LIVE_DM_CRITICAL_OWNER_RULE_BLOCKED/);
 });
