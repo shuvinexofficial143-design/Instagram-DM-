@@ -47,8 +47,10 @@ export function promptRequiresInteractiveButtons(prompt: unknown): boolean {
   const clauses = buttonClauses(prompt);
   if (clauses.some(explicitGlobalButtonRule)) return false;
   const required = /(?:\b(?:must|mandatory|required|compulsory|should always|always|every time|each time)\b|जरूरी|अनिवार्य|आवश्यक|हमेशा|हर बार|बनाना जरूरी|भेजना जरूरी|होने चाहिए|रहने चाहिए)/iu;
-  return clauses.some(clause => mentionsButtons(clause) && !negativeButtonRule(clause) &&
-    (required.test(clause) || /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)));
+  return clauses.some(clause => mentionsButtons(clause) && (
+    (!negativeButtonRule(clause) && required.test(clause)) ||
+    /(?:do not|don't|never)\s+(?:omit|skip|forget|leave out|exclude)[^\n]{0,45}(?:buttons?|बटन)|(?:buttons?|बटन)[^\n]{0,60}(?:must not be omitted|should not be omitted|must never be skipped|छोड़ना नहीं)/iu.test(clause)
+  ));
 }
 export function promptRestrictsInteractiveButtonsForContext(
   prompt: unknown,
@@ -79,6 +81,7 @@ export function promptRestrictsInteractiveButtonsForContext(
       "ऑर्डर": /order|ऑर्डर|खरीद/iu, "सपोर्ट": /support|help|issue|समस्या|सपोर्ट/iu, "कैटलॉग": /catalog|product|प्रोडक्ट|कैटलॉग/iu,
     };
     if (scope && scopePatterns[scope]?.test(message)) return true;
+    if (/for this flow/iu.test(clause)) return true;
     if (/(?:\bwhen\b|जब|अगर|यदि)/iu.test(clause)) {
       const condition = clause.split(/\bwhen\b|\bif\b|जब|अगर|यदि/iu).slice(1).join(" ");
       const words = condition.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length >= 3);
@@ -99,7 +102,8 @@ export function extractConfiguredInstagramButtons(prompt: unknown, section: Inst
   const tail = value.slice(start);
   const nextHeading = tail.search(/\n\s*(?:\d+\.\s*)?(?:interested\s+customer|final\s+enquiry|main\s+goal|important\s+rules|\d+\.\s*[\p{L}])/iu);
   const sectionText = nextHeading >= 0 ? tail.slice(0, nextHeading) : tail;
-  const labels = sectionText.split(/\r?\n/u).map(line => line.trim().replace(/^\d{1,2}[.)]\s*/u, '').replace(/^[-*•]\s*/u, '').trim()).filter(line => line.length > 0 && !/^\d+\./u.test(line)).slice(0, 3);
+  const labels = sectionText.split(/\r?\n/u).map(line => line.trim().replace(/^\d{1,2}[.)]\s*/u, '').replace(/^[-*•]\s*/u, '').trim()).filter(line => line.length > 0 && !/^\d+\./u.test(line));
+  if (labels.length > 3) return [];
   return normalizeInstagramButtons(labels.map((label, index) => ({
     type: 'postback' as const, title: validTitle(label, true), payload: buttonPayload(label, index),
   })), true);
@@ -132,6 +136,7 @@ function validTitle(value: unknown, preserveOwnerLabel = false): string {
   return (boundary >= 8 ? shortened.slice(0, boundary) : shortened).replace(/[\s|,;:.-]+$/u, '').trim();
 }
 function buttonPayload(title: string, index: number): string {
+  void index;
   const slug = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
   if (slug) return slug;
   let hash = 2166136261;
@@ -190,6 +195,7 @@ export function extractInstagramButtons(response: unknown, enabled: boolean): { 
     .replace(/\[\[IG_BUTTONS\]\][\s\S]*?(?:\[\[\/IG_BUTTONS\]\]|$)/giu, '')
     .replace(/\[\[\/?IG_BUTTONS\]\]/giu, '').trim();
   const matches = [...raw.matchAll(/\[\[IG_BUTTONS\]\]([\s\S]*?)\[\[\/IG_BUTTONS\]\]/giu)];
+  if (!matches.length && raw.includes('[[IG_BUTTONS]]')) return { text: stripMarkers(raw), buttons: [], quickReplies: [] };
   if (matches.length) {
     const text = stripMarkers(raw);
     if (!enabled || matches.length !== 1) return { text, buttons: [], quickReplies: [] };
@@ -311,6 +317,7 @@ export function extractConfiguredInstagramButtonGroups(prompt: unknown): Configu
       if (groups.some(group => group.id.toLowerCase() === id.toLowerCase())) continue;
       const rawButtons = Array.isArray(raw.buttons) ? raw.buttons : [];
       const rawQuickReplies = Array.isArray(raw.quick_replies) ? raw.quick_replies : [];
+      if (rawButtons.some((item: any) => !item || !["postback", "web_url"].includes(String(item.type || "postback")))) continue;
       const buttonItems = rawButtons.map((item: any, index: number) => ({
         type: item?.type === "web_url" ? "web_url" : "postback",
         title: item?.title || item,
