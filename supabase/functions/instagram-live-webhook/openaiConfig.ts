@@ -246,8 +246,8 @@ export function buildInstagramRuntimePrompt(
     ].join("\n"));
   }
   if (options.selectedButton?.payload) {
-    const selectedTitle = String(options.selectedButton.title || "").replace(/[\\r\\n\\u0000-\\u001f\\u007f]/gu, " ").slice(0, 120);
-    const selectedPayload = String(options.selectedButton.payload || "").replace(/[\\r\\n\\u0000-\\u001f\\u007f]/gu, "").slice(0, 1000);
+    const selectedTitle = String(options.selectedButton.title || "").replace(/[\r\n\u0000-\u001f\u007f]/gu, " ").slice(0, 120);
+    const selectedPayload = String(options.selectedButton.payload || "").replace(/[\r\n\u0000-\u001f\u007f]/gu, "").slice(0, 1000);
     if (selectedTitle && selectedPayload) sections.push([
       "# CUSTOMER INTERACTIVE SELECTION",
       "The customer selected an actual Instagram " + options.selectedButton.kind + ".",
