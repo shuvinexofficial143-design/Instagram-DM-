@@ -2,6 +2,9 @@
  * Resolve at call time so platform instrumentation and test transports apply.
  * Node 22+ (CI and production) provides native fetch.
  */
-export function typedFetch(url: string | URL, init?: RequestInit): Promise<Response> {
-  return globalThis.fetch(url, init);
+export type RuntimeFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
+export function typedFetch(url: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const runtimeFetch = globalThis.fetch as unknown as RuntimeFetch;
+  return runtimeFetch(url, init);
 }
