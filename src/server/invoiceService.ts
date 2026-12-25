@@ -1,6 +1,7 @@
 import { billingDb } from './cashfree.js';
 import { generateInvoicePdf, invoiceLabel, type PaidInvoice } from './invoicePdf.js';
 import { cleanEnvironment } from './supabaseConfig.js';
+import {typedFetch as httpFetch} from './typedFetch.js';
 import { generateReceiptPng } from './receiptImage.js';
 
 export function invoiceEmailConfigured(){
@@ -67,7 +68,7 @@ export async function emailInvoiceIfConfigured(order:any,opts:{forceFeedback?:bo
   };
   let response:Response;
   try{
-    response=await fetch('https://api.resend.com/emails',{method:'POST',
+    response=await httpFetch('https://api.resend.com/emails',{method:'POST',
       headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'billing-invoice/'+invoice.order_id},
       body:JSON.stringify(payload),signal:AbortSignal.timeout(7000)});
   }catch(error:any){
