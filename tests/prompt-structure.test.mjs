@@ -107,10 +107,12 @@ test('button permission is explicit and a disable rule wins', async () => {
   assert.equal(promptAllowsInteractiveButtons('Never use buttons.'), false);
 });
 
-test('caps generated quick replies at three choices', async () => {
+test('quick reply groups over the three-choice project limit are rejected without truncation', async () => {
   const { normalizeInstagramQuickReplies } = await import('../supabase/functions/instagram-live-webhook/interactiveButtons.ts');
-  const result = normalizeInstagramQuickReplies(['One','Two','Three','Four'].map(title=>({title,payload:title.toLowerCase()})));
-  assert.deepEqual(result.map(item=>item.title), ['One','Two','Three']);
+  const valid = normalizeInstagramQuickReplies(['One','Two','Three'].map(title=>({title,payload:title.toLowerCase()})));
+  assert.deepEqual(valid.map(item=>item.title), ['One','Two','Three']);
+  const invalid = normalizeInstagramQuickReplies(['One','Two','Three','Four'].map(title=>({title,payload:title.toLowerCase()})));
+  assert.deepEqual(invalid, []);
 });
 
 test('AI completion token limits respect caller settings without a forced 4096-token floor',()=>{
