@@ -69,8 +69,8 @@ export function customerRequestsInstagramButtons(message: unknown): boolean {
   return /(?:\b(?:send|show|make|create|give|reply|provide)\b[\s\S]{0,45}\b(?:buttons?|clickable options?)\b|\b(?:as|in)\s+(?:a\s+)?buttons?\b|\bbutton\b[\s\S]{0,35}\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?|chahiye|do)\b|\b(?:bana(?:o|na|kar)?|bhej(?:o|na)?|dikha(?:o)?)\b[\s\S]{0,35}\bbuttons?\b|\bbuttons?\b[\s\S]{0,35}\b(?:bana|bhej|dikha|chahiye|do)\b|\bbutton\s+(?:ke|ki|mein|roop)\b|मुझे?\s*बटन|बटन[\s\S]{0,30}(?:भेज|बना|दिखा|चाहिए)|(?:बटन के रूप में|बटन की तरह))/iu.test(value);
 }
 function validTitle(value: unknown, preserveOwnerLabel = false): string {
-  let title = String(value || '').trim().replace(/\\s+/g, ' ').replace(/^\\[|\\]$/g, '');
-  const semanticTitle = title.replace(/^[^\\p{L}\\p{N}]+/u, '').trim();
+  let title = String(value || '').trim().replace(/\s+/g, ' ').replace(/^\[|\]$/g, '');
+  const semanticTitle = title.replace(/^[^\p{L}\p{N}]+/u, '').trim();
   const shortcuts: Array<[RegExp, string]> = [
     [/^(?:start|begin)(?: your)? free trial.*$/iu, 'Start Free Trial'],
     [/^(?:view|see|check).*(?:subscription )?plans?.*$/iu, 'View Plans'],
@@ -88,7 +88,7 @@ function validTitle(value: unknown, preserveOwnerLabel = false): string {
   if (chars.length <= 20) return title;
   const shortened = chars.slice(0, 20).join('');
   const boundary = shortened.lastIndexOf(' ');
-  return (boundary >= 8 ? shortened.slice(0, boundary) : shortened).replace(/[\\s|,;:.-]+$/u, '').trim();
+  return (boundary >= 8 ? shortened.slice(0, boundary) : shortened).replace(/[\s|,;:.-]+$/u, '').trim();
 }
 function buttonPayload(title: string, index: number): string {
   const slug = title.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
