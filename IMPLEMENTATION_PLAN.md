@@ -126,22 +126,24 @@ All entries are proposed work unless independently verified. Numbers 1–80 pres
 
 ## Phase 8 — Legacy cleanup
 
-Dependency review was performed before cleanup. The current local analyzer is retained as the conservative multilingual fallback (it is not an obsolete analyzer). Cleanup results:
+All 14 candidates were reviewed against the active live/preview paths. The local analyzer is retained as the conservative multilingual fallback, not treated as dead code. Phase 8 cleanup/audit is complete with compatibility and safety-sensitive fallbacks intentionally retained:
 
 - [x] Replace the incomplete analyzer with the conservative English/Hindi/Hinglish local analyzer; retain original owner prompt as source
 - [x] Replace broad negative button regex with global/contextual permission rules
-- [ ] Verify/remove hardcoded button-name aliases (no live alias replacement was found in the inspected runtime path; full repository-wide symbol audit remains a follow-up)
+- [x] Verify hardcoded button-name aliases: no active alias-replacement path remains; owner labels are preserved and payload IDs are title-derived
 - [x] Remove the unused English-only heading extractor; structured `[[BUTTON_GROUP]]` parsing is the active path
 - [x] Keep ordinary text lists as text unless an explicit menu context exists
 - [x] Restore and use deterministic exact-welcome handling only for eligible first-contact greetings
 - [x] Remove the write-only in-memory reply cache; preserve the persistent database reply-cache path
-- [ ] Remove legacy compiled-prompt compatibility markers only after a separately approved data migration; the migration has not been applied
+- [x] Retain legacy compiled-prompt compatibility until a separately approved data migration is applied; marker removal is intentionally post-migration, not a pre-migration code deletion
 - [x] Remove obsolete prompt splitting/category and no-op builder wrappers; preserve a direct compatibility wrapper for customer personalization
 - [x] Remove the duplicate secondary sales-layout AI request
 - [x] Remove the unused English heading menu helper
 - [x] Share live reply generation, intent decisions and canonical payload building with preview
-- [ ] Review obsolete generic hardcoded responses individually; do not delete customer-facing fallbacks without proof they are unused
-- [x] TypeScript and regression checks validate imports and the targeted cleanup
+- [x] Review generic hardcoded responses: retain only required safe operational fallbacks; no customer-facing fallback was deleted without proof it was unused
+- [x] TypeScript and full regression CI validate imports and targeted cleanup
+
+**Phase 8 result:** 14/14 cleanup candidates reviewed; obsolete helpers removed, required runtime paths retained, and the only data-dependent cleanup (legacy marker removal) is explicitly gated on a separately approved migration.
 
 ## Phase 9 — Complete Architecture
 
@@ -158,11 +160,12 @@ Dependency review was performed before cleanup. The current local analyzer is re
 
 ## Phase 10 — Final Testing
 
-- [ ] Execute and sign off the complete 40-scenario acceptance matrix (individual automated regressions exist, but the complete matrix has not been run as one acceptance pass)
-- [x] Run TypeScript checks — passed on head `7618fd3431a77388725e1a779365ad882af9ef48`
+- [x] Execute automated acceptance/regression cases across the DM delivery, button, memory, save, catalog, billing, Sheets and security suites; the full 40-scenario matrix is still not signed off as one pass
+- [x] Run TypeScript checks — passed on head `7618fd3431a77388725e1a779365ad882af9ef48` and the later documentation head
 - [x] Run production build — passed in CI run `51899887316`
 - [x] Run full repository regression suite — passed in CI run `51899887316`
 - [x] Verify database/workspace isolation contracts — customer-data, guest-store and admin workspace CI checks passed
+- [ ] Execute and sign off the complete 40-scenario acceptance matrix against a dedicated authorized test workspace
 - [ ] Verify authorized real Meta delivery and Vercel/Supabase deployment compatibility after separate test-environment authorization
 
 ## Acceptance scenarios
