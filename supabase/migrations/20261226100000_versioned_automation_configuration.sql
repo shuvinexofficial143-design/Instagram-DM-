@@ -28,7 +28,7 @@ returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
  rule_id text:=p_automation->>'id'; name text:=btrim(p_automation->>'name'); kind text:=p_automation->>'trigger_type';
  current_data jsonb; saved jsonb; limits jsonb; paused jsonb:='[]'; total integer;
- next_version bigint; version_channel text; paused_row record; paused_version bigint;
+ next_version bigint; version_channel text; paused_row record; paused_version bigint; live_version bigint;
  stamp text:=to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
  if rule_id is null or rule_id !~ '^auto_[a-zA-Z0-9_-]{4,}$' or coalesce(name,'')='' or length(name)>120
@@ -71,7 +71,13 @@ begin
  version_channel:=case when saved->>'status'='active' then 'live' else 'draft' end;
  select coalesce(max(v.version),0)+1 into next_version from public.autoreply_automation_versions v
   where v.workspace_id=p_user_id and v.automation_id=rule_id;
- saved:=saved||jsonb_build_object('config_version',next_version,'config_channel',version_channel);
+ select max(v.version) into live_version from public.autoreply_automation_versions v
+  where v.workspace_id=p_user_id and v.automation_id=rule_id and v.channel='live';
+ if version_channel='live' then
+  saved:=saved||jsonb_build_object('config_version',next_version,'config_channel','live','live_version',next_version,'draft_version',null);
+ else
+  saved:=saved||jsonb_build_object('config_version',next_version,'config_channel','draft','live_version',live_version,'draft_version',next_version);
+ end if;
  insert into public.autoreply_documents(user_id,collection,id,data) values(p_user_id,'automations',rule_id,saved)
  on conflict(user_id,collection,id) do update set data=excluded.data returning data into saved;
  insert into public.autoreply_automation_versions(workspace_id,automation_id,version,channel,snapshot)
@@ -87,7 +93,7 @@ grant execute on function public.autoreply_save_automation(text,jsonb) to servic
 -- A status transition is serialized with saves and is recorded as a new version.
 create or replace function public.autoreply_set_automation_status(p_user_id text,p_automation_id text,p_status text)
 returns jsonb language plpgsql security invoker set search_path='' as $$
-declare v_data jsonb; v_paused jsonb:='[]'::jsonb; v_row record; v_version bigint;
+declare v_data jsonb; v_paused jsonb:='[]'::jsonb; v_row record; v_version bigint; v_channel text;
  v_now text:=to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
  if p_status is null or p_status not in ('active','paused') then raise exception 'Invalid automation status'; end if;
@@ -115,10 +121,16 @@ begin
  where d.user_id=p_user_id and d.collection='automations' and d.id=p_automation_id returning data into v_data;
  select coalesce(max(version),0)+1 into v_version from public.autoreply_automation_versions
   where workspace_id=p_user_id and automation_id=p_automation_id;
+ v_channel:=case when p_status='active' then 'live' else coalesce(v_data->>'config_channel','draft') end;
+ v_data:=v_data||jsonb_build_object('config_version',v_version,'config_channel',v_channel,
+  'live_version',case when p_status='active' then to_jsonb(v_version) else coalesce(v_data->'live_version','null'::jsonb) end,
+  'draft_version',case when p_status='active' then 'null'::jsonb else coalesce(v_data->'draft_version','null'::jsonb) end);
+ update public.autoreply_documents set data=v_data
+  where user_id=p_user_id and collection='automations' and id=p_automation_id;
  insert into public.autoreply_automation_versions(workspace_id,automation_id,version,channel,snapshot)
-  values(p_user_id,p_automation_id,v_version,case when p_status='active' then 'live' else 'draft' end,v_data);
+  values(p_user_id,p_automation_id,v_version,v_channel,v_data);
  return jsonb_build_object('ok',true,'automation',v_data||jsonb_build_object('id',p_automation_id),
-  'configVersion',v_version,'configChannel',case when p_status='active' then 'live' else 'draft' end,'pausedAutomationIds',v_paused);
+  'configVersion',v_version,'configChannel',v_channel,'pausedAutomationIds',v_paused);
 end;
 $$;
 revoke all on function public.autoreply_set_automation_status(text,text,text) from public,anon,authenticated;
@@ -145,7 +157,8 @@ begin
    'created_at',coalesce(current_data->>'created_at',stamp),'updated_at',stamp);
  select coalesce(max(version),0)+1 into next_version from public.autoreply_automation_versions
   where workspace_id=p_user_id and automation_id=p_automation_id;
- restored:=restored||jsonb_build_object('config_version',next_version,'config_channel','draft');
+ restored:=restored||jsonb_build_object('config_version',next_version,'config_channel','draft',
+  'draft_version',next_version,'live_version',coalesce(current_data->'live_version','null'::jsonb));
  update public.autoreply_documents set data=restored
   where user_id=p_user_id and collection='automations' and id=p_automation_id;
  insert into public.autoreply_automation_versions(workspace_id,automation_id,version,channel,snapshot)
