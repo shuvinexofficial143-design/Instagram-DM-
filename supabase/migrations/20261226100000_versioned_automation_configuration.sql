@@ -28,7 +28,7 @@ returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
  rule_id text:=p_automation->>'id'; name text:=btrim(p_automation->>'name'); kind text:=p_automation->>'trigger_type';
  current_data jsonb; saved jsonb; limits jsonb; paused jsonb:='[]'; total integer;
- next_version bigint; version_channel text; paused_row record; paused_version bigint; live_version bigint; paused_snapshot jsonb;
+ next_version bigint; version_channel text; paused_row record; paused_version bigint; live_version bigint; paused_snapshot jsonb; save_as_separate_draft boolean:=false;
  stamp text:=to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
  if rule_id is null or rule_id !~ '^auto_[a-zA-Z0-9_-]{4,}$' or coalesce(name,'')='' or length(name)>120
@@ -43,6 +43,7 @@ begin
   return jsonb_build_object('ok',false,'status',400,'error','Unsupported automation action.');end if;
  perform pg_advisory_xact_lock(hashtextextended('autoreply_automation_status:'||p_user_id,0));
  select data into current_data from public.autoreply_documents where user_id=p_user_id and collection='automations' and id=rule_id for update;
+ save_as_separate_draft:=coalesce(current_data->>'status'='active',false) and p_automation->>'status'='paused';
  if exists(select 1 from public.autoreply_documents d where d.user_id=p_user_id and d.collection='automations' and d.id<>rule_id and lower(btrim(d.data->>'name'))=lower(name)) then
   return jsonb_build_object('ok',false,'status',409,'code','AUTOMATION_NAME_EXISTS','error','Another automation already uses this name. Choose a different name.');end if;
  limits:=public.autoreply_billing_entitlement(p_user_id);
@@ -75,6 +76,26 @@ begin
   where v.workspace_id=p_user_id and v.automation_id=rule_id;
  select max(v.version) into live_version from public.autoreply_automation_versions v
   where v.workspace_id=p_user_id and v.automation_id=rule_id and v.channel='live';
+ if save_as_separate_draft then
+  -- Saving a draft for an already-live rule must not pause or overwrite its
+  -- running configuration. The draft is versioned independently and can be
+  -- explicitly restored as paused before publishing.
+  saved:=saved||jsonb_build_object('config_version',next_version,'config_channel','draft',
+   'live_version',coalesce(live_version,1),'draft_version',next_version);
+  insert into public.autoreply_automation_versions(workspace_id,automation_id,version,channel,snapshot)
+   values(p_user_id,rule_id,next_version,'draft',saved);
+  current_data:=current_data||jsonb_build_object(
+   'config_version',coalesce(nullif(current_data->>'config_version','')::bigint,live_version,1),
+   'config_channel','live',
+   'live_version',coalesce(nullif(current_data->>'live_version','')::bigint,live_version,1),
+   'draft_version',next_version,'draft_updated_at',stamp);
+  update public.autoreply_documents set data=current_data
+   where user_id=p_user_id and collection='automations' and id=rule_id;
+  delete from public.autoreply_automation_versions v where v.workspace_id=p_user_id and v.automation_id=rule_id
+   and v.version <= greatest(0,next_version-50);
+  return jsonb_build_object('ok',true,'automation',current_data||jsonb_build_object('id',rule_id),
+   'configVersion',current_data->>'config_version','configChannel','live','draftVersion',next_version,'pausedAutomationIds','[]'::jsonb);
+ end if;
  if version_channel='live' then
   saved:=saved||jsonb_build_object('config_version',next_version,'config_channel','live','live_version',next_version,'draft_version',null);
  else
