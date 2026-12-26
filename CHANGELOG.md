@@ -45,3 +45,15 @@
 - Preserved first-contact exact welcome, configured fallback text, verified catalog/customer facts, owner language priority and shared live/preview generation.
 - CI validate run 51808759528 passed TypeScript, full regression steps and production build.
 - Phase 4 remains in progress: the dedicated critical owner-rule validator is the remaining item.
+
+
+## 2026-12-26 — Phases 4–7
+
+- Added deterministic pre-send validation for high-impact owner rules and fail-closed human handoff for unverified order/private-contact claims.
+- Unified current-turn intent classification across live and preview reply generation; strengthened conversation continuity, source-backed memory facts and selected-button context.
+- Added workspace-scoped automation version history, atomic save/status/rollback/delete RPCs, independent read-back checks and paused-draft rollback.
+- Saving a draft for an already-active automation now retains its live configuration and stores a separate draft snapshot.
+- Added version history and safe draft restoration to the Automation Builder.
+- Added isolated preview diagnostics, local new/returning conversation simulation, canonical Instagram payload rendering, clickable button selections and safe reset behavior.
+- CI validate, PR CI, admin workspace verification and production build passed on the implementation commit.
+- No production deployment, Supabase migration application, Edge Function deployment, PR merge or live Instagram send was performed.
