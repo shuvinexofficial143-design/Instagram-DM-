@@ -221,7 +221,7 @@ test('critical owner-rule price evidence must be a price field, not an unrelated
 
 test('critical private-data and false-order claims stop delivery and enter human handoff after validation',()=>{
   assert.match(source,/critical_owner_rule_validation/);
-  assert.match(source,/unverified_order_confirmation\|\|rule==='unverified_customer_email'\|\|rule==='unverified_customer_phone'/);
+  assert.ok(source.includes("rule==='unverified_order_confirmation'||rule==='unverified_customer_email'||rule==='unverified_customer_phone'"));
   const validation=source.lastIndexOf('validateCriticalOwnerRules({');
   const handoff=source.lastIndexOf("reason:'critical_owner_rule_validation'");
   const delivery=source.lastIndexOf('reserveDeliveryQuota(admin,workspaceId,aiDeliveryKey');
