@@ -222,10 +222,14 @@ export default async function handler(req: any, res: any) {
       const automationId=String(req.body?.automationId||''),version=Number(req.body?.version);
       if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(automationId)||!Number.isSafeInteger(version)||version<1)
         return res.status(400).json({ok:false,error:'A valid automation and version are required.'});
+      const {response:historyResponse,payload:historyPayload}=await callStore({action:'list_automation_versions',workspaceId,automationId,includeSnapshot:true},String(req.headers?.authorization||''));
+      if(!historyResponse.ok||!historyPayload?.ok)return res.status(503).json({ok:false,error:'The selected version could not be validated.'});
+      const selectedVersion=(historyPayload.versions||[]).find((item:any)=>Number(item.version)===version);
+      if(!selectedVersion?.snapshot)return res.status(404).json({ok:false,error:'That automation version is no longer available.'});
+      const buttonError=validateAiButtonGroups(selectedVersion.snapshot);
+      if(buttonError)return res.status(409).json({ok:false,error:'The selected historical version is not publishable: '+buttonError});
       const {response,payload}=await callStore({action:'rollback_automation',workspaceId,automationId,version},String(req.headers?.authorization||''));
       if(!response.ok||!payload?.ok)return res.status(response.status>=400?response.status:503).json({ok:false,error:payload?.error||'Automation rollback failed.'});
-      const buttonError=validateAiButtonGroups(payload.automation);
-      if(buttonError)return res.status(409).json({ok:false,error:'The selected historical version is no longer publishable: '+buttonError});
       return res.status(200).json({ok:true,automation:payload.automation,restoredFromVersion:payload.restoredFromVersion,configVersion:payload.configVersion});
     }
 
