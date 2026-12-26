@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {memoryLogPreview,memorySettings,memoryBuildContext,memoryCriticalFacts,memoryValidateFacts,memoryMergeFacts,memorySummaryBatch,memoryGenerateSummary,memoryProcessJobs,conversationContinuity,continuityInstructions,isReturnGreeting,orderAcknowledgement,type MemorySource} from '../supabase/functions/instagram-live-webhook/smartMemory';
+import {memoryLogPreview,memorySettings,memoryBuildContext,memoryCriticalFacts,memoryValidateFacts,memoryMergeFacts,memorySummaryBatch,memoryGenerateSummary,memoryProcessJobs,conversationContinuity,continuityInstructions,isReturnGreeting,orderAcknowledgement,classifyConversationIntent,type MemorySource} from '../supabase/functions/instagram-live-webhook/smartMemory';
 import {generateCatalogReply} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
 import {loadFullInboxHistory,mergeInboxMessages} from '../src/lib/inboxPaging';
 const source=(id:string,text:string,seq=1,direction='in'):MemorySource=>({id,text,seq,direction,timestamp:'2026-01-01T00:00:00Z',is_automated:false});
@@ -176,4 +176,17 @@ test('return greetings resume the prior topic and acknowledgements never prove o
  const state=conversationContinuity([{role:'assistant',content:'Your order request has been accepted.'}],null);
  assert.equal(state.stage,'order_request_acknowledged');
  assert.match(continuityInstructions(state),/NEVER verified order placement/);
+});
+
+
+test('customer intent is classified separately from the conversation navigation stage',()=>{
+ const first=memoryBuildContext({system:'Business rules first.',history:[],current:'What is the price?'});
+ assert.equal(first.intent,'pricing');
+ assert.equal(first.continuity.stage,'new');
+ assert.match(first.messages[0].content,/CURRENT TURN INTENT.*pricing/);
+ assert.equal(classifyConversationIntent('Please show me the demo.'),'product_or_service_enquiry');
+ assert.equal(classifyConversationIntent('Pricing', {kind:'postback',title:'Pricing'}),'button_selection');
+ const returning=memoryBuildContext({system:'Business rules first.',history:[{role:'user',content:'Hello'},{role:'assistant',content:'Hi'}],current:'Can I order?'});
+ assert.equal(returning.intent,'purchase_intent');
+ assert.equal(returning.continuity.stage,'returning');
 });
