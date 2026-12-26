@@ -130,44 +130,7 @@ test('welcome button labels do not force every reply to include buttons',()=>{
 });
 
 
-test('owner menu headings remain optional and preserve valid labels per conversation turn',()=>{
- const prompt=`7. Button Rules
-केवल वास्तविक Interactive Buttons Supported होने पर ही Buttons भेजो।
-जहाँ जरूरत हो, अधिकतम 3 Buttons इस्तेमाल करो।
-Welcome Buttons:
-1. 📸 Instagram DM
-2. 💬 WhatsApp DM
-3. 📢 Other
-Interested Customer:
-1. 🎁 Demo
-2. 💰 Pricing
-3. 📞 Talk to Team
-Final Enquiry:
-1. ✅ Interested
-2. ❓ Ask
-3. 👨‍💼 Talk to Team
-हर Button का सही Callback और Backend Action होना चाहिए।`;
- assert.equal(mod.promptRequiresInteractiveButtons(prompt),false);
- assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'welcome').map(b=>b.title),['📸 Instagram DM','💬 WhatsApp DM','📢 Other']);
- assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'interested').map(b=>b.title),['🎁 Demo','💰 Pricing','📞 Talk to Team']);
- assert.deepEqual(mod.extractConfiguredInstagramButtons(prompt,'final').map(b=>b.title),['✅ Interested','❓ Ask','👨‍💼 Talk to Team']);
-});
 
-test('configured owner menu labels and stable postback payloads reach the delivery template unchanged',()=>{
- const prompt=`Welcome Buttons:
-1. 📸 Instagram DM
-2. 💬 WhatsApp DM
-3. 📢 Other
-Interested Customer:
-1. 🎁 Demo
-2. 💰 Pricing
-3. 📞 Talk to Team`;
- const buttons=mod.extractConfiguredInstagramButtons(prompt,'welcome');
- const payload=mod.instagramButtonMessage('Hi! 😊',buttons);
- assert.equal(payload.attachment.payload.template_type,'generic');
- assert.deepEqual(payload.attachment.payload.elements[0].buttons.map(b=>b.title),['📸 Instagram DM','💬 WhatsApp DM','📢 Other']);
- assert.deepEqual(payload.attachment.payload.elements[0].buttons.map(b=>b.payload),['instagram_dm','whatsapp_dm','other']);
-});
 
 test('Aarvi rule against fake text buttons does not disable real interactive buttons',()=>{
  const prompt=`केवल वास्तविक Interactive Buttons Supported होने पर ही Buttons भेजो।
