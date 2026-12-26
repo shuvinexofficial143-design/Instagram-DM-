@@ -158,3 +158,19 @@ end $$;
 revoke all on function public.autoreply_rollback_automation(text,text,bigint) from public,anon,authenticated;
 grant execute on function public.autoreply_rollback_automation(text,text,bigint) to service_role;
 notify pgrst,'reload schema';
+
+
+-- Deleting a rule also deletes its retained prompt snapshots, in the same transaction.
+create or replace function public.autoreply_delete_automation(p_user_id text,p_automation_id text)
+returns jsonb language plpgsql security invoker set search_path='' as $$
+declare deleted_count integer;
+begin
+ perform pg_advisory_xact_lock(hashtextextended('autoreply_automation_status:'||p_user_id,0));
+ delete from public.autoreply_documents where user_id=p_user_id and collection='automations' and id=p_automation_id;
+ get diagnostics deleted_count=row_count;
+ if deleted_count=0 then return jsonb_build_object('ok',false,'reason','not_found');end if;
+ delete from public.autoreply_automation_versions where workspace_id=p_user_id and automation_id=p_automation_id;
+ return jsonb_build_object('ok',true,'automationId',p_automation_id);
+end $$;
+revoke all on function public.autoreply_delete_automation(text,text) from public,anon,authenticated;
+grant execute on function public.autoreply_delete_automation(text,text) to service_role;
