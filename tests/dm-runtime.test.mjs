@@ -234,3 +234,46 @@ test('live and preview use the same current-turn intent classifier',()=>{
   assert.match(previewSource,/selectedButton:req\.body\?\.selectedButton/);
   assert.match(builderSource,/setTestDiagnostics\(payload\.diagnostics/);
 });
+
+
+test('availability validator does not mistake ordinary support language for product stock claims', () => {
+  const validate = runtime().validateCriticalOwnerRules;
+  for (const draft of [
+    "Hi! I'm available to help. What can I assist you with?",
+    "I'm here and available to help with your questions.",
+    "नमस्ते! मैं आपकी मदद के लिए उपलब्ध हूँ।",
+    "The information is not available in this chat yet.",
+  ]) {
+    const result = validate({ draft, ownerPrompt: '', evidenceText: '', language: 'en' });
+    assert.equal(result.ok, true, draft);
+    assert.equal(result.violations.length, 0);
+  }
+});
+
+test('availability validator still blocks unsupported product stock claims and accepts matching verified evidence', () => {
+  const validate = runtime().validateCriticalOwnerRules;
+  for (const draft of [
+    "This product is available now.",
+    "The item is in stock.",
+    "The product is not available.",
+    "This size is unavailable.",
+  ]) {
+    const result = validate({ draft, ownerPrompt: '', evidenceText: '' });
+    assert.ok(result.violations.includes('unverified_availability'), draft);
+  }
+  const verifiedPositive = validate({
+    draft: 'This product is available now.',
+    evidenceText: 'availability: available',
+  });
+  assert.equal(verifiedPositive.ok, true);
+  const verifiedNegative = validate({
+    draft: 'The product is not available.',
+    evidenceText: 'availability: unavailable',
+  });
+  assert.equal(verifiedNegative.ok, true);
+  const conflict = validate({
+    draft: 'This product is available now.',
+    evidenceText: 'availability: available; stock status: out of stock',
+  });
+  assert.ok(conflict.violations.includes('unverified_availability'));
+});
