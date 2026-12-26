@@ -34,7 +34,7 @@ export type AiAssistantSetupProps = {
   testWarning?:string;
   testButtons?:Array<{type?:'postback'|'web_url';title:string;payload?:string;url?:string}>;
   testQuickReplies?:Array<{title:string;payload:string}>;
-  testMessagePayload?:any;
+  testMessagePayload?:any;\n  testDiagnostics?:{intent?:string;customer_type?:string;flow_stage?:string;config_version?:string;generation_ms?:number;delivery_status?:string;delivery_ms?:number|null};
   onTestButton?:(selection:{kind:'postback'|'quick_reply';title:string;payload:string})=>void;
   onTestImageChange?:(file:File|null)=>void;
   onClearTest?:()=>void;
@@ -303,6 +303,17 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
 
             {p.testImage&&<div className="mt-3 flex items-center gap-3 text-xs"><img src={p.testImage} alt="Selected test product image" className="h-14 w-14 rounded-lg object-cover"/><span>Photo ready · Up to 2 MB</span><button disabled={p.testing} onClick={()=>p.onTestImageChange?.(null)} className="rounded-lg border px-2 py-1">Remove</button></div>}
             {p.testWarning&&<p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{p.testWarning}</p>}
+            {p.testDiagnostics&&<section aria-label="Preview runtime diagnostics" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <p className="font-semibold text-slate-800">Preview diagnostics · isolated test only</p>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                <div><dt className="text-slate-500">Intent</dt><dd className="font-semibold">{p.testDiagnostics.intent||'unknown'}</dd></div>
+                <div><dt className="text-slate-500">Customer</dt><dd className="font-semibold">{p.testDiagnostics.customer_type||'unknown'}</dd></div>
+                <div><dt className="text-slate-500">Flow stage</dt><dd className="font-semibold">{p.testDiagnostics.flow_stage||'unknown'}</dd></div>
+                <div><dt className="text-slate-500">Generation</dt><dd className="font-semibold">{Number(p.testDiagnostics.generation_ms||0)} ms</dd></div>
+                <div className="col-span-2"><dt className="text-slate-500">Prompt version</dt><dd className="break-all font-mono">{p.testDiagnostics.config_version||'draft'}</dd></div>
+                <div className="col-span-2"><dt className="text-slate-500">Instagram delivery</dt><dd className="font-semibold">Not sent · delivery time not measured</dd></div>
+              </dl>
+            </section>}
             {p.onClearTest&&<button disabled={p.testing} onClick={p.onClearTest} className="mt-3 rounded-lg border px-3 py-2 text-xs">New test conversation</button>}
             <p className="ai-phone-preview-note">
               <Info size={15} /> Test messages stay inside this preview. AI test
