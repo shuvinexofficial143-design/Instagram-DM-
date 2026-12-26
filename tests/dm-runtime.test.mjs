@@ -156,3 +156,24 @@ test('live DM applies critical owner-rule validation before creating the outboun
   assert.ok(source.indexOf('validateCriticalOwnerRules({')<source.indexOf('const outgoingTextKey = normalizeReplyCacheKey(responseText)'));
   assert.match(source,/LIVE_DM_CRITICAL_OWNER_RULE_BLOCKED/);
 });
+
+
+test('critical owner-rule checks distinguish positive and negative stock evidence and preserve public business contacts',()=>{
+  const validate=runtime().validateCriticalOwnerRules;
+  const unavailable=validate({draft:'This item is in stock.',evidenceText:'Availability: unavailable'});
+  assert.ok(unavailable.violations.includes('unverified_availability'));
+  const available=validate({draft:'This item is available now.',evidenceText:'Availability: available now'});
+  assert.equal(available.ok,true);
+  const publicContact=validate({draft:'Call our shop at +91 9876543210 or write to help@example.com.',ownerPrompt:'Business phone: +91 9876543210; support email: help@example.com'});
+  assert.equal(publicContact.ok,true);
+  const unrelatedReference=validate({draft:'Your order reference number is 123456789012.'});
+  assert.equal(unrelatedReference.violations.includes('unverified_customer_phone'),false);
+});
+
+test('critical owner-rule contact guard only treats contextual phone values as contact details',()=>{
+  const validate=runtime().validateCriticalOwnerRules;
+  const privateContact=validate({draft:'Please contact the other customer at +91 9876543210.',currentCustomerFacts:{phone:'9999999999'}});
+  assert.ok(privateContact.violations.includes('unverified_customer_phone'));
+  const currentContact=validate({draft:'Your phone number is 9999999999.',currentCustomerFacts:{phone:'9999999999'}});
+  assert.equal(currentContact.ok,true);
+});
