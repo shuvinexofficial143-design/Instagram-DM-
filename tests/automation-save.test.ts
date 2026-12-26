@@ -158,3 +158,16 @@ test('automation builder exposes a confirmed paused-draft restore action and ref
  assert.match(context,/restoreAutomationVersion/);
  assert.match(context,/setAutomations\(previous=>reconcileAutomationRecords/);
 });
+
+
+test('saving a draft for an active automation records a draft snapshot without pausing or replacing the live row',()=>{
+ const migration=readFileSync(new URL('../supabase/migrations/20261226100000_versioned_automation_configuration.sql',import.meta.url),'utf8');
+ const branch=migration.slice(migration.indexOf('if save_as_separate_draft then'),migration.indexOf("if version_channel='live' then"));
+ assert.match(migration,/save_as_separate_draft:=coalesce\(current_data->>'status'='active',false\) and p_automation->>'status'='paused'/);
+ assert.match(branch,/values\(p_user_id,rule_id,next_version,'draft',saved\)/);
+ assert.match(branch,/update public\.autoreply_documents set data=current_data/);
+ assert.match(branch,/draft_version',next_version/);
+ assert.doesNotMatch(branch,/set data=excluded\.data/);
+ assert.match(branch,/configChannel','live'/);
+ assert.match(branch,/pausedAutomationIds','\[\]'::jsonb/);
+});
