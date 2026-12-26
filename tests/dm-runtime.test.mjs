@@ -206,3 +206,14 @@ test('critical owner-rule contact allowlist accepts the nested verified customer
   }});
   assert.equal(result.ok,true);
 });
+
+
+test('critical owner-rule price evidence must be a price field, not an unrelated matching number',()=>{
+  const validate=runtime().validateCriticalOwnerRules;
+  const result=validate({draft:'The price is ₹1299.',evidenceText:'SKU: 1299; quantity: 4'});
+  assert.ok(result.violations.includes('unverified_price'));
+  const verified=validate({draft:'The price is ₹1299.',evidenceText:'Product price: ₹1299'});
+  assert.equal(verified.ok,true);
+  const conflict=validate({draft:'It is available now.',evidenceText:'Availability: available and unavailable'});
+  assert.ok(conflict.violations.includes('unverified_availability'));
+});
