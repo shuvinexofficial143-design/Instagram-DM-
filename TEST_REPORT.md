@@ -151,3 +151,14 @@ Preview uses a local test transcript and the authenticated workspace catalog; it
 - No Edge Function deployment, Vercel production deployment, merge to `main`, or live customer-data mutation occurred.
 - Real Meta message delivery and the complete 40-scenario acceptance run remain pending; passing CI is not proof of live Meta delivery.
 - Existing Vite large-chunk warning remains non-blocking; production build passed.
+
+
+### Final save/read-back follow-up — 2026-12-26
+
+**Validated commit:** `bc14e49a225dfc9009ad6ebb51bf7ba7a2a477ff`
+
+- Validate CI: [51898277590](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51898277590) — passed.
+- PR CI: [51898282502](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51898282502) — passed.
+- Admin workspace verification: [51898282562](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51898282562) — passed.
+- Save read-back now canonical-compares the stored trigger configuration and actions against the submitted configuration. Separate active-draft saves read back the draft snapshot and verify the live row remains active. Rollback read-back compares the restored configuration as well as its paused status/version.
+- An intermediate CI run caught a stale test assertion after the read-back logic changed; the assertion was corrected and the full follow-up CI passed. No product-code test failure remains on the validated commit.
