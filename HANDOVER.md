@@ -4,7 +4,7 @@
 - Branch: `work/unified-dm-runtime-hardening-20261225`
 - PR: [#82](https://github.com/shuvinexofficial143-design/Instagram-DM-/pull/82), Draft/Open, base `main`; not merged.
 - Current validated head: `7618fd3431a77388725e1a779365ad882af9ef48`.
-- Phases 1–7 implemented and CI-verified. Phase 8 targeted cleanup changes passed CI. Phase 9 architecture is documented and mapped to the existing implementation. Phase 10 repository CI passed; the full 40-scenario acceptance sign-off and external live checks remain pending.
+- Phases 1–7 implemented and CI-verified. Phase 8 cleanup/audit is complete (14/14 candidates reviewed; compatibility-only marker removal is post-migration). Phase 9 architecture is documented and mapped to the existing implementation. Phase 10 repository checks and automated regression cases passed; the full 40-scenario matrix and external live checks remain pending.
 - Push CI [51899887316](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51899887316), PR CI [51899891573](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51899891573), and admin workspace verification [51899891570](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51899891570) all passed.
 
 ## Phase 8 cleanup
@@ -12,7 +12,7 @@
 - Removed the English-only legacy menu-heading parser; structured owner button groups remain active.
 - Removed the write-only in-memory reply-cache map; the persistent database cache path remains.
 - Retained the legacy compiled-prompt marker stripper because the associated data migration is not applied.
-- Remaining audit candidates: verify any legacy hardcoded button aliases and obsolete generic fallback responses before removal. Do not delete customer-facing fallback behavior without proof it is unused.
+- Audit result: no active hardcoded button-alias replacement path remains; only required safe operational fallback messages are retained. The legacy marker stripper remains until the separately approved data migration is applied.
 
 ## Phase 9 architecture
 - Owner source -> analyzer metadata -> workspace-scoped versioned save.
@@ -22,7 +22,7 @@
 
 ## Phase 10 verification and limitations
 - TypeScript, all configured regression workflow steps, database-isolation contracts and production build passed on the current head.
-- Full 40-scenario acceptance suite has not been run as a single signed-off pass.
+- Automated regression/acceptance cases passed across the repository CI suite. The complete 40-scenario acceptance matrix has not been run as one signed-off pass.
 - Real Meta delivery, Vercel deployment and Supabase Edge Function verification require an authorized non-production environment and remain pending.
 - Version-history migration remains staged and unapplied. No merge, production deployment, Supabase migration or Edge Function deployment occurred.
 
