@@ -137,6 +137,7 @@ test('automation store scopes version reads and independently reads back saved a
  const store=readFileSync(new URL('../supabase/functions/instagram-account-store/index.ts',import.meta.url),'utf8');
  assert.match(store,/eq\("workspace_id",workspaceId\)\.eq\("automation_id",id\)/);
  assert.match(store,/AUTOMATION_READBACK_FAILED/);
+ assert.match(store,/data\?\.savedAsDraft===true\?'active':automation\.status/);
  assert.match(store,/autoreply_rollback_automation/);
  assert.match(store,/verified\.data\.status!=="paused"/);
 });
