@@ -30,11 +30,11 @@ function cleanHistory(value: any): Array<{ role: 'user' | 'assistant'; content: 
 
 function classifyPreviewIntent(text:string,selectedButton?:any):string {
   if(selectedButton)return 'button_selection';
-  if(/\\b(?:hi|hello|hey|namaste)\\b|नमस्ते|नमस्कार|हैलो/iu.test(text.trim()))return 'greeting';
-  if(/\\b(?:price|cost|rate|discount|offer)\\b|कीमत|प्राइस|दाम|छूट/iu.test(text))return 'pricing';
-  if(/\\b(?:order|buy|purchase|book)\\b|ऑर्डर|खरीद|बुक/iu.test(text))return 'purchase_intent';
-  if(/\\b(?:stock|available|availability)\\b|स्टॉक|उपलब्ध/iu.test(text))return 'availability';
-  if(/\\b(?:help|support|problem|issue)\\b|मदद|समस्या|सपोर्ट/iu.test(text))return 'support';
+  if(/\b(?:hi|hello|hey|namaste)\b|नमस्ते|नमस्कार|हैलो/iu.test(text.trim()))return 'greeting';
+  if(/\b(?:price|cost|rate|discount|offer)\b|कीमत|प्राइस|दाम|छूट/iu.test(text))return 'pricing';
+  if(/\b(?:order|buy|purchase|book)\b|ऑर्डर|खरीद|बुक/iu.test(text))return 'purchase_intent';
+  if(/\b(?:stock|available|availability)\b|स्टॉक|उपलब्ध/iu.test(text))return 'availability';
+  if(/\b(?:help|support|problem|issue)\b|मदद|समस्या|सपोर्ट/iu.test(text))return 'support';
   return 'general_enquiry';
 }
 
