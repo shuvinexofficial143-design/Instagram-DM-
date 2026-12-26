@@ -2356,7 +2356,20 @@ Deno.serve(async (req: Request) => {
         responseButtons=[];
         responseQuickReplies=[];
         responseButtonGroupId='';
+        if(criticalRuleCheck.violations.some(rule=>rule==='unverified_order_confirmation'||rule==='unverified_customer_email'||rule==='unverified_customer_phone')){
+          humanHandoff={reason:'critical_owner_rule_validation',summary:'A reply contained an unverified order confirmation or private contact detail. A human must verify the records before responding.'};
+        }
       }
+    }
+    // Critical-rule handoff is evaluated after the final deterministic validator,
+    // before any outbound message or quota reservation.
+    if(humanHandoff){
+      stopTyping();
+      await inboundSaved;
+      const handoffReason=await requestHumanHandoff(admin,workspaceId,item,automation,humanHandoff,context.thread_control_version);
+      runInBackground(logEvent(admin,workspaceId,item.messageId,{status:handoffReason==="human_handoff_store_failed"?"failed":"ignored",reason:handoffReason,sender_id:item.senderId,automation_id:automation.id,incoming_text:item.text}));
+      results.push({messageId:item.messageId,ok:handoffReason!=="human_handoff_store_failed",ignored:true,reason:handoffReason});
+      continue;
     }
     const outgoingTextKey = normalizeReplyCacheKey(responseText);
     const outgoingMemoryKey = `${igUserId}:${outgoingTextKey}`;
