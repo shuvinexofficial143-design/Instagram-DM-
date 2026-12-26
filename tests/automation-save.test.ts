@@ -147,3 +147,14 @@ test('rollback API validates the selected historical button configuration before
  assert.ok(source.indexOf('validateAiButtonGroups(selectedVersion.snapshot)')<source.indexOf("action:'rollback_automation'"));
  assert.match(source,/restoredFromVersion/);
 });
+
+
+test('automation builder exposes a confirmed paused-draft restore action and refreshes workspace state',()=>{
+ const builder=readFileSync(new URL('../src/components/Automations/AutomationBuilder.tsx',import.meta.url),'utf8');
+ const context=readFileSync(new URL('../src/context/AppContext.tsx',import.meta.url),'utf8');
+ assert.match(builder,/Automation version history/);
+ assert.match(builder,/Restore as draft/);
+ assert.match(builder,/Restore this version as a paused draft/);
+ assert.match(context,/restoreAutomationVersion/);
+ assert.match(context,/setAutomations\(previous=>reconcileAutomationRecords/);
+});
