@@ -693,7 +693,8 @@ Deno.serve(async (req: Request) => {
       const id=String(payload?.automationId||"");
       if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(id))return reply(400,{ok:false,error:"Invalid automation ID"});
       const {data,error}=await admin.from("autoreply_automation_versions")
-        .select("version,channel,created_at").eq("workspace_id",workspaceId).eq("automation_id",id)
+        .select(payload?.includeSnapshot===true?"version,channel,created_at,snapshot":"version,channel,created_at")
+        .eq("workspace_id",workspaceId).eq("automation_id",id)
         .order("version",{ascending:false}).limit(50);
       if(error)return reply(503,{ok:false,error:"Automation versions could not be loaded"});
       return reply(200,{ok:true,versions:data||[]});
