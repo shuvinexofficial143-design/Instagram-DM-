@@ -162,3 +162,36 @@ Preview uses a local test transcript and the authenticated workspace catalog; it
 - Admin workspace verification: [51898282562](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51898282562) — passed.
 - Save read-back now canonical-compares the stored trigger configuration and actions against the submitted configuration. Separate active-draft saves read back the draft snapshot and verify the live row remains active. Rollback read-back compares the restored configuration as well as its paused status/version.
 - An intermediate CI run caught a stale test assertion after the read-back logic changed; the assertion was corrected and the full follow-up CI passed. No product-code test failure remains on the validated commit.
+
+
+## Phase 8–10 cleanup, architecture audit and CI — 2026-12-26
+
+**Branch:** `work/unified-dm-runtime-hardening-20261225`  
+**Validated head:** `7618fd3431a77388725e1a779365ad882af9ef48`  
+**Push CI:** [51899887316](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51899887316) — success  
+**PR CI:** [51899891573](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51899891573) — success  
+**Admin workspace verification:** [51899891570](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51899891570) — success
+
+### Phase 8 — verified cleanup
+- Removed the unused prompt-section splitter/category builder and no-op prompt-structuring wrappers; retained direct source-preserving personalization and prompt-size validation.
+- Removed the unused English-only owner menu-heading extractor; structured owner button groups remain the active path.
+- Removed the write-only in-memory reply-cache map while preserving the persistent database reply-cache path.
+- Kept the legacy compiled-prompt compatibility marker stripper because the associated production data migration has not been applied.
+- Existing local analyzer, deterministic greeting path, explicit-menu detection, shared preview/runtime reply generation and canonical payload builder were retained because they are active and covered by tests.
+
+### Phase 9 — architecture verification
+- Updated `ARCHITECTURE.md` with source-of-truth boundaries, save flow, live event pipeline, scoped context, structured reply validation, confirmed delivery and isolated preview parity.
+- Verified the implementation path across prompt compiler, live webhook, reply/catalog engine, customer facts, memory, button adapter, account store and versioned migration.
+
+### Phase 10 — CI results
+- TypeScript check: passed.
+- Prompt/live-preview parity and UI regressions: passed.
+- Connection, Meta invalid-token recovery, automation/Sheets and customer-data isolation: passed.
+- DM runtime, durable queue, guest authorization, support security, billing and migration regressions: passed.
+- Catalog, cleanup, invoice, lifecycle, dashboard, visual and admin security regressions: passed.
+- Production build: passed.
+
+### Not completed / release-gated
+- The complete 40-scenario acceptance matrix has not been executed and signed off as one run.
+- Real Meta test-message delivery, Vercel deployment verification and Supabase Edge Function verification were not performed.
+- The version-history migration remains staged and unapplied; no production migration, deployment, merge or live customer-data mutation occurred.
