@@ -48,3 +48,12 @@ Next: finish Phase 4 item 47 (critical owner-rule validation), then rerun CI. Re
 - Current Phase 4 CI validate run 51808759528 passed all steps, including TypeScript and production build.
 - Remaining: implement and test a dedicated validator for critical owner-authored operational rules (Phase 4 item 47).
 - Real Meta delivery and the 40 acceptance scenarios remain pending; no merge, production deploy or Supabase migration/Edge deployment.
+
+
+## Handover update — 2026-12-26
+
+- Phases 4, 5, 6 and 7 are implemented and marked complete in `IMPLEMENTATION_PLAN.md`.
+- Latest implementation validation before documentation-only commits: validate CI [51897790879](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897790879), PR CI [51897795547](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897795547), and admin workspace verification [51897795514](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897795514) all passed.
+- The automation migration is additive and staged in PR #82. It has not been applied to Supabase. Saving a draft for an active automation preserves the live row and records the draft separately.
+- PR #82 remains Draft/Open against `main`; do not merge, deploy, apply migrations or deploy Edge Functions without the user's explicit release approval.
+- Remaining release work: apply and verify the migration in a controlled non-production environment, run the full 40 acceptance scenarios, test real Meta delivery with an authorized test account, then obtain explicit approval before production rollout.
