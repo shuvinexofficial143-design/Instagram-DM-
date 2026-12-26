@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/unified-dm-runtime-hardening-20261225]
   pull_request:
     branches: [main]
 
@@ -33,6 +33,11 @@ jobs:
 
       - name: TypeScript check
         run: bun run lint
+
+      - name: Phase 1 Prompt Engine and live-preview parity regressions
+        run: |
+          node --import tsx --test tests/prompt-structure.test.mjs
+          bun run test:dm
 
       - name: UI regressions
         run: bun run test:ui

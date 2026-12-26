@@ -1,8 +1,11 @@
+type InstagramFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+
 /** The Conversations API can disclose a verified handle even when the separate
  * User Profile API withholds the photo until the person grants messaging consent.
  * Match only an exact scoped ID in a conversation containing this business. */
 export async function fetchConversationUsernames(accessToken: string, businessId: string, requestedIds: string[]) {
   const names = new Map<string, string>();
+  const runtimeFetch = globalThis.fetch as InstagramFetch;
   if (!/^\d+$/.test(businessId) || !requestedIds.length) return names;
   const wanted = new Set(requestedIds.filter(id => /^\d+$/.test(id) && id !== businessId));
   const seen = new Set<string>();
@@ -11,7 +14,7 @@ export async function fetchConversationUsernames(accessToken: string, businessId
   for (let page = 0; page < 10 && Date.now() < deadline; page++) {
     const params = new URLSearchParams({platform:'instagram',fields:'id,participants',limit:'100',...(after?{after}:{})});
     try {
-      const response = await fetch(`https://graph.instagram.com/v25.0/${encodeURIComponent(businessId)}/conversations?${params}`, {
+      const response = await runtimeFetch(`https://graph.instagram.com/v25.0/${encodeURIComponent(businessId)}/conversations?${params}`, {
         headers:{Authorization:`Bearer ${accessToken}`},signal:AbortSignal.timeout(Math.min(5000, Math.max(1, deadline-Date.now()))),
       });
       const payload: any = await response.json().catch(() => null);
@@ -46,7 +49,7 @@ function trustedPhotoUrl(value: string): URL | null {
 /** Cache only a real, bounded Meta CDN image returned for a verified participant.
  * Embedding this thumbnail in the private contact document avoids browser/CDN
  * failures and expired hotlinks. Credentials are never sent to a photo host. */
-export async function cacheInstagramProfilePhoto(source: string, fetcher: typeof fetch = fetch): Promise<string> {
+export async function cacheInstagramProfilePhoto(source: string, fetcher: InstagramFetch = globalThis.fetch as InstagramFetch): Promise<string> {
   if (/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(source) && source.length <= 90000) return source;
   const original = trustedPhotoUrl(String(source || ''));
   if (!original) return '';

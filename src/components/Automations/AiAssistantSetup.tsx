@@ -32,6 +32,11 @@ export type AiAssistantSetupProps = {
   testSentImage?:string;
   testCatalog?:any;
   testWarning?:string;
+  testButtons?:Array<{type?:'postback'|'web_url';title:string;payload?:string;url?:string}>;
+  testQuickReplies?:Array<{title:string;payload:string}>;
+  testMessagePayload?:any;
+  testDiagnostics?:{intent?:string;customer_type?:string;flow_stage?:string;config_version?:string;generation_ms?:number;delivery_status?:string;delivery_ms?:number|null};
+  onTestButton?:(selection:{kind:'postback'|'quick_reply';title:string;payload:string})=>void;
   onTestImageChange?:(file:File|null)=>void;
   onClearTest?:()=>void;
   dataControls?: React.ReactNode;
@@ -59,6 +64,16 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
   const username = instagramAccount?.username || "your_business";
   const avatar = instagramAccount?.profile_pic_url || "";
   const initials = username.replace(/^@/, "").slice(0, 2).toUpperCase() || "IG";
+  const deliveryPayload = p.testMessagePayload;
+  const deliveryElement = deliveryPayload?.attachment?.payload?.elements?.[0];
+  const deliveryButtons = Array.isArray(deliveryPayload?.attachment?.payload?.buttons)
+    ? deliveryPayload.attachment.payload.buttons
+    : Array.isArray(deliveryElement?.buttons) ? deliveryElement.buttons : p.testButtons || [];
+  const deliveryQuickReplies = Array.isArray(deliveryPayload?.quick_replies)
+    ? deliveryPayload.quick_replies : p.testQuickReplies || [];
+  const deliveryText = deliveryPayload?.text ??
+    deliveryPayload?.attachment?.payload?.text ??
+    (deliveryElement ? [deliveryElement.title, deliveryElement.subtitle].filter(Boolean).join("\n") : p.testReply);
 
   return (
     <section aria-labelledby="ai-setup-title">
@@ -233,7 +248,9 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
                           {avatar ? <img src={avatar} alt="" /> : <Bot />}
                         </span>
                         <div className="ai-ig-bubble ai-ig-bubble-business">
-                          {p.testCatalog?.elements?.length?<CatalogPreview deliveryStyle={p.testCatalog.delivery_style} name={p.testCatalog.name} messageText={p.testCatalog.message_text} products={p.testCatalog.elements.map((card:any,i:number)=>{const subtitle=String(card.subtitle||'');const isPrice=/^[₹$€£]\s*[\d,.]+/.test(subtitle);return {id:String(i),name:card.title,images:[card.image_url],description:isPrice?'':subtitle,price:isPrice?subtitle:'',url:card.buttons?.[0]?.url||'',active:true};})}/>:p.testReply}
+                          {p.testCatalog?.elements?.length?<CatalogPreview deliveryStyle={p.testCatalog.delivery_style} name={p.testCatalog.name} messageText={p.testCatalog.message_text} products={p.testCatalog.elements.map((card:any,i:number)=>{const subtitle=String(card.subtitle||'');const isPrice=/^[₹$€£]\s*[\d,.]+/.test(subtitle);return {id:String(i),name:card.title,images:[card.image_url],description:isPrice?'':subtitle,price:isPrice?subtitle:'',url:card.buttons?.[0]?.url||'',active:true};})}/>:deliveryText}
+                          {!!deliveryButtons?.length&&<div className="mt-3 space-y-2" aria-label="Preview Instagram postback buttons">{deliveryButtons.slice(0,3).map((button:any,index:number)=>button.type==='web_url'&&button.url?<a key={button.url||index} href={button.url} target="_blank" rel="noreferrer noopener" className="block w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-center text-xs font-semibold text-blue-700">{button.title}</a>:<button key={button.payload||index} type="button" onClick={()=>button.payload&&p.onTestButton?.({kind:'postback',title:button.title,payload:button.payload})} disabled={p.testing||!button.payload} className="block w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-center text-xs font-semibold text-blue-700 disabled:opacity-50">{button.title}</button>)}</div>}
+                          {!!deliveryQuickReplies?.length&&<div className="mt-3 flex flex-wrap gap-2" aria-label="Preview Instagram quick replies">{deliveryQuickReplies.slice(0,3).map((button:any,index:number)=><button key={button.payload||index} type="button" onClick={()=>p.onTestButton?.({kind:'quick_reply',title:button.title,payload:button.payload})} disabled={p.testing} className="rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{button.title}</button>)}</div>}
                         </div>
                       </div>
                     )}
@@ -287,6 +304,17 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
 
             {p.testImage&&<div className="mt-3 flex items-center gap-3 text-xs"><img src={p.testImage} alt="Selected test product image" className="h-14 w-14 rounded-lg object-cover"/><span>Photo ready · Up to 2 MB</span><button disabled={p.testing} onClick={()=>p.onTestImageChange?.(null)} className="rounded-lg border px-2 py-1">Remove</button></div>}
             {p.testWarning&&<p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{p.testWarning}</p>}
+            {p.testDiagnostics&&<section aria-label="Preview runtime diagnostics" className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <p className="font-semibold text-slate-800">Preview diagnostics · isolated test only</p>
+              <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+                <div><dt className="text-slate-500">Intent</dt><dd className="font-semibold">{p.testDiagnostics.intent||'unknown'}</dd></div>
+                <div><dt className="text-slate-500">Customer</dt><dd className="font-semibold">{p.testDiagnostics.customer_type||'unknown'}</dd></div>
+                <div><dt className="text-slate-500">Flow stage</dt><dd className="font-semibold">{p.testDiagnostics.flow_stage||'unknown'}</dd></div>
+                <div><dt className="text-slate-500">Generation</dt><dd className="font-semibold">{Number(p.testDiagnostics.generation_ms||0)} ms</dd></div>
+                <div className="col-span-2"><dt className="text-slate-500">Prompt version</dt><dd className="break-all font-mono">{p.testDiagnostics.config_version||'draft'}</dd></div>
+                <div className="col-span-2"><dt className="text-slate-500">Instagram delivery</dt><dd className="font-semibold">Not sent · delivery time not measured</dd></div>
+              </dl>
+            </section>}
             {p.onClearTest&&<button disabled={p.testing} onClick={p.onClearTest} className="mt-3 rounded-lg border px-3 py-2 text-xs">New test conversation</button>}
             <p className="ai-phone-preview-note">
               <Info size={15} /> Test messages stay inside this preview. AI test

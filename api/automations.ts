@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {businessPrompt} from '../supabase/functions/instagram-live-webhook/openaiConfig.js';
 import { typedFetch as httpFetch } from '../src/server/typedFetch.js';
 import { guestStoreHeaders } from '../src/server/guestStoreAuth.js';
@@ -6,6 +7,76 @@ import {getAdminSupportSession} from '../src/server/adminSupport.js';
 import {runAdminOperation} from '../src/server/adminOperations.js';
 
 const GUEST_COOKIE = 'autoreply_guest_workspace';
+
+export function validatePromptAnalysisMetadata(automation:any):void {
+  for(const action of Array.isArray(automation?.actions)?automation.actions:[]){
+    if(action?.type!=='ai_chatbot')continue;
+    const prompt=String(action.ai_system_instruction||'');
+    const metadata=action.ai_prompt_analysis;
+    if(!metadata||typeof metadata!=='object'){delete action.ai_prompt_analysis;continue;}
+    const actualHash=createHash('sha256').update(prompt,'utf8').digest('hex');
+    const status=['success','partial','fallback'].includes(String(metadata.analysis_status))?String(metadata.analysis_status):'fallback';
+    const language=['Hindi','English','Hinglish','Mixed','Unknown'].includes(String(metadata.detected_language))?String(metadata.detected_language):'Unknown';
+    if(Number(metadata.analysis_version)!==1||String(metadata.source_prompt_hash||'')!==actualHash){
+      delete action.ai_prompt_analysis;
+      continue;
+    }
+    action.ai_prompt_analysis={analysis_status:status,analysis_version:1,source_prompt_hash:actualHash,detected_language:language,analyzed_at:new Date().toISOString()};
+  }
+}
+
+function validateAiButtonGroups(automation: any): string {
+  if (!Array.isArray(automation?.actions)) return 'Automation actions must be an array.';
+  for (const [actionIndex, action] of automation.actions.entries()) {
+    if (action?.type !== 'ai_chatbot' || action?.ai_button_groups == null) continue;
+    if (!Array.isArray(action.ai_button_groups) || action.ai_button_groups.length > 20) {
+      return `AI button groups in action ${actionIndex + 1} are invalid.`;
+    }
+    const ids = new Set<string>();
+    for (const [groupIndex, group] of action.ai_button_groups.entries()) {
+      const id = String(group?.id || '').trim();
+      const buttons = group?.buttons;
+      const quickReplies = group?.quick_replies ?? group?.quickReplies;
+      const hasButtons = Array.isArray(buttons) && buttons.length > 0;
+      const hasQuickReplies = Array.isArray(quickReplies) && quickReplies.length > 0;
+      const choices = hasButtons ? buttons : hasQuickReplies ? quickReplies : [];
+      if (!/^[a-z0-9_-]{1,48}$/iu.test(id) || ids.has(id.toLowerCase()) ||
+          !String(group?.when || '').trim() || !String(group?.question || '').trim() ||
+          hasButtons === hasQuickReplies || !Array.isArray(choices) || choices.length < 1 || choices.length > 3) {
+        return `AI button group ${groupIndex + 1} in action ${actionIndex + 1} must have a unique ID, condition, question and one to three buttons or quick replies.`;
+      }
+      ids.add(id.toLowerCase());
+      const payloads = new Set<string>();
+      for (const [buttonIndex, button] of choices.entries()) {
+        const title = String(button?.title || '').trim();
+        const type = hasButtons ? String(button?.type || 'postback') : 'quick_reply';
+        if (!title || Array.from(title).length > 20) {
+          return `Option ${buttonIndex + 1} in group ${id} must have a title of at most 20 characters.`;
+        }
+        if (type === 'postback' || type === 'quick_reply') {
+          const payload = String(button?.payload || (type === 'quick_reply' ? button?.title : '') || '').trim();
+          if (!payload || payload.length > 1000 || /[\u0000-\u001f\u007f]/u.test(payload) || payloads.has(payload.toLowerCase())) {
+            return `Option ${buttonIndex + 1} in group ${id} must have a unique payload.`;
+          }
+          payloads.add(payload.toLowerCase());
+        } else if (type === 'web_url') {
+          const url = String(button?.url || '').trim();
+          try {
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password || url.length > 2000 || /[\u0000-\u001f\u007f]/u.test(url)) {
+              return `Web URL button ${buttonIndex + 1} in group ${id} must use a valid HTTPS URL.`;
+            }
+          } catch {
+            return `Web URL button ${buttonIndex + 1} in group ${id} must use a valid HTTPS URL.`;
+          }
+        } else {
+          return `Option ${buttonIndex + 1} in group ${id} has an unsupported option type.`;
+        }
+      }
+    }
+  }
+  return '';
+}
 
 function getCookie(req: any, name: string): string {
   const raw = String(req?.headers?.cookie || '');
@@ -77,11 +148,21 @@ export default async function handler(req: any, res: any) {
       if(req.method==='POST'){
         const automation=req.body?.automation;
         if(!automation || JSON.stringify(automation).length>100000)return res.status(400).json({ok:false,error:'Invalid automation.'});
+        validatePromptAnalysisMetadata(automation);
+        const buttonError=validateAiButtonGroups(automation);
+        if(buttonError)return res.status(400).json({ok:false,error:buttonError});
         await operate('admin-automation-save',{automation,overrideLimit:false});
         return res.status(200).json({ok:true,automation});
       }
       if(req.method==='PATCH'){
         const automationId=String(req.body?.automationId||''),status=String(req.body?.status||'');
+        if(status==='active'){
+          const current=await operate('admin-workspace');
+          const selected=(current.automations||[]).find((item:any)=>String(item?.id||'')===automationId);
+          if(!selected)return res.status(404).json({ok:false,error:'Automation was not found in this workspace.'});
+          const buttonError=validateAiButtonGroups(selected);
+          if(buttonError)return res.status(400).json({ok:false,error:buttonError});
+        }
         await operate('admin-automation-status',{automationId,status});
         return res.status(200).json({ok:true,automationId,status});
       }
@@ -91,6 +172,14 @@ export default async function handler(req: any, res: any) {
         return res.status(200).json({ok:true,automationId});
       }
       return res.status(405).json({ok:false,error:'Method Not Allowed'});
+    }
+
+    if (req.method === 'GET' && String(req.query?.action||'') === 'versions') {
+      const automationId=String(req.query?.automationId||'');
+      if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(automationId))return res.status(400).json({ok:false,error:'Invalid automation ID.'});
+      const {response,payload}=await callStore({action:'list_automation_versions',workspaceId,automationId},String(req.headers?.authorization||''));
+      if(!response.ok||!payload?.ok)return res.status(response.status>=400?response.status:503).json({ok:false,error:payload?.error||'Automation versions could not be loaded.'});
+      return res.status(200).json({ok:true,versions:Array.isArray(payload.versions)?payload.versions:[]});
     }
 
     if (req.method === 'GET') {
@@ -117,8 +206,31 @@ export default async function handler(req: any, res: any) {
       const automationId=String(req.body?.automationId || ''), status=String(req.body?.status || '');
       if (!/^auto_[a-zA-Z0-9_-]{4,}$/.test(automationId) || !['active','paused'].includes(status))
         return res.status(400).json({ok:false,error:'Invalid automation status change.'});
+      if(status==='active'){
+        const {response:listResponse,payload:listPayload}=await callStore({action:'list_automations',workspaceId},String(req.headers?.authorization || ''));
+        if(!listResponse.ok||!listPayload?.ok)return res.status(listResponse.status>=400?listResponse.status:503).json({ok:false,error:listPayload?.error||'Automation could not be validated before activation.'});
+        const selected=(Array.isArray(listPayload.automations)?listPayload.automations:[]).find((item:any)=>String(item?.id||'')===automationId);
+        if(!selected)return res.status(404).json({ok:false,error:'Automation was not found in this workspace.'});
+        const buttonError=validateAiButtonGroups(selected);
+        if(buttonError)return res.status(400).json({ok:false,error:buttonError});
+      }
       const {response,payload}=await callStore({action:'set_automation_status',workspaceId,automationId,status},String(req.headers?.authorization || ''));
       return res.status(response.status).json(payload || {ok:false,error:'Could not save automation status.'});
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'rollback') {
+      const automationId=String(req.body?.automationId||''),version=Number(req.body?.version);
+      if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(automationId)||!Number.isSafeInteger(version)||version<1)
+        return res.status(400).json({ok:false,error:'A valid automation and version are required.'});
+      const {response:historyResponse,payload:historyPayload}=await callStore({action:'list_automation_versions',workspaceId,automationId,includeSnapshot:true},String(req.headers?.authorization||''));
+      if(!historyResponse.ok||!historyPayload?.ok)return res.status(503).json({ok:false,error:'The selected version could not be validated.'});
+      const selectedVersion=(historyPayload.versions||[]).find((item:any)=>Number(item.version)===version);
+      if(!selectedVersion?.snapshot)return res.status(404).json({ok:false,error:'That automation version is no longer available.'});
+      const buttonError=validateAiButtonGroups(selectedVersion.snapshot);
+      if(buttonError)return res.status(409).json({ok:false,error:'The selected historical version is not publishable: '+buttonError});
+      const {response,payload}=await callStore({action:'rollback_automation',workspaceId,automationId,version},String(req.headers?.authorization||''));
+      if(!response.ok||!payload?.ok)return res.status(response.status>=400?response.status:503).json({ok:false,error:payload?.error||'Automation rollback failed.'});
+      return res.status(200).json({ok:true,automation:payload.automation,restoredFromVersion:payload.restoredFromVersion,configVersion:payload.configVersion});
     }
 
     if (req.method === 'POST') {
@@ -126,6 +238,9 @@ export default async function handler(req: any, res: any) {
       if (!automation || typeof automation !== 'object') {
         return res.status(400).json({ ok: false, error: 'Automation data is required.' });
       }
+      validatePromptAnalysisMetadata(automation);
+      const buttonError=validateAiButtonGroups(automation);
+      if(buttonError)return res.status(400).json({ok:false,error:buttonError});
       for(const action of automation.actions||[]){if(action.type==='ai_chatbot'){try{businessPrompt(action.ai_system_instruction);}catch(error:any){return res.status(400).json({ok:false,error:error.message});}}}
       // Reject malformed automation data before saving.
       // The Edge store still enforces the authoritative plan limits.

@@ -1,4 +1,5 @@
 import {adminDb} from './adminOperations.js';
+import type {RuntimeFetch} from './typedFetch.js';
 import {cacheInstagramProfilePhoto} from '../../supabase/functions/instagram-live-webhook/instagramProfiles.js';
 
 type ConnectedAccount={workspaceId:string;account:{username?:string;status?:string;profile_pic_url?:string;profile_photo_cached_at?:string;[key:string]:unknown}};
@@ -14,10 +15,10 @@ const cached=(value:unknown):value is string=>typeof value==='string'&&value.len
  */
 export async function hydrateInstagramAccountAvatars<T extends ConnectedAccount>(
  items:T[],
- options:{db?:Store;fetcher?:typeof fetch;now?:number}={}
+ options:{db?:Store;fetcher?:RuntimeFetch;now?:number}={}
 ):Promise<T[]>{
  if(!Array.isArray(items)||!items.length)return items;
- const db=options.db||adminDb, fetcher=options.fetcher||fetch,now=options.now??Date.now();
+ const db=options.db||adminDb, fetcher:RuntimeFetch=options.fetcher||(globalThis.fetch as unknown as RuntimeFetch),now=options.now??Date.now();
  const toRefresh=items.filter(item=>item?.account?.status==='connected'&&WORKSPACE_ID.test(item.workspaceId)
    &&(!cached(item.account.profile_pic_url)
       ||!Number.isFinite(Date.parse(String(item.account.profile_photo_cached_at||'')))

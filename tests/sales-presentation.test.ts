@@ -58,23 +58,23 @@ test('support template preserves useful actual AI reply without adding a sales p
  assert.equal(renderSalesTemplate({layout:'support',draft:'We will check your existing order status.'}),'We will check your existing order status.');
 });
 
-test('secondary AI returns an enum only, never generated facts',async()=>{
+test('sales layout selection uses deterministic rules without a duplicate AI call',async()=>{
  let calls=0;
  const result=await selectSalesLayoutAI({key:'test',customerText:'Does it make a nice present?',draft:'A thoughtful gift.',
   fetcher:async(_url,init)=>{calls++;const body=JSON.parse(String(init?.body));assert.equal(body.model,'gpt-4o-mini');
    assert.equal(body.response_format.type,'json_object');
    return Response.json({choices:[{message:{content:JSON.stringify({layout:'buying',price:'₹1',stock:999})}}]});
   }});
- assert.deepEqual(result,{layout:'buying',source:'secondary_ai'});assert.equal(calls,1);
+ assert.deepEqual(result,{layout:'general',source:'rules'});assert.equal(calls,0);
 });
 
-test('secondary AI cannot override explicit price request and falls back on provider errors',async()=>{
- const price=await selectSalesLayoutAI({key:'test',customerText:'What is the price?',draft:'Price ₹250.',
-  fetcher:async()=>Response.json({choices:[{message:{content:'{"layout":"general"}'}}]})});
+test('deterministic sales layout cannot override explicit price intent and remains available without a provider',async()=>{
+ let calls=0;
+ const fetcher=async()=>{calls++;return Response.json({choices:[{message:{content:'{"layout":"general"}'}}]});};
+ const price=await selectSalesLayoutAI({key:'test',customerText:'What is the price?',draft:'Price ₹250.',fetcher});
  assert.equal(price.layout,'price');
- const fallback=await selectSalesLayoutAI({key:'test',customerText:'I might get a present',draft:'A nice gift',
-  fetcher:async()=>Response.json({error:{message:'unavailable'}},{status:503})});
- assert.equal(fallback.source,'rules');assert.equal(fallback.layout,'general');
+ const fallback=await selectSalesLayoutAI({key:'test',customerText:'I might get a present',draft:'A nice gift',fetcher});
+ assert.equal(fallback.source,'rules');assert.equal(fallback.layout,'general');assert.equal(calls,0);
 });
 
 test('support requests are not sent to another AI or converted into sales templates',async()=>{
@@ -96,7 +96,7 @@ test('mobile layout keeps facts intact and wraps only at word boundaries',()=>{
  const product=renderSalesTemplate({layout:'photo',product:frame,language:'hi'});
  assert.ok(product.split('\n').filter(Boolean).every(line=>[...line].length<=48));
 });
-test('explicit price and purchase requests skip expensive secondary model, while ambiguous intent can use it',async()=>{
+test('explicit price and purchase requests use deterministic layouts without any secondary model call',async()=>{
  let calls=0;
  const fetcher=async()=>{calls++;throw Error('secondary call not needed');};
  const price=await selectSalesLayoutAI({key:'fake',customerText:'price kitna hai',draft:'₹250',fetcher});

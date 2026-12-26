@@ -13,6 +13,21 @@ function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: jsonHeaders });
 }
 
+function stableJson(value: any): string {
+  if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
+  if (value && typeof value === "object") {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+function automationConfigMatches(saved: any, expected: any, name: string, status: string): boolean {
+  return Boolean(saved && saved.name === name && saved.status === status &&
+    saved.trigger_type === expected?.trigger_type &&
+    stableJson(saved.trigger_config ?? {}) === stableJson(expected?.trigger_config ?? {}) &&
+    stableJson(saved.actions ?? []) === stableJson(expected?.actions ?? []));
+}
+
 function isWorkspaceId(value: unknown): value is string {
   return typeof value === "string" && (
     /^guest_[a-f0-9-]{16,}$/i.test(value) ||
@@ -419,7 +434,7 @@ Deno.serve(async (req: Request) => {
       return [{workspaceId:row.workspace_id,account:{...safeAccount(token.account),status:token.account.status || "connected"}}];
     })});
   }
-  if (["send_dm","load","delete","list_media","list_workspace_data","list_inbox_page","inbox_analytics","mark_inbox_read","list_automations","set_automation_status","save_automation","delete_automation","refresh_contact_profiles","create_catalog_upload"].includes(action) && (action === "create_catalog_upload" || !String(workspaceId || "").startsWith("guest_"))) {
+  if (["send_dm","load","delete","list_media","list_workspace_data","list_inbox_page","inbox_analytics","mark_inbox_read","list_automations","list_automation_versions","rollback_automation","set_automation_status","save_automation","delete_automation","refresh_contact_profiles","create_catalog_upload"].includes(action) && (action === "create_catalog_upload" || !String(workspaceId || "").startsWith("guest_"))) {
     const jwt = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     const admin = getAdminClient();
     const {data:identity,error:authError} = await admin.auth.getUser(jwt);
@@ -689,6 +704,33 @@ Deno.serve(async (req: Request) => {
       return reply(200, { ok: true, automations });
     }
 
+    if (action === "list_automation_versions") {
+      const id=String(payload?.automationId||"");
+      if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(id))return reply(400,{ok:false,error:"Invalid automation ID"});
+      const {data,error}=await admin.from("autoreply_automation_versions")
+        .select(payload?.includeSnapshot===true?"version,channel,created_at,snapshot":"version,channel,created_at")
+        .eq("workspace_id",workspaceId).eq("automation_id",id)
+        .order("version",{ascending:false}).limit(50);
+      if(error)return reply(503,{ok:false,error:"Automation versions could not be loaded"});
+      return reply(200,{ok:true,versions:data||[]});
+    }
+
+    if (action === "rollback_automation") {
+      const id=String(payload?.automationId||""),version=Number(payload?.version);
+      if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(id)||!Number.isSafeInteger(version)||version<1)
+        return reply(400,{ok:false,error:"A valid automation and version are required"});
+      const {data,error}=await admin.rpc("autoreply_rollback_automation",{p_user_id:workspaceId,p_automation_id:id,p_version:version});
+      if(error)return reply(503,{ok:false,error:"Automation rollback could not be completed"});
+      if(!data?.ok)return reply(404,{ok:false,error:data?.reason==="version_not_found"?"That version is no longer available":"Automation could not be rolled back"});
+      const {data:verified,error:readError}=await admin.from("autoreply_documents").select("id,data")
+        .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
+      if(readError||!verified?.data||verified.data.status!=="paused"||
+        Number(verified.data.config_version)!==Number(data.configVersion)||
+        !automationConfigMatches(verified.data,data.automation,data.automation?.name,"paused"))
+        return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Rollback was written but its paused draft could not be verified. Refresh before retrying."});
+      return reply(200,{...data,automation:{...verified.data,id:verified.id}});
+    }
+
     if (action === "set_automation_status") {
       const id=String(payload?.automationId || "");
       const status=String(payload?.status || "");
@@ -697,7 +739,13 @@ Deno.serve(async (req: Request) => {
       const {data,error}=await admin.rpc("autoreply_set_automation_status",{p_user_id:workspaceId,p_automation_id:id,p_status:status});
       if(error) return reply(503,{ok:false,error:"Could not save automation status. Please retry."});
       if(!data?.ok) return reply(404,{ok:false,error:"Automation no longer exists"});
-      return reply(200,data);
+      const {data:verified,error:readError}=await admin.from("autoreply_documents").select("id,data")
+        .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
+      const expectedVersion=Number(data?.configVersion||0);
+      if(readError||!verified?.data||verified.data.status!==status||
+        (expectedVersion>0&&Number(verified.data.config_version)!==expectedVersion))
+        return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Status was changed but its stored version could not be independently verified. Refresh the automation list before retrying."});
+      return reply(200,{...data,automation:{...verified.data,id:verified.id}});
     }
 
     if (action === "save_automation") {
@@ -710,7 +758,25 @@ Deno.serve(async (req: Request) => {
       const {data,error}=await admin.rpc("autoreply_save_automation",{p_user_id:workspaceId,p_automation:{...automation,id,name:normalizedName}});
       if(error)return reply(503,{ok:false,error:"Automation could not be saved. Your draft is still available; please retry."});
       if(!data?.ok)return reply(Number(data?.status||500),data||{ok:false,error:"Automation could not be saved"});
-      return reply(200,data);
+      const {data:verified,error:readError}=await admin.from("autoreply_documents").select("id,data")
+        .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
+      const expectedVersion=Number(data?.configVersion||0);
+      let savedConfigMatches=false;
+      if(data?.savedAsDraft===true){
+        const draftVersion=Number(data?.draftVersion||0);
+        const {data:draftRow,error:draftReadError}=await admin.from("autoreply_automation_versions")
+          .select("channel,snapshot").eq("workspace_id",workspaceId).eq("automation_id",id)
+          .eq("version",draftVersion).maybeSingle();
+        savedConfigMatches=!draftReadError&&draftRow?.channel==="draft"&&
+          automationConfigMatches(draftRow.snapshot,{...automation,status:"paused"},normalizedName,"paused")&&
+          Number(verified?.data?.draft_version)===draftVersion&&verified?.data?.status==="active";
+      }else{
+        savedConfigMatches=automationConfigMatches(verified?.data,automation,normalizedName,automation.status);
+      }
+      if(readError||!verified?.data||!savedConfigMatches||
+        (expectedVersion>0&&Number(verified.data.config_version)!==expectedVersion))
+        return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Save returned, but the stored configuration could not be independently verified. Refresh before retrying."});
+      return reply(200,{...data,automation:{...verified.data,id:verified.id}});
     }
 
     if (action === "delete_automation") {
@@ -719,19 +785,16 @@ Deno.serve(async (req: Request) => {
         return reply(400, { ok: false, error: "Automation id is required" });
       }
 
-      const { error } = await admin
-        .from("autoreply_documents")
-        .delete()
-        .eq("user_id", workspaceId)
-        .eq("collection", "automations")
-        .eq("id", id);
-
-      if (error) {
-        console.error("[AUTOMATION_DELETE_FAILED]", error);
-        return reply(500, { ok: false, error: "Automation could not be deleted" });
-      }
-
-      return reply(200, { ok: true, automationId: id });
+      const {data,error}=await admin.rpc("autoreply_delete_automation",{p_user_id:workspaceId,p_automation_id:id});
+      if(error)return reply(503,{ok:false,error:"Automation and its saved versions could not be deleted"});
+      if(!data?.ok)return reply(404,{ok:false,error:"Automation no longer exists"});
+      const {data:remaining,error:readError}=await admin.from("autoreply_documents").select("id")
+        .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
+      const {data:versions,error:versionError}=await admin.from("autoreply_automation_versions").select("version")
+        .eq("workspace_id",workspaceId).eq("automation_id",id).limit(1);
+      if(readError||versionError||remaining||versions?.length)
+        return reply(503,{ok:false,code:"AUTOMATION_DELETE_READBACK_FAILED",error:"Delete could not be independently verified. Refresh before retrying."});
+      return reply(200,{ok:true,automationId:id});
     }
 
     if (action === "list_media") {

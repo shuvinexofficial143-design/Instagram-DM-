@@ -88,6 +88,7 @@ export interface ActionItem {
   comment_reply_text?: string;
   tag_name?: string;
   ai_system_instruction?: string;
+  ai_prompt_analysis?: { analysis_status: 'success'|'partial'|'fallback'; analysis_version: number; source_prompt_hash: string; detected_language: string; analyzed_at: string };
   ai_button_groups?: Array<{
     id: string;
     when: string;
@@ -246,6 +247,13 @@ export interface PromptAnalysisResult {
   missing_information: string[];
   customer_data_fields: string[];
   button_groups?: Array<{id:string;when:string;question:string;buttons:Array<{title:string;payload:string}>}>;
+  detected_language?: string;
+  analysis_status?: 'success'|'partial'|'fallback';
+  analysis_version?: number;
+  source_prompt_hash?: string;
+  analysis_quality?: 'complete'|'limited'|'low';
+  button_flow_count?: number;
+  analysis_warnings?: string[];
   enhanced_structured_prompt: string;
 }
 

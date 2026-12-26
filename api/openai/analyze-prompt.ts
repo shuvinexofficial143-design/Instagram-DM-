@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {DM_AI_MODEL,chatModelParams} from '../../supabase/functions/instagram-live-webhook/openaiConfig.js';
 import { typedFetch as httpFetch } from '../../src/server/typedFetch.js';
 import { enforceRateLimit, resolveAiIdentity } from '../_auth.js';
@@ -35,6 +36,7 @@ type Analysis = {
     buttons: Array<{ title: string; payload: string }>;
   }>;
   enhanced_structured_prompt: string;
+  detected_language: 'Hindi' | 'English' | 'Hinglish' | 'Mixed' | 'Unknown';
 };
 
 function normalizeButtonGroups(value: unknown) {
@@ -46,59 +48,190 @@ function normalizeButtonGroups(value: unknown) {
     const when = String(item?.when || '').trim().slice(0, 1200);
     const question = String(item?.question || '').trim().slice(0, 1000);
     if (!when || !question || used.has(id)) return [];
-    const buttons = (Array.isArray(item?.buttons) ? item.buttons : []).slice(0, 3).flatMap((button: any, buttonIndex: number) => {
-      const title = String(button?.title || button || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+    const rawButtons = Array.isArray(item?.buttons) ? item.buttons : [];
+    if (rawButtons.length < 1 || rawButtons.length > 3) return [];
+    const payloads = new Set<string>();
+    const buttons = rawButtons.flatMap((button: any, buttonIndex: number) => {
+      const title = String(button?.title || button || '').trim().replace(/\s+/g, ' ');
       if (!title) return [];
       const payload = String(button?.payload || title).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || `${id}_${buttonIndex + 1}`;
+      if (Array.from(title).length > 20 || payloads.has(payload)) return [];
+      payloads.add(payload);
       return [{ title, payload }];
     });
-    if (!buttons.length) return [];
+    if (buttons.length !== rawButtons.length || !buttons.length) return [];
     used.add(id);
     return [{ id, when, question, buttons }];
   });
+}
+
+function extractNaturalLanguageButtonGroups(prompt: string) {
+  const groups: Array<{id:string;when:string;question:string;buttons:Array<{title:string;payload:string}>}> = [];
+  const used = new Set<string>();
+  const lines = prompt.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
+  for (const line of lines) {
+    let match: RegExpMatchArray | null = null;
+    let language: 'en'|'hi'|'hinglish' = 'en';
+    match = line.match(/^(?:when|if|whenever)\s+(.+?)[,:]\s*(?:then\s+)?(?:show|offer|display|present)\s+(?:the\s+)?(?:buttons?|options?|choices?)\s*[:\-]\s*(.+)$/iu);
+    if (!match) {
+      match = line.match(/^(?:जब|अगर)\s*(.+?)[,:]\s*(?:तो\s*)?(?:बटन|विकल्प)\s*(?:दिखाएं|दिखाएँ|दें|रखें)?\s*[:\-]\s*(.+)$/u);
+      if (match) language = 'hi';
+    }
+    if (!match) {
+      match = line.match(/^(?:jab|agar)\s+(.+?)[,:]\s*(?:to\s+)?(?:buttons?|options?|choices?)\s*[:\-]\s*(.+)$/iu);
+      if (match) language = 'hinglish';
+    }
+    if (!match || !match[1]?.trim() || !match[2]?.trim()) continue;
+    const rawOptions = match[2].split(/\s*(?:,|;|\bor\b|\band\b|या|aur)\s*/iu).map(value => value.replace(/^["'“”‘’]+|["'“”‘’]+$/gu,'').trim()).filter(Boolean);
+    if (rawOptions.length < 1 || rawOptions.length > 3) continue;
+    const condition = match[1].trim().replace(/[.。]+$/u,'');
+    if (condition.length > 1200) continue;
+    const buttons = rawOptions.map((title,index) => ({
+      title: title.replace(/\s+/gu,' '),
+      payload: title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/gu,'_').replace(/^_+|_+$/gu,'').slice(0,48) || `choice_${index+1}`,
+    }));
+    if (buttons.some(button => !button.title) || new Set(buttons.map(button=>button.payload)).size !== buttons.length) continue;
+    const base = condition.toLowerCase().replace(/[^a-z0-9]+/gu,'_').replace(/^_+|_+$/gu,'').slice(0,32) || `condition_${groups.length+1}`;
+    let id = `explicit_${base}`;
+    if (used.has(id)) id = `${id}_${groups.length+1}`;
+    used.add(id);
+    const question = language === 'hi' ? 'कृपया एक विकल्प चुनें।' : language === 'hinglish' ? 'Please ek option choose karein.' : 'Please choose an option.';
+    groups.push({id,when:condition,question,buttons});
+    if (groups.length >= 20) break;
+  }
+  return groups;
 }
 
 function unique(items: string[]) {
   return [...new Set(items.map((v) => v.trim()).filter(Boolean))];
 }
 
-function localAnalyze(prompt: string): Analysis {
+function extractExplicitButtonGroups(prompt: string) {
+  const groups: unknown[] = [];
+  const marker = /\[\[BUTTON_GROUP\]\]([\s\S]*?)\[\[\/BUTTON_GROUP\]\]/giu;
+  for (const match of prompt.matchAll(marker)) {
+    if (groups.length >= 20) break;
+    try {
+      const value = JSON.parse(match[1].trim());
+      if (value && typeof value === 'object' && !Array.isArray(value)) groups.push(value);
+    } catch {
+      // A malformed owner block is not guessed or repaired into a different flow.
+    }
+  }
+  return normalizeButtonGroups(groups);
+}
+
+export function parseAnalyzerJson(raw: unknown): any | null {
+  const fence = String.fromCharCode(96).repeat(3);
+  let source = String(raw || '').trim();
+  if (source.startsWith(fence)) {
+    source = source.slice(fence.length).trimStart();
+    if (/^json\b/i.test(source)) source = source.slice(4).trimStart();
+  }
+  if (source.endsWith(fence)) source = source.slice(0, -fence.length).trimEnd();
+  const start = source.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let end = -1;
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === '{') depth += 1;
+    else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) { end = index + 1; break; }
+    }
+  }
+  if (end < 0) return null;
+  const candidate = source.slice(start, end);
+  try {
+    const parsed = JSON.parse(candidate);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    let repaired = '';
+    inString = false;
+    escaped = false;
+    for (let index = 0; index < candidate.length; index += 1) {
+      const character = candidate[index];
+      if (inString) {
+        repaired += character;
+        if (escaped) escaped = false;
+        else if (character === '\\') escaped = true;
+        else if (character === '"') inString = false;
+        continue;
+      }
+      if (character === '"') { inString = true; repaired += character; continue; }
+      if (character === ',') {
+        let next = index + 1;
+        while (next < candidate.length && /\s/.test(candidate[next])) next += 1;
+        if (candidate[next] === '}' || candidate[next] === ']') continue;
+      }
+      repaired += character;
+    }
+    try {
+      const parsed = JSON.parse(repaired);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch { return null; }
+  }
+}
+
+export function localAnalyze(prompt: string): Analysis {
   const lines = prompt
     .split(/\n+/)
     .map((line) => line.trim().replace(/^[-*•\d.)\s]+/, ''))
     .filter(Boolean);
 
   const text = prompt.toLowerCase();
+  const hasDevanagari = /[\u0900-\u097f]/u.test(prompt);
+  const hasLatin = /[a-z]/iu.test(prompt);
+  const hasRomanHindi = /\b(?:aap|aapko|apka|apki|apne|apni|apna|hai|hain|ho|hoga|hogi|kar|karo|karein|karna|raha|rahi|rahe|batao|bataye|batana|bhejo|bhejna|chahiye|mat|nahi|nahin|kyu|kyun|kya|kaise|kab|kahan|mera|meri|mujhe|hum|hamara|mein|se|tak|ke|ki|ko|par|liye|wala|wali)\b/iu.test(prompt);
+  const detectedLanguage = hasDevanagari && hasLatin
+    ? 'Mixed'
+    : hasDevanagari
+      ? 'Hindi'
+      : hasRomanHindi
+        ? 'Hinglish'
+        : hasLatin
+          ? 'English'
+          : 'Unknown';
 
   const roleLine =
-    lines.find((l) => /you are|act as|assistant|agent|support|sales/i.test(l)) ||
+    lines.find((l) => /you are|act as|assistant|agent|support|sales|आप हैं|सहायक|ग्राहकों की मदद|आपका काम|जवाब दें|बिजनेस असिस्टेंट|customer ki help|aapka kaam/i.test(l)) ||
     'Instagram DM assistant';
 
   const audienceLine =
-    lines.find((l) => /customer|user|buyer|lead|audience|client|visitor/i.test(l)) ||
+    lines.find((l) => /customer|user|buyer|lead|audience|client|visitor|ग्राहक|यूजर|खरीदार|लीड|कस्टमर|logon|users ko/i.test(l)) ||
     'Instagram customers and leads';
 
   const styleLines = unique(
     lines.filter((l) =>
-      /short|concise|friendly|professional|human|natural|polite|helpful|tone|emoji|language/i.test(l)
+      /short|concise|friendly|professional|human|natural|polite|helpful|tone|emoji|language|छोटा|संक्षिप्त|दोस्ताना|प्रोफेशनल|विनम्र|प्राकृतिक|भाषा|इमोजी|अच्छे से|short reply|simple jawab/i.test(l)
     )
   ).slice(0, 6);
 
   const objectiveLines = unique(
     lines.filter((l) =>
-      /help|answer|guide|sell|purchase|book|order|support|recommend|share|provide|convert|assist/i.test(l)
+      /help|answer|guide|sell|purchase|book|order|support|recommend|share|provide|convert|assist|मदद|जवाब|बताएं|बेच|खरीद|ऑर्डर|सपोर्ट|सुझाव|शेयर|दें|करें|samjhao|batao|madad|order lena/i.test(l)
     )
   ).slice(0, 8);
 
   const guardrailLines = unique(
     lines.filter((l) =>
-      /never|do not|don't|avoid|only|must not|should not|cannot|can't|reveal|private|sensitive/i.test(l)
+      /never|do not|don't|avoid|only|must not|should not|cannot|can't|reveal|private|sensitive|कभी नहीं|मत करें|नहीं करना|न बताएं|नहीं बताना|सिर्फ|केवल|गोपनीय|प्राइवेट|झूठा|गलत दावा|kabhi nahi|mat karo|nahi karna|sirf|galat claim/i.test(l)
     )
   ).slice(0, 8);
 
   const knowledgeLines = unique(
     lines.filter((l) =>
-      /product|price|pricing|delivery|shipping|return|refund|policy|hours|location|service|faq|store|business/i.test(l)
+      /product|price|pricing|delivery|shipping|return|refund|policy|hours|location|service|faq|store|business|प्रोडक्ट|उत्पाद|कीमत|दाम|डिलीवरी|शिपिंग|वापसी|रिफंड|नीति|समय|लोकेशन|सेवा|दुकान|व्यवसाय|मूल्य|payment|भुगतान/i.test(l)
     )
   ).slice(0, 10);
 
@@ -195,8 +328,9 @@ function localAnalyze(prompt: string): Analysis {
       : ['The prompt is already well structured. Keep business facts current and specific.'],
     missing_information: missingInformation,
     customer_data_fields: customerDataFields,
-    button_groups: [],
+    button_groups: normalizeButtonGroups([...extractExplicitButtonGroups(prompt), ...extractNaturalLanguageButtonGroups(prompt)]),
     enhanced_structured_prompt: prompt,
+    detected_language: detectedLanguage,
   };
 }
 
@@ -256,7 +390,18 @@ function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string)
     button_groups: normalizeButtonGroups(obj?.button_groups),
     // The owner's source is immutable. Analysis is stored separately from it.
     enhanced_structured_prompt: sourcePrompt,
+    detected_language: ['Hindi','English','Hinglish','Mixed','Unknown'].includes(obj?.detected_language) ? obj.detected_language : fallback.detected_language,
   };
+}
+
+function hasCompleteAnalysis(analysis: Analysis): boolean {
+  return Boolean(
+    analysis.role_identity.role.trim() &&
+    analysis.behavior_tone.tone.trim() &&
+    analysis.primary_objectives.length &&
+    analysis.guardrails_constraints.length &&
+    (analysis.knowledge_context.products_or_services.length || analysis.knowledge_context.faqs_or_policies.length || analysis.knowledge_context.business_name_or_type)
+  );
 }
 
 async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<Analysis | null> {
@@ -279,7 +424,7 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
           {
             role: 'system',
             content:
-              'You are an expert analyzer for Instagram DM sales and support system prompts. Return ONLY valid JSON matching the requested schema. Build a private operational map of the source prompt without rewriting, correcting, expanding, summarizing or replacing it. Analyze meaning, not just exact keywords: role, reply language, response length, one-question-per-turn, business facts, customer memory, buying stage, handoff, safeguards, and button conditions. Match button conditions by related customer intent and conversation context, not exact wording alone. Never invent business facts or owner instructions. enhanced_structured_prompt must equal the input prompt exactly.',
+              'You are an expert analyzer for Instagram DM sales and support system prompts. Return ONLY valid JSON matching the requested schema. Build a private operational map of the source prompt without rewriting, correcting, expanding, summarizing or replacing it. Analyze meaning, not just exact keywords: role, reply language, response length, one-question-per-turn, business facts, customer memory, buying stage, handoff, safeguards, and button conditions. Match button conditions by related customer intent and conversation context, not exact wording alone. Never invent business facts or owner instructions.',
           },
           {
             role: 'user',
@@ -295,13 +440,11 @@ async function analyzeWithOpenAI(prompt: string, fallback: Analysis): Promise<An
   "suggestions": [],
   "missing_information": [],
   "customer_data_fields": [],
-  "button_groups": [{"id":"", "when":"", "question":"", "buttons":[{"title":"", "payload":""}]}],
-  "enhanced_structured_prompt": ""
+  "button_groups": [{"id":"", "when":"", "question":"", "buttons":[{"title":"", "payload":""}]}]
 }
 
 Rules:
 - Do not fabricate facts missing from the prompt.
-- enhanced_structured_prompt must reproduce PROMPT exactly, byte-for-byte. Do not add headings, JSON, advice or rewritten text to it.
 - missing_information must list important absent business facts and unresolved bracket placeholders such as [Business Name], [Delivery Time], or [Payment Options].
 - customer_data_fields must list only details the prompt explicitly asks the AI to collect, not facts it merely reads from a catalog or remembers.
 - Separate connected live-catalog facts from business policies. Use verified customer memory to avoid repeated questions, but never let stale chat claims override current verified catalog facts.
@@ -330,7 +473,13 @@ ${prompt}`,
     const raw = String(payload?.choices?.[0]?.message?.content || '').trim();
     if (!raw) return null;
 
-    const parsed = JSON.parse(raw);
+    const parsed = parseAnalyzerJson(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const meaningful = [
+      parsed.role_identity, parsed.behavior_tone, parsed.knowledge_context,
+      parsed.primary_objectives, parsed.guardrails_constraints, parsed.button_groups,
+    ].some((value: any) => Array.isArray(value) ? value.length > 0 : value && typeof value === 'object' ? Object.values(value).some(item => Array.isArray(item) ? item.length > 0 : Boolean(String(item || '').trim())) : false);
+    if (!meaningful) return null;
     return normalizeAnalysis(parsed, fallback, prompt);
   } catch (err) {
     console.warn('[OPENAI_PROMPT_ANALYZER_FALLBACK]', err);
@@ -367,10 +516,19 @@ export default async function handler(req: any, res: any) {
 
   const fallback = localAnalyze(prompt);
   const aiAnalysis = await analyzeWithOpenAI(prompt, fallback);
+  const analysis = aiAnalysis || fallback;
+  const analysisStatus = aiAnalysis ? (hasCompleteAnalysis(aiAnalysis) ? 'success' : 'partial') : (fallback.quality_score >= 60 || fallback.button_groups.length > 0 ? 'partial' : 'fallback');
+  const promptHash = createHash('sha256').update(prompt, 'utf8').digest('hex');
 
   return res.status(200).json({
     ok: true,
     provider: aiAnalysis ? OPENAI_MODEL : 'local-structured-fallback',
-    analysis: aiAnalysis || fallback,
+    analysis_status: analysisStatus,
+    analysis_version: 1,
+    source_prompt_hash: promptHash,
+    analysis_quality: analysisStatus === 'success' ? 'complete' : analysisStatus === 'partial' ? 'limited' : 'low',
+    button_flow_count: analysis.button_groups.length,
+    analysis_warnings: aiAnalysis ? (analysisStatus === 'partial' ? ['AI analysis was incomplete; missing fields were filled from the local analyzer. Review extracted button conditions before publishing.'] : []) : ['AI analysis was unavailable; the local analyzer supplied this result. Review extracted button conditions before publishing.'],
+    analysis,
   });
 }

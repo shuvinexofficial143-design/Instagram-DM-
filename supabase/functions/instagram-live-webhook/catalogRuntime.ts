@@ -1,4 +1,5 @@
-import {DM_AI_MODEL,chatModelParams} from './openaiConfig.js';
+type RuntimeFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+import {DM_AI_MODEL,DM_VISION_MODEL,chatModelParams} from './openaiConfig.js';
 import {matchInstagramAdProduct,matchSharedInstagramMedia,type InstagramAdSource} from './adAttribution.js';
 import {customerFactsInstructions,customerFactValues,canonicalCustomerField,repeatedCustomerQuestion,customerDetailFallback,type CustomerFacts} from './customerFacts.js';
 import {selectSalesLayoutAI,renderSalesTemplate,formatConversationalSalesText} from './salesPresentation.ts';
@@ -366,8 +367,8 @@ function discountPriceLabel(price:string,percent:number):string {
  return '₹'+discounted.toLocaleString('en-IN',{maximumFractionDigits:2})+' (10% verified follow offer; regular '+price+')';
 }
 
-export async function generateCatalogReply(options:{key:string;model?:string;systemPrompt:string;history:any[];text:string;images?:string[];catalog?:RuntimeCatalog|null;catalogWarning?:string;timeoutMs?:number;maxTokens?:number;temperature?:number;fetcher?:typeof fetch;memory?:MemorySnapshot|null;memorySettings?:any;continuity?:any;manualAnchorId?:string;customerFacts?:(CustomerFacts&{configuredFields?:string[]})|null;historySearch?:(query:string)=>Promise<any>;onUsage?:(usage:any)=>void;signal?:AbortSignal;postId?:string;adSource?:InstagramAdSource|null;sharedMediaRefs?:string[];sharedMediaUnknown?:boolean;sharedMediaContext?:string;recentPhotoUrls?:string[];followStatus?:boolean|null;followDiscountPercent?:number;previousCustomerImages?:string[]}):Promise<CatalogReply>{
- const callFetch=options.fetcher||fetch;
+export async function generateCatalogReply(options:{key:string;model?:string;systemPrompt:string;history:any[];text:string;images?:string[];catalog?:RuntimeCatalog|null;catalogWarning?:string;timeoutMs?:number;maxTokens?:number;temperature?:number;fetcher?:RuntimeFetch;memory?:MemorySnapshot|null;memorySettings?:any;continuity?:any;manualAnchorId?:string;customerFacts?:(CustomerFacts&{configuredFields?:string[]})|null;historySearch?:(query:string)=>Promise<any>;onUsage?:(usage:any)=>void;signal?:AbortSignal;postId?:string;adSource?:InstagramAdSource|null;sharedMediaRefs?:string[];sharedMediaUnknown?:boolean;sharedMediaContext?:string;recentPhotoUrls?:string[];followStatus?:boolean|null;followDiscountPercent?:number;previousCustomerImages?:string[];selectedButton?:any}):Promise<CatalogReply>{
+ const callFetch:RuntimeFetch=options.fetcher||(globalThis.fetch as RuntimeFetch);
  const images=[...new Set((options.images||[]).map(url=>safeImageUrl(url,true)).filter(Boolean))];
  if(images.length>5)return {text:catalogHindi(options.text)?'एक बार में अधिकतम पाँच फोटो भेजिए, ताकि हर डिज़ाइन सही से देखा जा सके।':'Please send up to five photos at a time so I can check every design.',warning:'Too many customer images for one comparison.'};
  const deadline=Date.now()+(images.length?25000:Math.max(options.timeoutMs||10000,14000));
@@ -384,8 +385,8 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
   // The preceding structured customer-detail scan uses low reasoning.
   // A fast image-capable model reads printed labels; the existing sales model handles conversation.
   const vision=json&&messages.some(m=>Array.isArray(m.content)&&m.content.some((part:any)=>part?.type==='image_url'));
-  const modelArgs=vision?{model:'gpt-4o-mini',max_completion_tokens:500}:chatModelParams(json?600:(options.maxTokens||600),options.model||DM_AI_MODEL,json?'low':'none');
-  if(vision){const parts=messages.flatMap(m=>Array.isArray(m.content)?m.content:[]).filter((x:any)=>x?.type==='image_url');console.log('[DM_VISION_REQUEST_DISPATCH]',{model:'gpt-4o-mini',imageCount:parts.length,inlineImageCount:parts.filter((x:any)=>String(x.image_url?.url||'').startsWith('data:image/')).length});}
+  const modelArgs=vision?{model:DM_VISION_MODEL,max_completion_tokens:500}:chatModelParams(json?600:(options.maxTokens||600),options.model||DM_AI_MODEL,json?'low':'none');
+  if(vision){const parts=messages.flatMap(m=>Array.isArray(m.content)?m.content:[]).filter((x:any)=>x?.type==='image_url');console.log('[DM_VISION_REQUEST_DISPATCH]',{model:DM_VISION_MODEL,imageCount:parts.length,inlineImageCount:parts.filter((x:any)=>String(x.image_url?.url||'').startsWith('data:image/')).length});}
   const response=await callFetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(Math.min(remaining,json?8500:(options.timeoutMs||10000)))]):AbortSignal.timeout(Math.min(remaining,json?8500:(options.timeoutMs||10000))),headers:{Authorization:'Bearer '+options.key,'Content-Type':'application/json'},body:JSON.stringify({...modelArgs,messages,...(json?{response_format:{type:'json_object'}}:{tools,tool_choice:'auto',parallel_tool_calls:false})})});
   const payload:any=await response.json().catch(()=>null);
   if(vision)console.log('[DM_VISION_RESPONSE_RECEIVED]',{ok:response.ok,status:response.status,hasContent:typeof payload?.choices?.[0]?.message?.content==='string',elapsedMs:Date.now()-requestStarted});
@@ -508,7 +509,7 @@ export async function generateCatalogReply(options:{key:string;model?:string;sys
  const userContent=[options.text||'A customer sent an image. '+imageWarning,options.sharedMediaContext||''].filter(Boolean).join('\n\n');
  const toolsEnabled=Boolean(options.historySearch)&&memorySettings(options.memorySettings).enabled;
  let tools=catalogTools(catalog,toolsEnabled);
- const built=memoryBuildContext({system:instructions,history:options.history,current:userContent,memory:options.memory,settings:{...options.memorySettings,input_token_budget:effectiveInputBudget-4096},tools,manualAnchorId:options.manualAnchorId,continuity:options.continuity});
+ const built=memoryBuildContext({system:instructions,history:options.history,current:userContent,memory:options.memory,settings:{...options.memorySettings,input_token_budget:effectiveInputBudget-4096},tools,manualAnchorId:options.manualAnchorId,continuity:options.continuity,selectedButton:options.selectedButton});
  const messages:any[]=built.messages;
  if(options.customerFacts&&Object.keys(options.customerFacts.facts).length)messages.splice(1,0,{role:'user',content:JSON.stringify({type:'verified_customer_detail_data',facts:customerFactValues(options.customerFacts),missing_configured_fields:(options.customerFacts.configuredFields||[]).map(canonicalCustomerField).filter(field=>field&&!options.customerFacts!.facts[field]),ambiguities:options.customerFacts.issues||[],notice:'Facts come from this customer inbound messages. They override contradictory old summaries. Format checks do not verify delivery or payment.'})});
  let detailRetried=false;
@@ -563,7 +564,7 @@ const historical=calls.find((c:any)=>c.function?.name==='search_conversation_his
   }
   const text=String(message?.content||'').trim().slice(0,3000);if(!text)throw Error('AI returned no reply.');
   if(options.customerFacts&&repeatedCustomerQuestion(text,options.customerFacts)){
-   if(!detailRetried&&round<2){detailRetried=true;messages[0].content+='\nThe draft requested information already present in verified_customer_detail_data, asked more than two questions, or requested final order confirmation while a configured address field is missing. Rewrite it using the saved facts. Ask only one or two truly missing details. Do not restart checkout.';continue;}
+   if(!detailRetried&&round<2){detailRetried=true;messages[0].content+='\nThe draft requested information already present in verified_customer_detail_data, asked more than one question, or requested final order confirmation while a configured address field is missing. Rewrite it using the saved facts. Ask for only one truly missing detail. Do not restart checkout.';continue;}
    return {text:customerDetailFallback(options.customerFacts,options.customerFacts.configuredFields),warning:imageWarning||options.catalogWarning||''};
   }
   if(returningGreeting&&isSalesRestart(text)){
