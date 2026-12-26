@@ -34,7 +34,8 @@ export type AiAssistantSetupProps = {
   testWarning?:string;
   testButtons?:Array<{type?:'postback'|'web_url';title:string;payload?:string;url?:string}>;
   testQuickReplies?:Array<{title:string;payload:string}>;
-  testMessagePayload?:any;\n  testDiagnostics?:{intent?:string;customer_type?:string;flow_stage?:string;config_version?:string;generation_ms?:number;delivery_status?:string;delivery_ms?:number|null};
+  testMessagePayload?:any;
+  testDiagnostics?:{intent?:string;customer_type?:string;flow_stage?:string;config_version?:string;generation_ms?:number;delivery_status?:string;delivery_ms?:number|null};
   onTestButton?:(selection:{kind:'postback'|'quick_reply';title:string;payload:string})=>void;
   onTestImageChange?:(file:File|null)=>void;
   onClearTest?:()=>void;
