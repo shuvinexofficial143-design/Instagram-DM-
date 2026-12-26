@@ -141,6 +141,7 @@ test('automation store scopes version reads and independently reads back saved a
  assert.match(store,/automationConfigMatches\(draftRow\.snapshot/);assert.match(store,/stableJson\(saved\.actions/);
  assert.match(store,/autoreply_rollback_automation/);
  assert.match(store,/verified\.data\.status!=="paused"/);
+ assert.match(store,/automationConfigMatches\(verified\.data,data\.automation/);
 });
 
 test('rollback API validates the selected historical button configuration before mutation',()=>{
