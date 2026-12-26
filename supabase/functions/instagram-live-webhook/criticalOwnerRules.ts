@@ -47,6 +47,10 @@ function factValues(facts: Record<string, unknown> | null | undefined): string[]
   if (!facts || typeof facts !== "object") return [];
   return Object.values(facts).flatMap(value => {
     if (typeof value === "string" || typeof value === "number") return [String(value).trim()];
+    if (value && typeof value === "object" && "value" in value &&
+        (typeof (value as any).value === "string" || typeof (value as any).value === "number")) {
+      return [String((value as any).value).trim()];
+    }
     return [];
   }).filter(Boolean);
 }
