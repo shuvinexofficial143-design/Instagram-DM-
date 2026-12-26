@@ -217,3 +217,13 @@ test('critical owner-rule price evidence must be a price field, not an unrelated
   const conflict=validate({draft:'It is available now.',evidenceText:'Availability: available and unavailable'});
   assert.ok(conflict.violations.includes('unverified_availability'));
 });
+
+
+test('critical private-data and false-order claims stop delivery and enter human handoff after validation',()=>{
+  assert.match(source,/critical_owner_rule_validation/);
+  assert.match(source,/unverified_order_confirmation\|\|rule==='unverified_customer_email'\|\|rule==='unverified_customer_phone'/);
+  const validation=source.lastIndexOf('validateCriticalOwnerRules({');
+  const handoff=source.lastIndexOf("reason:'critical_owner_rule_validation'");
+  const delivery=source.lastIndexOf('reserveDeliveryQuota(admin,workspaceId,aiDeliveryKey');
+  assert.ok(validation>=0&&handoff>validation&&delivery>handoff);
+});
