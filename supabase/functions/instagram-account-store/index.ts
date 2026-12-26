@@ -13,6 +13,21 @@ function reply(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: jsonHeaders });
 }
 
+function stableJson(value: any): string {
+  if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
+  if (value && typeof value === "object") {
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableJson(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+function automationConfigMatches(saved: any, expected: any, name: string, status: string): boolean {
+  return Boolean(saved && saved.name === name && saved.status === status &&
+    saved.trigger_type === expected?.trigger_type &&
+    stableJson(saved.trigger_config ?? {}) === stableJson(expected?.trigger_config ?? {}) &&
+    stableJson(saved.actions ?? []) === stableJson(expected?.actions ?? []));
+}
+
 function isWorkspaceId(value: unknown): value is string {
   return typeof value === "string" && (
     /^guest_[a-f0-9-]{16,}$/i.test(value) ||
@@ -745,9 +760,20 @@ Deno.serve(async (req: Request) => {
       const {data:verified,error:readError}=await admin.from("autoreply_documents").select("id,data")
         .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
       const expectedVersion=Number(data?.configVersion||0);
-      if(readError||!verified?.data||verified.data.name!==normalizedName||
-        (expectedVersion>0&&Number(verified.data.config_version)!==expectedVersion)||
-        verified.data.status!==(data?.savedAsDraft===true?'active':automation.status))
+      let savedConfigMatches=false;
+      if(data?.savedAsDraft===true){
+        const draftVersion=Number(data?.draftVersion||0);
+        const {data:draftRow,error:draftReadError}=await admin.from("autoreply_automation_versions")
+          .select("channel,snapshot").eq("workspace_id",workspaceId).eq("automation_id",id)
+          .eq("version",draftVersion).maybeSingle();
+        savedConfigMatches=!draftReadError&&draftRow?.channel==="draft"&&
+          automationConfigMatches(draftRow.snapshot,{...automation,status:"paused"},normalizedName,"paused")&&
+          Number(verified?.data?.draft_version)===draftVersion&&verified?.data?.status==="active";
+      }else{
+        savedConfigMatches=automationConfigMatches(verified?.data,automation,normalizedName,automation.status);
+      }
+      if(readError||!verified?.data||!savedConfigMatches||
+        (expectedVersion>0&&Number(verified.data.config_version)!==expectedVersion))
         return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Save returned, but the stored configuration could not be independently verified. Refresh before retrying."});
       return reply(200,{...data,automation:{...verified.data,id:verified.id}});
     }
