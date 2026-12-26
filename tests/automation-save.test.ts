@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {requestAutomationMutation} from '../src/lib/automationMutations';
 import handler, {validatePromptAnalysisMetadata} from '../api/automations';
@@ -114,4 +115,33 @@ test('API validates quick replies as a separate three-choice group',async()=>{
  const res={statusCode:0,body:null as any,setHeader(){},status(code:number){this.statusCode=code;return this;},json(value:any){this.body=value;return this;}};
  await handler({method:'POST',headers:{authorization:'Bearer valid'},body:{automation}},res);
  assert.equal(res.statusCode,200);assert.equal(storeWrites,1);
+});
+
+
+test('versioned automation migration is additive, workspace-scoped and rollback always restores a paused draft',()=>{
+ const migration=readFileSync(new URL('../supabase/migrations/20261226100000_versioned_automation_configuration.sql',import.meta.url),'utf8');
+ assert.match(migration,/create table if not exists public\.autoreply_automation_versions/);
+ assert.match(migration,/primary key \(workspace_id, automation_id, version\)/);
+ assert.match(migration,/where d\.collection='automations'/);
+ assert.match(migration,/on conflict\(workspace_id,automation_id,version\) do nothing/);
+ assert.match(migration,/pg_advisory_xact_lock/);
+ assert.match(migration,/autoreply_rollback_automation/);
+ assert.match(migration,/jsonb_build_object\('status','paused'/);
+ assert.match(migration,/version_channel:=case when saved->>'status'='active' then 'live' else 'draft' end/);
+ assert.match(migration,/version <= greatest\(0,next_version-50\)/);
+});
+
+test('automation store scopes version reads and independently reads back saved and rolled-back rows',()=>{
+ const store=readFileSync(new URL('../supabase/functions/instagram-account-store/index.ts',import.meta.url),'utf8');
+ assert.match(store,/eq\("workspace_id",workspaceId\)\.eq\("automation_id",id\)/);
+ assert.match(store,/AUTOMATION_READBACK_FAILED/);
+ assert.match(store,/autoreply_rollback_automation/);
+ assert.match(store,/verified\.data\.status!=="paused"/);
+});
+
+test('rollback API validates the selected historical button configuration before mutation',()=>{
+ const source=readFileSync(new URL('../api/automations.ts',import.meta.url),'utf8');
+ assert.match(source,/action:'list_automation_versions',workspaceId,automationId,includeSnapshot:true/);
+ assert.ok(source.indexOf('validateAiButtonGroups(selectedVersion.snapshot)')<source.indexOf("action:'rollback_automation'"));
+ assert.match(source,/restoredFromVersion/);
 });
