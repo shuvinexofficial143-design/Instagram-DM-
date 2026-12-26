@@ -126,6 +126,7 @@ test('versioned automation migration is additive, workspace-scoped and rollback 
  assert.match(migration,/on conflict\(workspace_id,automation_id,version\) do nothing/);
  assert.match(migration,/pg_advisory_xact_lock/);
  assert.match(migration,/autoreply_rollback_automation/);
+ assert.match(migration,/autoreply_delete_automation/);assert.match(migration,/notify pgrst,'reload schema'/);
  assert.match(migration,/jsonb_build_object\('status','paused'/);
  assert.match(migration,/version_channel:=case when saved->>'status'='active' then 'live' else 'draft' end/);
  assert.match(migration,/live_version/);assert.match(migration,/draft_version/);
