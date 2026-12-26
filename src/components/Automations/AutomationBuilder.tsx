@@ -99,7 +99,7 @@ export const AutomationBuilder:React.FC=()=>{
   const message=String(messageOverride??testInput).trim();
   if((!message&&!testImage)||testing||!aiPrompt.trim())return;
   const version=previewVersion.current,image=testImage;
-  setTestMessage(message||'Product image');setTestSentImage(image);setTestError('');setTestWarning('');setTesting(true);setTestReply('');setTestCatalog(null);setTestMessagePayload(null);setTestButtons([]);setTestQuickReplies([]);
+  setTestMessage(message||'Product image');setTestSentImage(image);setTestError('');setTestWarning('');setTesting(true);setTestReply('');setTestCatalog(null);setTestMessagePayload(null);setTestDiagnostics(null);setTestButtons([]);setTestQuickReplies([]);
   try{
    const token=await(await import('../../lib/supabase')).auth.currentUser?.getIdToken();
    const r=await fetch('/api/openai/chat',{method:'POST',signal:AbortSignal.timeout(50000),headers:{'Content-Type':'application/json','X-Autoreply-Workspace':workspaceId,...(token?{Authorization:'Bearer '+token}:{})},credentials:'same-origin',body:JSON.stringify({previewMode:'catalog',catalogId,image,text:message,history:testHistory,systemInstruction:aiPrompt,buttonGroups:aiButtonGroups,tone,language,selectedButton:selectedButton||null})});
