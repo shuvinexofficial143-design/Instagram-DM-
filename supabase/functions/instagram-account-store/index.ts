@@ -747,7 +747,7 @@ Deno.serve(async (req: Request) => {
       const expectedVersion=Number(data?.configVersion||0);
       if(readError||!verified?.data||verified.data.name!==normalizedName||
         (expectedVersion>0&&Number(verified.data.config_version)!==expectedVersion)||
-        verified.data.status!==automation.status)
+        verified.data.status!==(data?.savedAsDraft===true?'active':automation.status))
         return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Save returned, but the stored configuration could not be independently verified. Refresh before retrying."});
       return reply(200,{...data,automation:{...verified.data,id:verified.id}});
     }
