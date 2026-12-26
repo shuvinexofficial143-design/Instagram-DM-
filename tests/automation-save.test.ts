@@ -128,6 +128,7 @@ test('versioned automation migration is additive, workspace-scoped and rollback 
  assert.match(migration,/autoreply_rollback_automation/);
  assert.match(migration,/jsonb_build_object\('status','paused'/);
  assert.match(migration,/version_channel:=case when saved->>'status'='active' then 'live' else 'draft' end/);
+ assert.match(migration,/live_version/);assert.match(migration,/draft_version/);
  assert.match(migration,/version <= greatest\(0,next_version-50\)/);
 });
 
