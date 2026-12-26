@@ -177,3 +177,23 @@ test('critical owner-rule contact guard only treats contextual phone values as c
   const currentContact=validate({draft:'Your phone number is 9999999999.',currentCustomerFacts:{phone:'9999999999'}});
   assert.equal(currentContact.ok,true);
 });
+
+
+test('preview uses the shared continuity decision and reports intent, flow, prompt version and separate delivery timing',()=>{
+  assert.match(previewSource,/conversationContinuity\(previewHistory,null\)/);
+  assert.match(previewSource,/continuity:previewContinuity/);
+  assert.match(previewSource,/customer_type:previewContinuity\.returning\?'returning':'new'/);
+  assert.match(previewSource,/flow_stage:previewContinuity\.stage/);
+  assert.match(previewSource,/generation_ms:generationMs/);
+  assert.match(previewSource,/delivery_status:'not_sent',delivery_ms:null/);
+  assert.match(previewUiSource,/Preview runtime diagnostics/);
+  assert.match(previewUiSource,/delivery time not measured/);
+});
+
+test('preview conversation reset clears local transcript, payload, diagnostics and pending requests',()=>{
+  assert.match(builderSource,/previewVersion\.current\+\+;setTestHistory\(\[\]\)/);
+  assert.match(builderSource,/setTestDiagnostics\(null\)/);
+  assert.match(builderSource,/setTestMessagePayload\(null\)/);
+  assert.match(builderSource,/setTestHistory\(previous=>\[\.\.\.previous/);
+  assert.match(previewSource,/previewHistory=cleanHistory\(req\.body\.history\)/);
+});
