@@ -107,3 +107,47 @@ Phase 3 separates global button prohibitions from contextual rules; contextual f
 Implemented/verified in this Phase 4 pass: shared vision-model configuration; compatible completion-token parameters with no 4,096-token floor; removal of the redundant secondary sales-layout model request; parallel catalog retrieval and image preparation; one-question-per-reply prompt and validation guard; preservation of exact welcome, configured fallback, verified catalog/customer facts, language preferences and shared live/preview reply generation. 11/12 Phase 4 items are checked in IMPLEMENTATION_PLAN.md. The separate critical owner-rule validator remains pending; do not mark Phase 4 complete until it is implemented and tested.
 
 No merge, production deployment, Supabase migration/Edge Function deployment, or customer-data mutation was performed. PR #82 remains draft/open.
+
+
+## Phases 4–7 — Runtime, Memory, Versioned Save and Preview — 2026-12-26
+
+**Validated commit before this report update:** `ff2d45dd05c371efe2ebdcb2ce37becb9047d446`  
+**Validate CI:** [51897790879](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897790879) — success  
+**PR CI:** [51897795547](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897795547) — success  
+**Admin workspace verification:** [51897795514](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897795514) — success
+
+| Area | Result |
+| --- | --- |
+| TypeScript check | Passed |
+| Prompt engine and live/preview parity | Passed |
+| UI, connection and Meta token recovery | Passed |
+| Automation save, versioning, rollback and Google Sheets regressions | Passed |
+| Customer data capture, isolation and safe exports | Passed |
+| DM runtime, critical owner rules and conversation memory | Passed |
+| Durable queue, guest authorization and support security | Passed |
+| Billing, migrations, catalog, cleanup, invoice and lifecycle regressions | Passed |
+| Dashboard hydration, page safeguards and admin security | Passed |
+| Production build | Passed |
+
+### Phase 4 — AI Reply Runtime
+
+Critical owner-rule validation runs after reply formatting and before outbound persistence/quota reservation. Unsupported prices, unauthorized discounts, contradictory/unverified availability, false order confirmation and unverified private contact details fail closed. False order/private-contact claims enter human handoff. Unit/runtime tests cover evidence matching, conflicting availability, public business contact allowlists, current-customer contact facts and handoff ordering.
+
+### Phase 5 — Conversation Memory
+
+Verified customer facts retain source message IDs and sequence/timestamp evidence; corrections supersede older facts. Bounded recent history, summary memory, manual anchors and scoped historical search are combined without promoting memory text to instructions. Current-turn intent is separate from conversation stage. Selected button data is retained in the conversation transcript. Human handoff and pause states stop automated replies. Smart-memory, customer-facts and runtime regressions passed.
+
+### Phase 6 — Database and Save
+
+The additive migration seeds snapshots for existing automation records and adds workspace-scoped version history. Save/status transitions are serialized and transactional; active AI automation selection is constrained; rollback creates a paused draft; delete removes history in the same transaction; store actions independently read back saved state. A draft saved against an already-active automation is stored as a separate draft snapshot while the live row remains active. Version history is bounded to the most recent 50 snapshots per automation.
+
+### Phase 7 — Preview and Live Testing
+
+Preview uses a local test transcript and the authenticated workspace catalog; it does not read production inbox history or customer memory. It shares the runtime reply engine and canonical Instagram message payload builder. New/returning customer behavior is simulated from local transcript history; button clicks are structured; reset clears transcript, payload and diagnostics and invalidates stale requests. Diagnostics expose intent, customer type, flow stage, prompt version and generation time; preview delivery is explicitly marked not sent. Live event logs separate AI generation, send and Meta delivery timing.
+
+### Release boundary and limitations
+
+- The migration is committed to the draft PR but has **not** been applied to the connected Supabase project.
+- No Edge Function deployment, Vercel production deployment, merge to `main`, or live customer-data mutation occurred.
+- Real Meta message delivery and the complete 40-scenario acceptance run remain pending; passing CI is not proof of live Meta delivery.
+- Existing Vite large-chunk warning remains non-blocking; production build passed.
