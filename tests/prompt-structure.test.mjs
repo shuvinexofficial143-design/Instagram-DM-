@@ -1,21 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitBusinessPrompt, structureBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams, prepareInstagramPromptContext, safePromptDiagnostics, stripLegacyCompiledPrompt, extractExplicitWelcomeReply, resolveDeterministicWelcomeReply } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
+import { businessPrompt, customerAwareBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams, prepareInstagramPromptContext, safePromptDiagnostics, stripLegacyCompiledPrompt, extractExplicitWelcomeReply, resolveDeterministicWelcomeReply } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
 import { localAnalyze, parseAnalyzerJson } from '../api/openai/analyze-prompt.ts';
 
-test('splits a long prompt into labeled sections without losing or reordering source text', () => {
-  const source = '# ROLE\nYou are a sales assistant.\n\n# PRICING\nNever invent prices.\n'.repeat(90);
-  const sections = splitBusinessPrompt(source, 700);
-  assert.ok(sections.length > 1);
-  assert.equal(sections.map(section => section.content).join(''), source);
-  assert.ok(sections.every(section => section.category));
-});
-
-test('passes the original instructions through without generated duplicate sections', () => {
-  const source = 'Business: Acme\n\nNever invent delivery dates.\n\nUse a friendly tone.';
-  const structured = structureBusinessPrompt(source);
-  assert.equal(structured, source);
-  assert.equal((structured.match(/Never invent delivery dates/g) || []).length, 1);
+test('business prompt validation preserves complete source text and applies verified personalization',()=>{
+ const source='# ROLE\\nYou are a sales assistant.\\n'.repeat(3000);
+ assert.equal(businessPrompt(source),source);
+ assert.ok(customerAwareBusinessPrompt(source,'@customer.shop').includes('VERIFIED CUSTOMER PROFILE'));
+ assert.throws(()=>businessPrompt('x'.repeat(180001)),/too large/);
 });
 
 test('uses only a verified Instagram handle and resolves supported username placeholders', () => {
@@ -26,19 +18,6 @@ test('uses only a verified Instagram handle and resolves supported username plac
   const unsafe = personalizeBusinessPrompt(prompt, '123456789');
   assert.ok(unsafe.includes('Greet not available; not available'));
   assert.ok(!unsafe.includes('VERIFIED CUSTOMER PROFILE'));
-});
-
-test('classifies catalog priority, sales journey and button headings', () => {
-  const source = '# KNOWLEDGE & PRIORITY RULES\nUse the live catalog for prices.\n# CONVERSATION & SALES FLOW\nDo not collect address while browsing.\n# INTERACTIVE BUTTONS RULE\nButtons only for clear choices.';
-  const sections = splitBusinessPrompt(source);
-  assert.ok(sections.some(section => section.category === 'BUSINESS KNOWLEDGE & OFFERS'));
-  assert.ok(sections.some(section => section.category === 'CUSTOMER JOURNEY & TASKS'));
-  assert.ok(sections.some(section => section.category === 'BUTTONS & INTERACTION'));
-});
-
-test('handles an empty prompt without creating an empty section', () => {
-  assert.deepEqual(splitBusinessPrompt(''), []);
-  assert.equal(structureBusinessPrompt(''), '');
 });
 
 
