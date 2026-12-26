@@ -28,7 +28,7 @@ returns jsonb language plpgsql security invoker set search_path='' as $$
 declare
  rule_id text:=p_automation->>'id'; name text:=btrim(p_automation->>'name'); kind text:=p_automation->>'trigger_type';
  current_data jsonb; saved jsonb; limits jsonb; paused jsonb:='[]'; total integer;
- next_version bigint; version_channel text; paused_row record; paused_version bigint; live_version bigint;
+ next_version bigint; version_channel text; paused_row record; paused_version bigint; live_version bigint; paused_snapshot jsonb;
  stamp text:=to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
  if rule_id is null or rule_id !~ '^auto_[a-zA-Z0-9_-]{4,}$' or coalesce(name,'')='' or length(name)>120
@@ -64,8 +64,10 @@ begin
    paused:=paused||jsonb_build_array(paused_row.id);
    select coalesce(max(v.version),0)+1 into paused_version from public.autoreply_automation_versions v
     where v.workspace_id=p_user_id and v.automation_id=paused_row.id;
+   update public.autoreply_documents set data=data||jsonb_build_object('config_version',paused_version,'config_channel','live','live_version',paused_version)
+    where user_id=p_user_id and collection='automations' and id=paused_row.id returning data into paused_snapshot;
    insert into public.autoreply_automation_versions(workspace_id,automation_id,version,channel,snapshot)
-    values(p_user_id,paused_row.id,paused_version,'draft',paused_row.data);
+    values(p_user_id,paused_row.id,paused_version,'live',paused_snapshot);
   end loop;
  end if;
  version_channel:=case when saved->>'status'='active' then 'live' else 'draft' end;
@@ -94,7 +96,7 @@ grant execute on function public.autoreply_save_automation(text,jsonb) to servic
 create or replace function public.autoreply_set_automation_status(p_user_id text,p_automation_id text,p_status text)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare v_data jsonb; v_paused jsonb:='[]'::jsonb; v_row record; v_version bigint; v_channel text;
- v_now text:=to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+ v_now text:=to_char(clock_timestamp() at time zone 'utc','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'); paused_snapshot jsonb;
 begin
  if p_status is null or p_status not in ('active','paused') then raise exception 'Invalid automation status'; end if;
  perform pg_advisory_xact_lock(hashtextextended('autoreply_automation_status:'||p_user_id,0));
@@ -113,8 +115,10 @@ begin
    v_paused:=v_paused||jsonb_build_array(v_row.id);
    select coalesce(max(version),0)+1 into v_version from public.autoreply_automation_versions
     where workspace_id=p_user_id and automation_id=v_row.id;
+   update public.autoreply_documents set data=data||jsonb_build_object('config_version',v_version,'config_channel','live','live_version',v_version)
+    where user_id=p_user_id and collection='automations' and id=v_row.id returning data into paused_snapshot;
    insert into public.autoreply_automation_versions(workspace_id,automation_id,version,channel,snapshot)
-    values(p_user_id,v_row.id,v_version,'draft',v_row.data);
+    values(p_user_id,v_row.id,v_version,'live',paused_snapshot);
   end loop;
  end if;
  update public.autoreply_documents d set data=d.data||jsonb_build_object('status',p_status,'updated_at',v_now)
