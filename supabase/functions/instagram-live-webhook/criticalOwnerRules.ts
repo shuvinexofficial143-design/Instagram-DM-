@@ -41,7 +41,14 @@ function hasAuthorizedDiscount(prompt: string): boolean {
 }
 function containsAmount(evidence: string, amount: string): boolean {
   const normalized = normalizeAmount(amount);
-  return (evidence.match(/[\d,]+(?:\.\d{1,2})?/g) || []).some(item => normalizeAmount(item) === normalized);
+  const numericPattern = /[\d,]+(?:\.\d{1,2})?/g;
+  for (const match of evidence.matchAll(numericPattern)) {
+    if (normalizeAmount(match[0]) !== normalized) continue;
+    const start = match.index || 0;
+    const context = evidence.slice(Math.max(0, start - 48), Math.min(evidence.length, start + match[0].length + 24));
+    if (/(?:₹|\bINR\b|\bRs\.?\b|\bprice\b|\bcost\b|\brate\b|कीमत|मूल्य|दाम)/iu.test(context)) return true;
+  }
+  return false;
 }
 function factValues(facts: Record<string, unknown> | null | undefined): string[] {
   if (!facts || typeof facts !== "object") return [];
@@ -85,10 +92,9 @@ export function validateCriticalOwnerRules(input: CriticalOwnerRuleInput): Criti
   const claimsNegativeStock = NEGATIVE_AVAILABILITY.test(draft);
   const evidencePositiveStock = POSITIVE_AVAILABILITY.test(evidence);
   const evidenceNegativeStock = NEGATIVE_AVAILABILITY.test(evidence);
-  if ((claimsPositiveStock && !evidencePositiveStock) ||
-      (claimsNegativeStock && !evidenceNegativeStock) ||
-      (claimsPositiveStock && evidenceNegativeStock) ||
-      (claimsNegativeStock && evidencePositiveStock)) {
+  if ((claimsPositiveStock && (!evidencePositiveStock || evidenceNegativeStock)) ||
+      (claimsNegativeStock && (!evidenceNegativeStock || evidencePositiveStock)) ||
+      (evidencePositiveStock && evidenceNegativeStock)) {
     violations.push("unverified_availability");
   }
 
