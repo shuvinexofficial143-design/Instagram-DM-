@@ -227,3 +227,10 @@ test('critical private-data and false-order claims stop delivery and enter human
   const delivery=source.lastIndexOf('reserveDeliveryQuota(admin,workspaceId,aiDeliveryKey');
   assert.ok(validation>=0&&handoff>validation&&delivery>handoff);
 });
+
+
+test('live and preview use the same current-turn intent classifier',()=>{
+  assert.match(previewSource,/classifyConversationIntent\(input,req\.body\?\.selectedButton\)/);
+  assert.match(previewSource,/selectedButton:req\.body\?\.selectedButton/);
+  assert.match(builderSource,/testDiagnostics=payload\.diagnostics/);
+});
