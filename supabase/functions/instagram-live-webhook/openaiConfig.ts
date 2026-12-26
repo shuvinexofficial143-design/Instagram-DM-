@@ -1,66 +1,3 @@
-/** Shared provider contract for live DMs, preview, extraction and memory. */
-const CATEGORY_RULES: Array<[string, RegExp]> = [
-  ["ROLE & IDENTITY", /\b(?:you are|act as|assistant|agent|persona|role|identity)\b|आप कौन|भूमिका/iu],
-  ["BUSINESS KNOWLEDGE & OFFERS", /\b(?:business|brand|company|shop|product|service|price|pricing|offer|discount|catalog|stock|availability|knowledge|priority|essentials|delivery|payment|return|refund)\b|व्यापार|बिजनेस|प्रोडक्ट|कीमत|ऑफर|डिलीवरी|भुगतान/iu],
-  ["CUSTOMER JOURNEY & TASKS", /\b(?:customer|lead|sales|order|booking|purchase|checkout|payment|follow.?up|demo|onboard|support|conversation|browsing|buying|handoff)\b|ग्राहक|ऑर्डर|खरीद|डेमो|बातचीत/iu],
-  ["RESPONSE STYLE & LANGUAGE", /\b(?:tone|style|language|reply|response|concise|short|friendly|professional|emoji|format)\b|भाषा|जवाब|इमोजी/iu],
-  ["CUSTOMER DATA & PERSONALIZATION", /\b(?:username|instagram handle|customer name|phone|mobile|email|address|city|collect|capture|personaliz)\b|यूजरनेम|नाम|फोन|पता/iu],
-  ["BUTTONS & INTERACTION", /\b(?:button|interactive|postback|quick repl|menu|option|cta|call.?to.?action)\b|बटन|विकल्प/iu],
-  ["POLICIES, LIMITS & GUARDRAILS", /\b(?:never|must not|do not|don't|avoid|policy|refund|return|delivery|shipping|privacy|handoff|human|staff|claim|promise)\b|नहीं करना|कभी न|नियम|रिफंड|डिलीवरी/iu],
-];
-
-function categoryFor(text: string): string {
-  const heading = text.match(/^\s{0,3}#{1,4}\s+(.+)$/m)?.[1]?.trim();
-  if (heading) {
-    const matched = CATEGORY_RULES.find(([label, pattern]) => pattern.test(heading));
-    if (matched) return matched[0];
-  }
-  const matched = CATEGORY_RULES.find(([, pattern]) => pattern.test(text));
-  return matched?.[0] || "ADDITIONAL BUSINESS INSTRUCTIONS";
-}
-
-/** Split without summarizing, rewriting, reordering, or dropping any source text. */
-export function splitBusinessPrompt(prompt: unknown, maxSectionChars = 2200): Array<{index:number;category:string;content:string}> {
-  const source = String(prompt ?? "");
-  const limit = Math.max(500, Math.min(4000, Number(maxSectionChars) || 2200));
-  const sections = [];
-  let current = "";
-  const flush = () => {
-    if (!current) return;
-    sections.push({ index: sections.length + 1, category: categoryFor(current), content: current });
-    current = "";
-  };
-  for (const line of source.match(/[^\n]*(?:\n|$)/g) || []) {
-    if (!line) continue;
-    // Headings start a new semantic section even when the prompt is short.
-    if (current && /^\s{0,3}#{1,4}\s+/.test(line)) flush();
-    if (current && current.length + line.length > limit) flush();
-    if (line.length > limit) {
-      let part = "";
-      for (const character of line) {
-        if (part.length + character.length > limit) {
-          current = part;
-          flush();
-          part = "";
-        }
-        part += character;
-      }
-      current = part;
-    } else {
-      current += line;
-    }
-  }
-  flush();
-  return sections;
-}
-
-/** Adds a compact navigation index while retaining every original instruction verbatim. */
-export function structureBusinessPrompt(prompt: unknown): string {
-  // Do not append generated summaries, indexes or repeated copies of business rules.
-  // The original prompt is the single source of truth and is passed through unchanged.
-  return String(prompt ?? "");
-}
-
 /** Resolve only the verified Instagram handle; never fabricate a display name. */
 export function personalizeBusinessPrompt(prompt: unknown, rawUsername: unknown): string {
   const username = String(rawUsername ?? "").trim().replace(/^@/, "").toLowerCase();
@@ -87,12 +24,9 @@ export function businessPrompt(value:unknown, fallback='You are a helpful Instag
  return prompt;
 }
 
-export function structuredBusinessPrompt(value:unknown, fallback?:string) {
- return structureBusinessPrompt(businessPrompt(value, fallback));
-}
-
+/** Compatibility wrapper; the original owner prompt remains the single source of truth. */
 export function customerAwareBusinessPrompt(value:unknown, username:unknown, fallback?:string) {
- return personalizeBusinessPrompt(structuredBusinessPrompt(value, fallback), username);
+ return personalizeBusinessPrompt(businessPrompt(value, fallback), username);
 }
 
 
