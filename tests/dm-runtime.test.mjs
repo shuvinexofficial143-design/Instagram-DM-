@@ -246,7 +246,7 @@ test('availability validator does not mistake ordinary support language for prod
   ]) {
     const result = validate({ draft, ownerPrompt: '', evidenceText: '', language: 'en' });
     assert.equal(result.ok, true, draft);
-    assert.deepEqual(result.violations, []);
+    assert.equal(result.violations.length, 0);
   }
 });
 
