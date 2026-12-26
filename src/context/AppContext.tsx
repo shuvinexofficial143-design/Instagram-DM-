@@ -129,6 +129,7 @@ interface AppContextType {
   updateAutomation: (id: string, updates: Partial<Automation>) => Promise<void>;
   deleteAutomation: (id: string) => Promise<void>;
   toggleAutomationStatus: (id: string) => Promise<void>;
+  restoreAutomationVersion: (id:string,version:number) => Promise<void>;
   isAutomationSaving: (id: string) => boolean;
   
   // Simulator & Webhook Engine
@@ -1051,6 +1052,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const restoreAutomationVersion = async (id:string,version:number) => {
+    const scope=workspaceScope.current,owner=auth.currentUser?.uid;
+    if(!owner)throw new Error('Sign in before restoring an automation version.');
+    const headers=await automationAuthHeaders();
+    if(workspaceScope.current!==scope||auth.currentUser?.uid!==owner)throw new Error('Your login or workspace changed. Refresh and try again.');
+    const response=await fetch('/api/automations',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json',...headers},
+      body:JSON.stringify({action:'rollback',automationId:id,version}),signal:AbortSignal.timeout(20000)});
+    const payload=await response.json().catch(()=>null);
+    if(!response.ok||!payload?.ok||!payload?.automation)throw new Error(payload?.error||'Automation version could not be restored.');
+    if(workspaceScope.current!==scope||auth.currentUser?.uid!==owner)return;
+    const saved=sanitizeAutomationRecord(payload.automation);
+    setAutomations(previous=>reconcileAutomationRecords(previous,[saved,...previous.filter(row=>row.id!==id)],pendingAutomationStatuses.current));
+    setEditingAutomation(saved);
+  };
+
   // Simulator & Webhook Engine implementation
   const simulateWebhookEvent = async (triggerType: TriggerType, username: string, incomingText: string): Promise<WebhookLogEvent> => {
     const uid = workspaceId || firebaseUser?.uid;
@@ -1439,7 +1456,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createAutomation,
         updateAutomation,
         deleteAutomation,
-        toggleAutomationStatus, isAutomationSaving,
+        toggleAutomationStatus, restoreAutomationVersion, isAutomationSaving,
         simulateWebhookEvent,
         triggerWebhookSimulation,
         sendManualReply,
