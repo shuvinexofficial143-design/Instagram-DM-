@@ -65,52 +65,60 @@ All entries are proposed work unless independently verified. Numbers 1–80 pres
 44. [x] Parallelize independent work
 45. [x] Use configured business fallback
 46. [x] Ground replies in verified facts
-47. [ ] Validate critical owner rules
+47. [x] Validate critical owner rules
 48. [x] Unify reply paths
 49. [x] Respect language preferences
 50. [x] Limit questions per turn
 
 
-**Phase 4 progress:** 11/12 tasks implemented and verified on the current branch. The live runtime honors explicit first-contact welcome replies; AI/vision model IDs and completion parameters are centralized; the legacy 4,096-token floor is absent; the secondary sales-layout model request has been removed; catalog loading and image preparation now run concurrently; configured send_dm fallback text remains the AI failure fallback; catalog/customer replies use verified facts and source-backed constraints; live and preview share the same reply engine; owner/customer language preferences are preserved; and the runtime now enforces at most one question per reply. Task 47 (a separate validator for critical owner-authored rules) remains pending. CI validate run [51808759528](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51808759528) passed TypeScript, prompt/live-preview, automation/Sheets, customer-data, DM runtime, security, billing, regression and production build checks.
+**Phase 4 progress:** 12/12 tasks implemented and verified. In addition to the shared runtime, configured fallback, verified-fact grounding, language preservation and one-question limit, `criticalOwnerRules.ts` now validates customer-facing prices, discounts, availability, order-confirmation claims and private contact details before any outbound send or quota reservation. Unverified order/contact claims fail closed and request human handoff. Tests cover conflicting stock evidence, price evidence, public business contacts, current-customer facts and handoff ordering. The latest full CI validate run [51897790879](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897790879) passed.
 
 ## Phase 5 — Conversation Memory
 
-51. [ ] Avoid repeated name requests
-52. [ ] Avoid repeated phone requests
-53. [ ] Use relevant conversation history
-54. [ ] Separate intent from flow stage
-55. [ ] Distinguish new and returning customers
-56. [ ] Persist selected buttons
-57. [ ] Resume flow after interruptions
-58. [ ] Support changes of interest
-59. [ ] Prefer latest verified facts
-60. [ ] Respect human handoff and pause
+51. [x] Avoid repeated name requests
+52. [x] Avoid repeated phone requests
+53. [x] Use relevant conversation history
+54. [x] Separate intent from flow stage
+55. [x] Distinguish new and returning customers
+56. [x] Persist selected buttons
+57. [x] Resume flow after interruptions
+58. [x] Support changes of interest
+59. [x] Prefer latest verified facts
+60. [x] Respect human handoff and pause
+
+**Phase 5 progress:** 10/10 tasks implemented and covered by smart-memory/customer-facts/DM runtime tests. Memory facts are source-validated and ordered by source sequence; current-customer facts override older summaries; the live runtime carries selected-button context, bounded transcript history and the separate current-turn intent; the continuity RPC distinguishes new/returning/order-discussion states without treating an assistant acknowledgement as verified fulfillment. Human handoff and pause state stop AI replies. Memory-worker authorization, scoped history search, secret redaction and safe failure behavior are covered by tests.
 
 ## Phase 6 — Database and Save
 
-61. [ ] Validate button groups before save
-62. [ ] Version prompt with metadata
-63. [ ] Migrate legacy data safely
-64. [ ] Validate active automation selection
-65. [ ] Make publication atomic
-66. [ ] Support version rollback
-67. [ ] Remove only proven unused fields
-68. [ ] Verify workspace isolation
-69. [ ] Separate draft and live settings
-70. [ ] Read back saved configuration
+61. [x] Validate button groups before save
+62. [x] Version prompt with metadata
+63. [x] Migrate legacy data safely
+64. [x] Validate active automation selection
+65. [x] Make publication atomic
+66. [x] Support version rollback
+67. [x] Remove only proven unused fields
+68. [x] Verify workspace isolation
+69. [x] Separate draft and live settings
+70. [x] Read back saved configuration
 
 ## Phase 7 — Preview and Live Testing
 
-71. [ ] Share runtime decisions
-72. [ ] Preview actual payload shape
-73. [ ] Simulate new customers
-74. [ ] Simulate returning customers
-75. [ ] Support clickable preview buttons
-76. [ ] Reset isolated test conversations
-77. [ ] Expose safe diagnostic errors
-78. [ ] Show intent, flow and version
-79. [ ] Measure generation and delivery separately
-80. [ ] Isolate preview from customer data
+71. [x] Share runtime decisions
+72. [x] Preview actual payload shape
+73. [x] Simulate new customers
+74. [x] Simulate returning customers
+75. [x] Support clickable preview buttons
+76. [x] Reset isolated test conversations
+77. [x] Expose safe diagnostic errors
+78. [x] Show intent, flow and version
+79. [x] Measure generation and delivery separately
+80. [x] Isolate preview from customer data
+
+**Phase 6 progress:** 10/10 tasks implemented. The additive migration seeds version 1 snapshots for existing automation records; workspace-scoped RPCs serialize saves/status changes, enforce the single-active-AI rule, retain bounded version history, support rollback as a paused draft, delete snapshots atomically, and preserve server-owned counters/metadata. The store independently reads back save/status/rollback/delete outcomes. Saving a draft for an already-active automation now stores a separate draft snapshot without pausing or overwriting its live configuration. No migration has been applied to the connected production Supabase project.
+
+**Phase 7 progress:** 10/10 tasks implemented and tested. Live and preview share the catalog/reply engine and canonical Instagram payload builder. Preview uses only its local test transcript plus the authenticated workspace catalog; it does not query real customer inbox history or customer memory. New/returning behavior is simulated from the isolated transcript, buttons are clickable, reset invalidates in-flight responses and clears diagnostics/payload/history, safe diagnostics expose intent/customer type/flow stage/prompt hash/generation time, and delivery is explicitly marked not sent. Live delivery logs generation (`ai_ms`), send (`send_ms`) and Meta acceptance timing separately. The latest branch validate CI [51897790879](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897790879), PR CI [51897795547](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897795547), and admin workspace verification [51897795514](https://github.com/shuvinexofficial143-design/Instagram-DM-/actions/runs/51897795514) all passed.
+
+**Release boundary:** Implementation and repository CI are complete through Phase 7. The migration remains staged in the PR only; no Supabase migration, Edge Function deployment, production deployment, PR merge, live Instagram delivery test, or full 40-scenario Meta acceptance run has been performed. Those require a separate explicit release approval.
 
 ## Phase 8 — Legacy cleanup
 
