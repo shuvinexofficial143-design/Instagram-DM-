@@ -18,7 +18,7 @@ function stableJson(value: any): string {
   if (value && typeof value === "object") {
     return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + stableJson(value[key])).join(',') + '}';
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? 'null';
 }
 
 function automationConfigMatches(saved: any, expected: any, name: string, status: string): boolean {
