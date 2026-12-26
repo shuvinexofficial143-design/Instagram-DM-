@@ -191,3 +191,4 @@ begin
 end $$;
 revoke all on function public.autoreply_delete_automation(text,text) from public,anon,authenticated;
 grant execute on function public.autoreply_delete_automation(text,text) to service_role;
+notify pgrst,'reload schema';
