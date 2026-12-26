@@ -725,7 +725,8 @@ Deno.serve(async (req: Request) => {
       const {data:verified,error:readError}=await admin.from("autoreply_documents").select("id,data")
         .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
       if(readError||!verified?.data||verified.data.status!=="paused"||
-        Number(verified.data.config_version)!==Number(data.configVersion))
+        Number(verified.data.config_version)!==Number(data.configVersion)||
+        !automationConfigMatches(verified.data,data.automation,data.automation?.name,"paused"))
         return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Rollback was written but its paused draft could not be verified. Refresh before retrying."});
       return reply(200,{...data,automation:{...verified.data,id:verified.id}});
     }
