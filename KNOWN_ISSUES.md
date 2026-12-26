@@ -18,3 +18,11 @@ These observations concern the inspected source snapshot, not confirmed producti
 
 ## Pending verification
 Real Meta message delivery, all 40 acceptance scenarios as a complete set, production-like rate/timeout behavior and end-to-end selection across a connected Instagram account remain pending. CI and unit tests do not prove live Meta delivery. The 80-item register is a proposal, not a list of independently confirmed defects.
+
+
+## Release verification still outstanding — 2026-12-26
+
+- Phases 4–7 pass repository CI and production build, but this does not prove real Meta message delivery.
+- The new version-history migration is staged in PR #82 and has not been applied to any Supabase environment.
+- The complete 40-scenario acceptance suite and authorized real-account Instagram delivery checks remain outstanding.
+- Vite reports a non-blocking large JavaScript chunk warning; build succeeds. Consider route-level code splitting in a separate performance pass.
