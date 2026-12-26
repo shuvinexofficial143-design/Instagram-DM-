@@ -57,3 +57,13 @@
 - Added isolated preview diagnostics, local new/returning conversation simulation, canonical Instagram payload rendering, clickable button selections and safe reset behavior.
 - CI validate, PR CI, admin workspace verification and production build passed on the implementation commit.
 - No production deployment, Supabase migration application, Edge Function deployment, PR merge or live Instagram send was performed.
+
+
+## 2026-12-26 — Phase 8 targeted cleanup and Phase 9 architecture audit
+- Removed obsolete prompt-section splitting and no-op prompt-builder wrappers while preserving the original owner prompt and size guard.
+- Removed the unused English-only menu-heading extractor; structured button groups remain the active owner configuration format.
+- Removed the write-only in-memory reply-cache branch while retaining persistent database caching.
+- Removed the write-only cache and obsolete prompt/menu helpers only after checking current runtime references and replacing their tests.
+- Updated architecture documentation to map the complete live and preview paths.
+- Push CI, PR CI and admin workspace verification passed on head `7618fd3431a77388725e1a779365ad882af9ef48`.
+- The complete 40-scenario acceptance run and authorized live Meta/deployment checks remain release-gated.
