@@ -11,6 +11,12 @@ create table if not exists public.autoreply_automation_versions (
 );
 create index if not exists autoreply_automation_versions_recent
   on public.autoreply_automation_versions(workspace_id, automation_id, version desc);
+-- Preserve a rollback point for every existing automation without rewriting it.
+insert into public.autoreply_automation_versions(workspace_id,automation_id,version,channel,snapshot)
+select d.user_id,d.id,1,case when d.data->>'status'='active' then 'live' else 'draft' end,d.data
+from public.autoreply_documents d
+where d.collection='automations' and jsonb_typeof(d.data)='object'
+on conflict(workspace_id,automation_id,version) do nothing;
 alter table public.autoreply_automation_versions enable row level security;
 revoke all on public.autoreply_automation_versions from public, anon, authenticated;
 grant select, insert, delete on public.autoreply_automation_versions to service_role;
