@@ -103,7 +103,7 @@ export function validateCriticalOwnerRules(input: CriticalOwnerRuleInput): Criti
   }
   for (const match of draft.matchAll(PHONE)) {
     const digits = normalizedDigits(match[0]);
-    if (digits.length < 10 || digits.length > 15) continue;
+    if (digits.length < 10 || digits.length > 15 || !hasPhoneContext(draft, match.index || 0, (match.index || 0) + match[0].length)) continue;
     const allowed = allowedPrivateValues.some(value => normalizedDigits(value).includes(digits));
     if (!allowed) violations.push("unverified_customer_phone");
   }
