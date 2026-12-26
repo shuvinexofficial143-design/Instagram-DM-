@@ -756,19 +756,16 @@ Deno.serve(async (req: Request) => {
         return reply(400, { ok: false, error: "Automation id is required" });
       }
 
-      const { error } = await admin
-        .from("autoreply_documents")
-        .delete()
-        .eq("user_id", workspaceId)
-        .eq("collection", "automations")
-        .eq("id", id);
-
-      if (error) {
-        console.error("[AUTOMATION_DELETE_FAILED]", error);
-        return reply(500, { ok: false, error: "Automation could not be deleted" });
-      }
-
-      return reply(200, { ok: true, automationId: id });
+      const {data,error}=await admin.rpc("autoreply_delete_automation",{p_user_id:workspaceId,p_automation_id:id});
+      if(error)return reply(503,{ok:false,error:"Automation and its saved versions could not be deleted"});
+      if(!data?.ok)return reply(404,{ok:false,error:"Automation no longer exists"});
+      const {data:remaining,error:readError}=await admin.from("autoreply_documents").select("id")
+        .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
+      const {data:versions,error:versionError}=await admin.from("autoreply_automation_versions").select("version")
+        .eq("workspace_id",workspaceId).eq("automation_id",id).limit(1);
+      if(readError||versionError||remaining||versions?.length)
+        return reply(503,{ok:false,code:"AUTOMATION_DELETE_READBACK_FAILED",error:"Delete could not be independently verified. Refresh before retrying."});
+      return reply(200,{ok:true,automationId:id});
     }
 
     if (action === "list_media") {
