@@ -174,6 +174,14 @@ export default async function handler(req: any, res: any) {
       return res.status(405).json({ok:false,error:'Method Not Allowed'});
     }
 
+    if (req.method === 'GET' && String(req.query?.action||'') === 'versions') {
+      const automationId=String(req.query?.automationId||'');
+      if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(automationId))return res.status(400).json({ok:false,error:'Invalid automation ID.'});
+      const {response,payload}=await callStore({action:'list_automation_versions',workspaceId,automationId},String(req.headers?.authorization||''));
+      if(!response.ok||!payload?.ok)return res.status(response.status>=400?response.status:503).json({ok:false,error:payload?.error||'Automation versions could not be loaded.'});
+      return res.status(200).json({ok:true,versions:Array.isArray(payload.versions)?payload.versions:[]});
+    }
+
     if (req.method === 'GET') {
       const { response, payload } = await callStore({
         action: 'list_automations',
@@ -208,6 +216,17 @@ export default async function handler(req: any, res: any) {
       }
       const {response,payload}=await callStore({action:'set_automation_status',workspaceId,automationId,status},String(req.headers?.authorization || ''));
       return res.status(response.status).json(payload || {ok:false,error:'Could not save automation status.'});
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'rollback') {
+      const automationId=String(req.body?.automationId||''),version=Number(req.body?.version);
+      if(!/^auto_[a-zA-Z0-9_-]{4,}$/.test(automationId)||!Number.isSafeInteger(version)||version<1)
+        return res.status(400).json({ok:false,error:'A valid automation and version are required.'});
+      const {response,payload}=await callStore({action:'rollback_automation',workspaceId,automationId,version},String(req.headers?.authorization||''));
+      if(!response.ok||!payload?.ok)return res.status(response.status>=400?response.status:503).json({ok:false,error:payload?.error||'Automation rollback failed.'});
+      const buttonError=validateAiButtonGroups(payload.automation);
+      if(buttonError)return res.status(409).json({ok:false,error:'The selected historical version is no longer publishable: '+buttonError});
+      return res.status(200).json({ok:true,automation:payload.automation,restoredFromVersion:payload.restoredFromVersion,configVersion:payload.configVersion});
     }
 
     if (req.method === 'POST') {
