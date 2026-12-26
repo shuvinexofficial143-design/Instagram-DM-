@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {memoryLogPreview,memorySettings,memoryBuildContext,memoryCriticalFacts,memoryValidateFacts,memoryMergeFacts,memorySummaryBatch,memoryGenerateSummary,memoryProcessJobs,type MemorySource} from '../supabase/functions/instagram-live-webhook/smartMemory';
+import {memoryLogPreview,memorySettings,memoryBuildContext,memoryCriticalFacts,memoryValidateFacts,memoryMergeFacts,memorySummaryBatch,memoryGenerateSummary,memoryProcessJobs,conversationContinuity,continuityInstructions,isReturnGreeting,orderAcknowledgement,type MemorySource} from '../supabase/functions/instagram-live-webhook/smartMemory';
 import {generateCatalogReply} from '../supabase/functions/instagram-live-webhook/catalogRuntime';
 import {loadFullInboxHistory,mergeInboxMessages} from '../src/lib/inboxPaging';
 const source=(id:string,text:string,seq=1,direction='in'):MemorySource=>({id,text,seq,direction,timestamp:'2026-01-01T00:00:00Z',is_automated:false});
@@ -155,4 +155,25 @@ test('returning greetings do not advertise catalog tools or reject an existing-o
   return Response.json({choices:[{message:{content:'क्या आप हमारे साथ अपने पिछले ऑर्डर के बारे में बात करना चाहेंगे?'}}]});
  }});
  assert.equal(calls,1);assert.match(r.text!,/पिछले ऑर्डर/);
+});
+
+
+test('conversation continuity separates first-contact, returning and order-discussion stages',()=>{
+ const first=conversationContinuity([],null);
+ assert.equal(first.returning,false);assert.equal(first.stage,'new');assert.equal(first.placement_status,'not_verified');
+ const returning=conversationContinuity([{role:'user',content:'Hi'},{role:'assistant',content:'Hello, how can I help?'}],null);
+ assert.equal(returning.returning,true);assert.equal(returning.stage,'returning');
+ const order=conversationContinuity([{role:'user',content:'I want to place an order.'}],{facts:{order_details:{value:'Gift box',source_message_id:'m1'}}});
+ assert.equal(order.stage,'order_discussed');assert.equal(order.placement_status,'not_verified');
+});
+
+test('return greetings resume the prior topic and acknowledgements never prove order placement',()=>{
+ assert.equal(isReturnGreeting('नमस्ते'),true);
+ assert.equal(isReturnGreeting('hello'),true);
+ assert.equal(isReturnGreeting('Can I get the price?'),false);
+ assert.equal(orderAcknowledgement('Your order request has been accepted.'),true);
+ assert.equal(orderAcknowledgement('Your order will be confirmed tomorrow.'),false);
+ const state=conversationContinuity([{role:'assistant',content:'Your order request has been accepted.'}],null);
+ assert.equal(state.stage,'order_request_acknowledged');
+ assert.match(continuityInstructions(state),/NEVER verified order placement/);
 });
