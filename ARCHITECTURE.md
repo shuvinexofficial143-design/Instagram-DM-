@@ -29,3 +29,10 @@ Editor -> analyzer API -> automation save API -> workspace store. Live Meta even
 
 ## Target direction
 Preserve source prompt -> validated versioned analysis -> scoped conversation context -> shared reply decision and validation -> delivery adapter -> acknowledged state update. Button preview/live payload parity is implemented and covered by CI. Broader AI decision unification, real Meta delivery, end-to-end acceptance scenarios and production verification remain pending.
+
+
+## Versioned automation configuration and isolated preview
+
+Automation configuration history is stored in `autoreply_automation_versions`, keyed by workspace, automation and version. The table is service-role-only under RLS. Save, status transitions, rollback and delete use workspace-scoped transactional RPCs protected by a workspace advisory lock. Save/status/rollback/delete are independently read back by the account store. Rollback always creates a paused draft. Saving a draft against an active automation records a separate draft snapshot without replacing or pausing the live configuration.
+
+The AI preview accepts only the current builder's bounded local transcript and selected workspace catalog. It does not query the production inbox or customer-memory tables. Preview and live generation share the catalog/reply engine and canonical interactive-message payload builder. Preview diagnostics report intent, customer type, flow stage, a prompt hash/version and generation duration; delivery is always marked `not_sent`. Live event logs keep AI generation, send and Meta delivery timings separate.
