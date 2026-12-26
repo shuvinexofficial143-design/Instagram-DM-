@@ -725,8 +725,10 @@ Deno.serve(async (req: Request) => {
       if(!data?.ok) return reply(404,{ok:false,error:"Automation no longer exists"});
       const {data:verified,error:readError}=await admin.from("autoreply_documents").select("id,data")
         .eq("user_id",workspaceId).eq("collection","automations").eq("id",id).maybeSingle();
-      if(readError||!verified?.data||verified.data.status!==status)
-        return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Status was changed but could not be independently verified. Refresh the automation list before retrying."});
+      const expectedVersion=Number(data?.configVersion||0);
+      if(readError||!verified?.data||verified.data.status!==status||
+        (expectedVersion>0&&Number(verified.data.config_version)!==expectedVersion))
+        return reply(503,{ok:false,code:"AUTOMATION_READBACK_FAILED",error:"Status was changed but its stored version could not be independently verified. Refresh the automation list before retrying."});
       return reply(200,{...data,automation:{...verified.data,id:verified.id}});
     }
 
