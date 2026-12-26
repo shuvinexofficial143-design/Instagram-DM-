@@ -34,10 +34,6 @@ const runtimeContextMemory = new Map<
   { expiresAt: number; value: any }
 >();
 const messageClaimMemory = new Map<string, number>();
-const replyCacheMemory = new Map<
-  string,
-  { expiresAt: number; responseText: string }
->();
 
 const historyCache = new Map<
   string,
@@ -341,14 +337,6 @@ async function saveReplyCache(
 ) {
   const queryKey = normalizeReplyCacheKey(incomingText);
   if (!workspaceId || !automationId || !queryKey || !responseText) return;
-
-  replyCacheMemory.set(
-    `${workspaceId}:${automationId}:${queryKey}`,
-    {
-      responseText,
-      expiresAt: Date.now() + 60 * 60 * 1000,
-    }
-  );
 
   const { error } = await admin
     .from("autoreply_reply_cache")
