@@ -232,5 +232,5 @@ test('critical private-data and false-order claims stop delivery and enter human
 test('live and preview use the same current-turn intent classifier',()=>{
   assert.match(previewSource,/classifyConversationIntent\(input,req\.body\?\.selectedButton\)/);
   assert.match(previewSource,/selectedButton:req\.body\?\.selectedButton/);
-  assert.match(builderSource,/testDiagnostics=payload\.diagnostics/);
+  assert.match(builderSource,/setTestDiagnostics\(payload\.diagnostics/);
 });
