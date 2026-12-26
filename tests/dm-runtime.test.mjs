@@ -197,3 +197,12 @@ test('preview conversation reset clears local transcript, payload, diagnostics a
   assert.match(builderSource,/setTestHistory\(previous=>\[\.\.\.previous/);
   assert.match(previewSource,/previewHistory=cleanHistory\(req\.body\.history\)/);
 });
+
+
+test('critical owner-rule contact allowlist accepts the nested verified customer fact shape',()=>{
+  const validate=runtime().validateCriticalOwnerRules;
+  const result=validate({draft:'Your phone number is 9999999999 and email is customer@example.com.',currentCustomerFacts:{
+    phone:{value:'9999999999',source_message_id:'m1'},email:{value:'customer@example.com',source_message_id:'m2'}
+  }});
+  assert.equal(result.ok,true);
+});
