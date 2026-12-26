@@ -94,7 +94,7 @@ begin
   delete from public.autoreply_automation_versions v where v.workspace_id=p_user_id and v.automation_id=rule_id
    and v.version <= greatest(0,next_version-50);
   return jsonb_build_object('ok',true,'automation',current_data||jsonb_build_object('id',rule_id),
-   'configVersion',current_data->>'config_version','configChannel','live','draftVersion',next_version,'pausedAutomationIds','[]'::jsonb);
+   'configVersion',current_data->>'config_version','configChannel','live','draftVersion',next_version,'savedAsDraft',true,'pausedAutomationIds','[]'::jsonb);
  end if;
  if version_channel='live' then
   saved:=saved||jsonb_build_object('config_version',next_version,'config_channel','live','live_version',next_version,'draft_version',null);
