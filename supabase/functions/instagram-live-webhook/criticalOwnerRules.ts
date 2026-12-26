@@ -14,20 +14,18 @@ export type CriticalOwnerRuleResult = {
 };
 
 const PRICE_PATTERNS = [
-  /(?:₹|\\bINR\\b|\\bRs\\.?\\s*)\\s*([\\d,]+(?:\\.\\d{1,2})?)/giu,
-  /\\b([\\d,]+(?:\\.\\d{1,2})?)\\s*(?:rupees?|रुपये|रु\\.?|₹)\\b/giu,
+  /(?:₹|\bINR\b|\bRs\.?\s*)\s*([\d,]+(?:\.\d{1,2})?)/giu,
+  /\b([\d,]+(?:\.\d{1,2})?)\s*(?:rupees?|रुपये|रु\.?|₹)\b/giu,
 ];
-const DISCOUNT_CLAIM = /\\b(?:discount|off\\s+\\d|save\\s+\\d|coupon|promo(?:tional)?\\s+code|free\\s+shipping|complimentary)\\b|छूट|डिस्काउंट|मुफ्त|फ्री\\s+डिलीवरी/iu;
-const POSITIVE_AVAILABILITY = /\\b(?:in\\s+stock|available(?:\\s+now)?|currently\\s+available|stock\\s+available)\\b|स्टॉक\\s+में\\s+(?:है|उपलब्ध)|उपलब्ध\\s+है/iu;
-const NEGATIVE_AVAILABILITY = /\\b(?:out\\s+of\\s+stock|not\\s+available|unavailable|sold\\s+out|no\\s+stock)\\b|स्टॉक\\s+खत्म|उपलब्ध\\s+नहीं/iu;
-const ORDER_CONFIRMATION = /\\b(?:order|booking)\\s+(?:is\\s+)?(?:confirmed|placed|successfully\\s+placed)\\b|\\bwe\\s+(?:have\\s+)?placed\\s+your\\s+order\\b|ऑर्डर\\s+(?:कन्फर्म|पक्का|बुक|दर्ज)\\s+(?:हो\\s+गया|कर\\s+दिया)|आपका\\s+ऑर्डर\\s+कन्फर्म/iu;
-const EMAIL = /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/giu;
-// Only phone-shaped values (10–15 digits) are considered; prices, dates and
-// short reference numbers are not treated as customer contact information.
-const PHONE = /(?:\\+?\\d[\\d ().-]{8,}\\d)/gu;
+const DISCOUNT_CLAIM = /\b(?:discount|off\s+\d|save\s+\d|coupon|promo(?:tional)?\s+code|free\s+shipping|complimentary)\b|छूट|डिस्काउंट|मुफ्त|फ्री\s+डिलीवरी/iu;
+const POSITIVE_AVAILABILITY = /\b(?:in\s+stock|available(?:\s+now)?|currently\s+available|stock\s+available)\b|स्टॉक\s+में\s+(?:है|उपलब्ध)|उपलब्ध\s+है/iu;
+const NEGATIVE_AVAILABILITY = /\b(?:out\s+of\s+stock|not\s+available|unavailable|sold\s+out|no\s+stock)\b|स्टॉक\s+खत्म|उपलब्ध\s+नहीं/iu;
+const ORDER_CONFIRMATION = /\b(?:order|booking)\s+(?:is\s+)?(?:confirmed|placed|successfully\s+placed)\b|\bwe\s+(?:have\s+)?placed\s+your\s+order\b|ऑर्डर\s+(?:कन्फर्म|पक्का|बुक|दर्ज)\s+(?:हो\s+गया|कर\s+दिया)|आपका\s+ऑर्डर\s+कन्फर्म/iu;
+const EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu;
+const PHONE = /(?:\+?\d[\d ().-]{8,}\d)/gu;
 
 function normalizeAmount(value: string): string {
-  return value.replace(/,/g, "").replace(/\\.0+$/, "").trim();
+  return value.replace(/,/g, "").replace(/\.0+$/, "").trim();
 }
 function valuesText(value: unknown): string {
   if (typeof value === "string") return value;
@@ -35,15 +33,15 @@ function valuesText(value: unknown): string {
   try { return JSON.stringify(value); } catch { return String(value); }
 }
 function hasNegatedDiscountPolicy(prompt: string): boolean {
-  return /(?:never|no|not|don't|do\\s+not|cannot|can't|without)[^\\n]{0,55}(?:discount|coupon|offer|छूट|डिस्काउंट)|(?:छूट|डिस्काउंट)[^\\n]{0,45}(?:नहीं|मत|कभी\\s+नहीं)/iu.test(prompt);
+  return /(?:never|no|not|don't|do\s+not|cannot|can't|without)[^\n]{0,55}(?:discount|coupon|offer|छूट|डिस्काउंट)|(?:छूट|डिस्काउंट)[^\n]{0,45}(?:नहीं|मत|कभी\s+नहीं)/iu.test(prompt);
 }
 function hasAuthorizedDiscount(prompt: string): boolean {
   return !hasNegatedDiscountPolicy(prompt) &&
-    /(?:\\b(?:discount|coupon|offer|promo(?:tional)?\\s+code)\\b|छूट|डिस्काउंट)[^\\n]{0,100}(?:\\d+\\s*%|authorized|allow|available|give|offer|लागू|दे सकते|उपलब्ध)|(?:\\d+\\s*%)[^\\n]{0,70}(?:discount|off|छूट|डिस्काउंट)/iu.test(prompt);
+    /(?:\b(?:discount|coupon|offer|promo(?:tional)?\s+code)\b|छूट|डिस्काउंट)[^\n]{0,100}(?:\d+\s*%|authorized|allow|available|give|offer|लागू|दे सकते|उपलब्ध)|(?:\d+\s*%)[^\n]{0,70}(?:discount|off|छूट|डिस्काउंट)/iu.test(prompt);
 }
 function containsAmount(evidence: string, amount: string): boolean {
   const normalized = normalizeAmount(amount);
-  return (evidence.match(/[\\d,]+(?:\\.\\d{1,2})?/g) || []).some(item => normalizeAmount(item) === normalized);
+  return (evidence.match(/[\d,]+(?:\.\d{1,2})?/g) || []).some(item => normalizeAmount(item) === normalized);
 }
 function factValues(facts: Record<string, unknown> | null | undefined): string[] {
   if (!facts || typeof facts !== "object") return [];
@@ -53,7 +51,12 @@ function factValues(facts: Record<string, unknown> | null | undefined): string[]
   }).filter(Boolean);
 }
 function normalizedDigits(value: string): string {
-  return value.replace(/\\D/g, "");
+  return value.replace(/\D/g, "");
+}
+function hasPhoneContext(text: string, start: number, end: number): boolean {
+  const context = text.slice(Math.max(0, start - 45), Math.min(text.length, end + 25));
+  if (/\b(?:order|tracking|invoice|reference|ticket|transaction)\s*(?:number|no\.?|id)?\b/iu.test(context)) return false;
+  return /\b(?:phone|mobile|call|contact|whatsapp|number)\b|फोन|मोबाइल|कॉल|संपर्क|व्हाट्सएप/iu.test(context);
 }
 
 /** Deterministic pre-send checks for high-impact business claims. */
@@ -61,7 +64,7 @@ export function validateCriticalOwnerRules(input: CriticalOwnerRuleInput): Criti
   const draft = String(input.draft ?? "").trim();
   const ownerPrompt = String(input.ownerPrompt ?? "");
   const evidenceText = valuesText(input.evidenceText);
-  const evidence = [ownerPrompt, evidenceText].join("\\n");
+  const evidence = [ownerPrompt, evidenceText].join("\n");
   const violations: string[] = [];
 
   for (const pattern of PRICE_PATTERNS) {
@@ -89,12 +92,10 @@ export function validateCriticalOwnerRules(input: CriticalOwnerRuleInput): Criti
     violations.push("unverified_order_confirmation");
   }
 
-  // Public business contacts in owner-authored instructions/catalog evidence and
-  // this customer's own explicitly captured facts are permitted. Other contacts
-  // are blocked; no contact detail is inferred from another customer's thread.
   const allowedPrivateValues = [
     ...factValues(input.currentCustomerFacts),
-    ...[ownerPrompt, evidenceText],
+    ownerPrompt,
+    evidenceText,
   ].map(value => value.toLowerCase());
   for (const match of draft.matchAll(EMAIL)) {
     if (!allowedPrivateValues.some(value => value.includes(match[0].toLowerCase()))) {
@@ -103,7 +104,8 @@ export function validateCriticalOwnerRules(input: CriticalOwnerRuleInput): Criti
   }
   for (const match of draft.matchAll(PHONE)) {
     const digits = normalizedDigits(match[0]);
-    if (digits.length < 10 || digits.length > 15 || !hasPhoneContext(draft, match.index || 0, (match.index || 0) + match[0].length)) continue;
+    if (digits.length < 10 || digits.length > 15 ||
+        !hasPhoneContext(draft, match.index || 0, (match.index || 0) + match[0].length)) continue;
     const allowed = allowedPrivateValues.some(value => normalizedDigits(value).includes(digits));
     if (!allowed) violations.push("unverified_customer_phone");
   }
