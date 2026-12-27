@@ -292,6 +292,7 @@ test('new automations use generic prompt and fallback defaults and never inherit
   assert.match(builder, /const DEFAULT_FALLBACK_MESSAGE=/);
   assert.match(builder, /useState\(DEFAULT_AI_PROMPT\)/);
   assert.match(builder, /setAiPrompt\(ai\?\.ai_system_instruction\|\|DEFAULT_AI_PROMPT\)/);
+  assert.match(builder, /else\{setName\(''\);setAiPrompt\(DEFAULT_AI_PROMPT\);setFallback\(DEFAULT_FALLBACK_MESSAGE\)/);
   assert.match(builder, /setAiButtonGroups\(\[\]\)/);
   assert.match(builder, /setFallback\(dm\?\.message_text\|\|DEFAULT_FALLBACK_MESSAGE\)/);
   assert.match(builder, /type:'send_dm',message_text:fallback/);
