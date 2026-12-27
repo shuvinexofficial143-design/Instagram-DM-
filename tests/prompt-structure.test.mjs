@@ -282,3 +282,33 @@ test('system prompt analysis preserves all explicit Instagram-only flows and exa
  assert.deepEqual(analysis.button_groups.map(g=>g.id),['welcome','services','more_services','final_services']);
  assert.ok(analysis.button_groups.every(g=>g.buttons.length<=3&&g.buttons.every(b=>b.title.length<=20)));
 });
+
+
+test('new automations use generic prompt and fallback defaults and never inherit button groups', async () => {
+  const fs = await import('node:fs/promises');
+  const builder = await fs.readFile(new URL('../src/components/Automations/AutomationBuilder.tsx', import.meta.url), 'utf8');
+  const setup = await fs.readFile(new URL('../src/components/Automations/AiAssistantSetup.tsx', import.meta.url), 'utf8');
+  assert.match(builder, /const DEFAULT_AI_PROMPT=/);
+  assert.match(builder, /const DEFAULT_FALLBACK_MESSAGE=/);
+  assert.match(builder, /useState\(DEFAULT_AI_PROMPT\)/);
+  assert.match(builder, /setAiPrompt\(ai\?\.ai_system_instruction\|\|DEFAULT_AI_PROMPT\)/);
+  assert.match(builder, /else\{setName\(''\);setAiPrompt\(DEFAULT_AI_PROMPT\);setFallback\(DEFAULT_FALLBACK_MESSAGE\)/);
+  assert.match(builder, /setAiButtonGroups\(\[\]\)/);
+  assert.match(builder, /setFallback\(dm\?\.message_text\|\|DEFAULT_FALLBACK_MESSAGE\)/);
+  assert.match(builder, /type:'send_dm',message_text:fallback/);
+  assert.match(builder, /ai_system_instruction:aiPrompt,ai_button_groups:aiButtonGroups/);
+  assert.match(setup, /Templates below add optional placeholders only/);
+  assert.match(setup, /Include only when a demo is confirmed available/);
+  assert.match(setup, /Include only when confirmed; otherwise omit/);
+});
+
+test('automation version history is bound to the edited automation and cannot be restored into a new one', async () => {
+  const fs = await import('node:fs/promises');
+  const builder = await fs.readFile(new URL('../src/components/Automations/AutomationBuilder.tsx', import.meta.url), 'utf8');
+  const api = await fs.readFile(new URL('../api/automations.ts', import.meta.url), 'utf8');
+  assert.match(builder, /const automationId=editingAutomation\?\.id/);
+  assert.match(builder, /encodeURIComponent\(automationId\)/);
+  assert.match(builder, /editingAutomation\.id!==builderId/);
+  assert.match(api, /action:'list_automation_versions',workspaceId,automationId/);
+  assert.match(api, /action:'rollback_automation',workspaceId,automationId,version/);
+});
