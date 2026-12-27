@@ -46,16 +46,16 @@ export type AiAssistantSetupProps = {
 
 const promptTips = [
   {
-    label: "Business details",
-    text: "Business details: Describe your products, prices, delivery areas and policies here.",
+    label: "Business profile",
+    text: "## BUSINESS FACTS — SINGLE SOURCE OF TRUTH\nBusiness name: [Your business name]\nWebsite: [Official website]\nProducts/services: [List actual products and services]\nPricing: [Verified prices or state that the team must confirm]\nService area: [Verified locations]\nBusiness hours: [Verified hours]\nDemo: [Availability and verified link]\nFree trial: [Availability, duration and conditions]\nSupport response target: [Verified response time]\nPolicies and FAQs: [Verified facts only]\n\nNever invent or assume a value for an unresolved field. Ask the owner/team or hand off when a required fact is missing.",
   },
   {
     label: "Reply tone",
     text: "Reply tone: Be friendly, clear and concise. Match the customer’s language.",
   },
   {
-    label: "Order questions",
-    text: "Order questions: Ask for the customer’s name, selected product and delivery city when they want to order.",
+    label: "Lead questions",
+    text: "Lead questions: For a genuine demo or setup request, collect only the customer's name, business name, Instagram username and main requirement when needed. Never ask for passwords or OTPs.",
   },
 ];
 
@@ -99,8 +99,7 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
               <span className="text-slate-500">(required)</span>
             </label>
             <p id="ai-prompt-hint">
-              Add your business details, reply rules and the information
-              customers should share. Use {"{{customer_username}}"} wherever you want the verified Instagram handle. Add button conditions and labels inside this prompt, then select “Use this setup”. Your original prompt stays unchanged while AI privately builds a structured reply and related-intent button flow from it.
+              Keep your business facts, reply rules and customer-flow instructions together in this single system prompt. Use {"{{customer_username}}"} wherever you want the verified Instagram handle. Add explicit button groups and their conditions inside this prompt, then select “Use this setup”. AI keeps the original text unchanged and extracts the configured flows. Product Catalog, if connected, remains a separate live source for changing product facts such as current prices and stock.
             </p>
             <textarea
               id="ai-system-prompt"
