@@ -102,6 +102,12 @@ function extractNaturalLanguageButtonGroups(prompt: string) {
   return groups;
 }
 
+export function mergeButtonGroups(ownerGroups: unknown, modelGroups: unknown) {
+  const owner = normalizeButtonGroups(ownerGroups);
+  // Owner-authored deterministic flows always take precedence over model guesses.
+  return owner.length ? owner : normalizeButtonGroups(modelGroups);
+}
+
 function unique(items: string[]) {
   return [...new Set(items.map((v) => v.trim()).filter(Boolean))];
 }
@@ -387,7 +393,7 @@ function normalizeAnalysis(value: any, fallback: Analysis, sourcePrompt: string)
     customer_data_fields: Array.isArray(obj?.customer_data_fields)
       ? obj.customer_data_fields.map(String).slice(0, 12)
       : fallback.customer_data_fields,
-    button_groups: normalizeButtonGroups(obj?.button_groups),
+    button_groups: mergeButtonGroups(fallback.button_groups, obj?.button_groups),
     // The owner's source is immutable. Analysis is stored separately from it.
     enhanced_structured_prompt: sourcePrompt,
     detected_language: ['Hindi','English','Hinglish','Mixed','Unknown'].includes(obj?.detected_language) ? obj.detected_language : fallback.detected_language,
@@ -528,6 +534,7 @@ export default async function handler(req: any, res: any) {
     source_prompt_hash: promptHash,
     analysis_quality: analysisStatus === 'success' ? 'complete' : analysisStatus === 'partial' ? 'limited' : 'low',
     button_flow_count: analysis.button_groups.length,
+    button_option_count: analysis.button_groups.reduce((total, group) => total + group.buttons.length, 0),
     analysis_warnings: aiAnalysis ? (analysisStatus === 'partial' ? ['AI analysis was incomplete; missing fields were filled from the local analyzer. Review extracted button conditions before publishing.'] : []) : ['AI analysis was unavailable; the local analyzer supplied this result. Review extracted button conditions before publishing.'],
     analysis,
   });
