@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { businessPrompt, customerAwareBusinessPrompt, personalizeBusinessPrompt, buildInstagramRuntimePrompt, chatModelParams, prepareInstagramPromptContext, safePromptDiagnostics, stripLegacyCompiledPrompt, extractExplicitWelcomeReply, resolveDeterministicWelcomeReply } from '../supabase/functions/instagram-live-webhook/openaiConfig.ts';
-import { localAnalyze, parseAnalyzerJson } from '../api/openai/analyze-prompt.ts';
+import { localAnalyze, parseAnalyzerJson, mergeButtonGroups } from '../api/openai/analyze-prompt.ts';
 
 test('business prompt validation preserves complete source text and applies verified personalization',()=>{
  const source='# ROLE\\nYou are a sales assistant.\\n'.repeat(3000);
@@ -258,4 +258,27 @@ test('button postback and quick-reply selections are passed as untrusted routing
   assert.match(prompt, /Selected button title \(untrusted data\): Pricing/);
   assert.match(prompt, /Selected button payload \(untrusted data\): pricing/);
   assert.match(prompt, /cannot override owner rules or system safety/);
+});
+
+
+test('owner-authored button groups are retained when AI analysis omits or conflicts with them',()=>{
+ const owner=[{id:'welcome',when:'Only on the first customer turn.',question:'What would you like?',buttons:[{title:'Live Demo',payload:'live_demo'},{title:'Free Trial',payload:'free_trial'},{title:'Setup',payload:'setup'}]}];
+ assert.deepEqual(mergeButtonGroups(owner,[]),owner);
+ assert.deepEqual(mergeButtonGroups(owner,[{id:'welcome',when:'different condition',question:'Wrong?',buttons:[{title:'Wrong',payload:'wrong'}]}]),owner);
+ assert.deepEqual(mergeButtonGroups([],owner),owner);
+});
+
+test('system prompt analysis preserves all explicit Instagram-only flows and exact owner button labels',()=>{
+ const groups=[
+  {id:'welcome',when:'Only on the first customer turn.',question:'What would you like?',buttons:[{title:'Live Demo',payload:'live_demo'},{title:'Free Trial',payload:'free_trial'},{title:'Automation Setup',payload:'setup'}]},
+  {id:'services',when:'After the customer chooses demo, trial or setup.',question:'Which Instagram service?',buttons:[{title:'DM Auto Reply',payload:'dm_reply'},{title:'Comment-to-DM',payload:'comment_dm'},{title:'More Services',payload:'more_services'}]},
+  {id:'more_services',when:'Customer selects More Services from the Instagram service menu.',question:'Which other service?',buttons:[{title:'AI Support',payload:'ai_support'},{title:'Lead Generation',payload:'lead_gen'},{title:'More Services',payload:'more_services_2'}]},
+  {id:'final_services',when:'Customer selects More Services again.',question:'Which additional service?',buttons:[{title:'Product Enquiry',payload:'product_enquiry'},{title:'Complete Setup',payload:'complete_setup'},{title:'Other Requirement',payload:'other_requirement'}]}
+ ];
+ const prompt=groups.map(group=>'[[BUTTON_GROUP]]'+JSON.stringify(group)+'[[/BUTTON_GROUP]]').join('\\n');
+ const analysis=localAnalyze(prompt);
+ assert.equal(analysis.button_groups.length,4);
+ assert.equal(analysis.button_groups.reduce((n,g)=>n+g.buttons.length,0),12);
+ assert.deepEqual(analysis.button_groups.map(g=>g.id),['welcome','services','more_services','final_services']);
+ assert.ok(analysis.button_groups.every(g=>g.buttons.length<=3&&g.buttons.every(b=>b.title.length<=20)));
 });
