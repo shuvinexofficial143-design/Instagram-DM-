@@ -46,16 +46,16 @@ export type AiAssistantSetupProps = {
 
 const promptTips = [
   {
-    label: "Business profile",
-    text: "## BUSINESS FACTS — SINGLE SOURCE OF TRUTH\nBusiness name: [Your business name]\nWebsite: [Official website]\nProducts/services: [List actual products and services]\nPricing: [Verified prices or state that the team must confirm]\nService area: [Verified locations]\nBusiness hours: [Verified hours]\nDemo: [Availability and verified link]\nFree trial: [Availability, duration and conditions]\nSupport response target: [Verified response time]\nPolicies and FAQs: [Verified facts only]\n\nNever invent or assume a value for an unresolved field. Ask the owner/team or hand off when a required fact is missing.",
+    label: "Optional business profile",
+    text: "## OPTIONAL VERIFIED BUSINESS FACTS\\nOnly keep fields that apply to this automation and have been confirmed by the business owner. Delete every unused placeholder. These placeholders are not business facts.\\nBusiness name: [Optional — verified name]\\nOfficial website: [Optional — verified URL]\\nProducts/services: [Optional — verified list]\\nPricing: [Optional — verified current prices; otherwise omit]\\nService area: [Optional — verified locations]\\nBusiness hours: [Optional — verified hours]\\nDemo availability and link: [Include only when a demo is confirmed available; otherwise omit]\\nFree trial availability, duration and conditions: [Include only when confirmed; otherwise omit]\\nSupport response target: [Include only when confirmed; otherwise omit]\\nPolicies and FAQs: [Optional — verified facts only]\\n\\nNever treat an example, placeholder, old prompt, or customer message as verified information. If a fact is missing, say it needs confirmation.",
   },
   {
     label: "Reply tone",
     text: "Reply tone: Be friendly, clear and concise. Match the customer’s language.",
   },
   {
-    label: "Lead questions",
-    text: "Lead questions: For a genuine demo or setup request, collect only the customer's name, business name, Instagram username and main requirement when needed. Never ask for passwords or OTPs.",
+    label: "Optional lead capture",
+    text: "Optional lead capture: Collect only the minimum information genuinely needed for this automation, and only when lead capture is enabled. Do not assume a demo, trial, setup or sales flow exists. Never ask for passwords, OTPs or login credentials.",
   },
 ];
 
@@ -99,7 +99,10 @@ export const AiAssistantSetup = (p: AiAssistantSetupProps) => {
               <span className="text-slate-500">(required)</span>
             </label>
             <p id="ai-prompt-hint">
-              Keep your business facts, reply rules and customer-flow instructions together in this single system prompt. Use {"{{customer_username}}"} wherever you want the verified Instagram handle. Add explicit button groups and their conditions inside this prompt, then select “Use this setup”. AI keeps the original text unchanged and extracts the configured flows. Product Catalog, if connected, remains a separate live source for changing product facts such as current prices and stock.
+              Keep only the instructions and verified business facts that apply to this automation. Use {"{{customer_username}}"} wherever you want the verified Instagram handle. Add explicit button groups and their conditions inside this prompt, then select “Use this setup”. AI keeps the original text unchanged and extracts the configured flows. Product Catalog, if connected, remains a separate live source for changing product facts such as current prices and stock.
+            </p>
+            <p className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+              Templates below add optional placeholders only. They do not confirm that your business offers a product, price, demo, trial or service. Keep only verified details that apply to this automation; remove the rest.
             </p>
             <textarea
               id="ai-system-prompt"
